@@ -522,8 +522,12 @@ if __name__ == "__main__":
 
 
 class WrongPage(unittest.TestCase):
-    """24.11.2026: gov.pl now and then answered an alert's URL with its home page."""
+    """24.11.2026: gov.pl now and then answered an alert's URL with its home page.
+    28.11.2026: the href of a new alert answered 301 to the home page for an hour, while the
+    same address with a trailing slash had the alert (Update data run 218)."""
     URL = rcb.BASE + "/web/rcb/alert-rcb---atak-z-powietrza-2011"
+    SLUG = "alert-rcb---zagrozenie-z-powietrza-2811"
+    URL_2811 = rcb.BASE + "/web/rcb/" + SLUG
 
     def test_home_page_is_not_the_alert(self):
         self.assertTrue(rcb.is_alert_page(page("alert-rcb---atak-z-powietrza-2011.html"), self.URL))
@@ -533,6 +537,45 @@ class WrongPage(unittest.TestCase):
         answers = [page("page-gov-home.html"), page("alert-rcb---atak-z-powietrza-2011.html")]
         with mock.patch.object(rcb, "fetch", side_effect=answers), mock.patch.object(rcb.time, "sleep"):
             self.assertIn("atak-z-powietrza-2011", rcb.fetch_detail(self.URL))
+
+    def test_fetch_detail_asks_once_for_the_right_page(self):
+        with mock.patch.object(rcb, "fetch", return_value=page("alert-rcb---atak-z-powietrza-2011.html")) as fetch, \
+                mock.patch.object(rcb.time, "sleep"):
+            rcb.fetch_detail(self.URL)
+        fetch.assert_called_once_with(self.URL)
+
+    def test_fetch_detail_tries_the_trailing_slash(self):
+        answers = {self.URL_2811: page("page-gov-home.html"), self.URL_2811 + "/": page(self.SLUG + ".html")}
+        with mock.patch.object(rcb, "fetch", side_effect=answers.get), \
+                mock.patch.object(rcb.time, "sleep") as sleep:
+            self.assertIn(self.SLUG, rcb.fetch_detail(self.URL_2811))
+        self.assertEqual(sleep.call_count, 1)
+
+    def test_the_page_behind_the_slash_is_the_alert(self):
+        a = rcb.parse_detail(page(self.SLUG + ".html"), GAZ, title="Alert RCB - zagrożenie z powietrza (28.11)",
+                             date="2026-11-28")
+        self.assertEqual(a["category"], "air")
+        self.assertEqual([(u["time"], u["ended"]) for u in a["updates"]], [("21:02", True), (None, False)])
+        self.assertEqual(a["regions"]["voivodeships"], ["lubelskie"])
+        self.assertIn("lubelskie/wlodawski", a["regions"]["powiaty"])
+
+    def test_update_parses_a_new_alert_behind_the_home_page(self):
+        import tempfile
+        item = {"slug": self.SLUG, "url": self.URL_2811, "title": "Alert RCB - zagrożenie z powietrza (28.11)",
+                "date": dt.date.today().isoformat(), "intro": ""}
+
+        def answers(url, *args):  # the list, then the href (the home page) and the href with a slash
+            return {rcb.LIST_URL.format(page=1): "", self.URL_2811: page("page-gov-home.html"),
+                    self.URL_2811 + "/": page(self.SLUG + ".html")}[url]
+
+        with tempfile.TemporaryDirectory() as out:
+            with mock.patch.object(rcb, "fetch", side_effect=answers), \
+                    mock.patch.object(rcb, "parse_list", return_value=[item]), \
+                    mock.patch.object(rcb.time, "sleep"), mock.patch("builtins.print"):
+                rcb.update(1, out)
+            got = json.load(open(os.path.join(out, "alerts.json"), encoding="utf-8"))["alerts"]
+        self.assertEqual([a["id"] for a in got], [self.SLUG])
+        self.assertEqual([u["time"] for u in got[0]["updates"]], ["21:02", None])
 
     def test_fetch_detail_gives_up(self):
         with mock.patch.object(rcb, "fetch", return_value=page("page-gov-home.html")), \

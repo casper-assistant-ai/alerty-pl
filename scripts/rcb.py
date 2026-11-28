@@ -89,9 +89,12 @@ def is_alert_page(page_html, url):
 
 
 def fetch_detail(url, tries=3):
-    """An alert's own page, retried when gov.pl hands back another page instead."""
+    """An alert's own page, retried when gov.pl hands back another page instead. From the second
+    try on, the same address with a trailing slash is asked alternately (28.11.2026: gov.pl answered
+    the list's href of a new alert with 301 to its home page for an hour, while the address with the
+    slash had the alert; other alerts answer both addresses alike)."""
     for i in range(tries):
-        page = fetch(url)
+        page = fetch(url if i % 2 == 0 else url + "/")
         if is_alert_page(page, url):
             return page
         time.sleep(2 * (i + 1))
