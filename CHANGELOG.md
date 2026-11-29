@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** the ledger of the 20:24 report, engine-crash under its bare signature (#303) ([5e9a878](https://github.com/casper-assistant-ai/alerty-pl/commit/5e9a878))
+
 ## 1.32.0 (2026-11-29)
 
 ### feat

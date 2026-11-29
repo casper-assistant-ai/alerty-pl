@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-11-29",
+   "time": "2026-11-29T22:05:19Z",
+   "sha": "5e9a878",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "the ledger of the 20:24 report, engine-crash under its bare signature (#303)",
+     "sha": "5e9a878",
+     "date": "2026-11-29",
+     "time": "2026-11-29T22:05:19Z"
+    }
+   ]
+  },
+  {
    "version": "1.32.0",
    "date": "2026-11-29",
    "time": "2026-11-29T19:55:22Z",
