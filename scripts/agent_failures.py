@@ -9,7 +9,8 @@ source), its completed runs of the last N days and the runs being re-run (counte
 attempt), the failed steps of each failed run (gh-aw's
 step-summary parser crash after the agent's work is left out, as in scripts/agent_health.cjs, and
 so is the conclusion job's mirror of it; a CLI step that ran to the step limit is a timeout), and
-the error lines of the failed job's log, without its escape sequences. Each failed run gets one
+the error lines of the failed job's log, without its escape sequences (of a job that died before its
+CLI step, the error lines its steps printed). Each failed run gets one
 signature (provider overload, timeout, turn limit, network, permission, safe outputs, auth, engine
 crash, unknown).
 A signature that failed at least RECUR_RUNS runs on RECUR_DAYS days is recurring: the doctor
@@ -42,6 +43,7 @@ BAD = {"failure", "timed_out", "cancelled"}
 RECUR_RUNS, RECUR_DAYS = 3, 2
 LOG_RUNS = 6        # failed runs per workflow whose log is read; older ones are `unread`
 LOG_LINES = 20      # error lines kept per run
+PRE_LINES = 5       # error lines of the steps before the CLI, kept per run that died there
 DOCTOR = re.compile(r"process[ -]doctor", re.I)
 
 # Order matters: the first match names the run. They are matched against signal_lines() only:
@@ -68,6 +70,10 @@ API_ERROR = re.compile(r"API Error: [^\"\\]{0,160}")
 JSON_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")   # a JSON line keeps the quota line's middle dot as an escape
 REQUEST_ID = re.compile(r"\[\d{14}[0-9a-f]{8,}\]")
 PARSER_CRASH = re.compile(r"Maximum call stack size exceeded")
+# What a step before the CLI prints when it fails: gh's own error lines (`gh: HTTP 502: Bad Gateway (…)`),
+# a tool's `Error:` or `error:`, and GitHub's secondary rate limit, which gh words as `gh: API error (HTTP 403): You
+# have exceeded a secondary rate limit`. Matched at the start of a line, so the chatter of an agent session never counts.
+PRE_STEP = re.compile(r"^(?:gh: )?(?:HTTP [45]\d\d|Error:|error:)|secondary rate limit")
 
 
 def _char(match):
@@ -89,20 +95,29 @@ def classify(steps, signals=()):
     return "unknown"
 
 
-def signal_lines(log_text, limit=LOG_LINES):
+def signal_lines(log_text, limit=LOG_LINES, pre_step=False):
     """What a failed job log says about the failure: the runner's ##[error] lines (the parser crash
     left out), the model API errors (request ids folded, so repeats count once) and Claude's final
-    result record. Everything else in a gh-aw log is configuration and tool chatter."""
-    out = []
-    def add(line):
+    result record. Everything else in a gh-aw log is configuration and tool chatter.
+
+    A job that died before its CLI step (`pre_step`, see before_cli) has no API error and no result
+    record: its log ended in «Process completed with exit code 1» and nothing else named the cause
+    (pr-fixer 46264925418 and pr-reviewer 46266031199 on 2026-11-29: the `gh` call of their first step
+    was refused with an HTTP 5xx). So the last PRE_LINES lines its steps printed that name an error
+    (PRE_STEP) are kept before that exit line."""
+    out, pre = [], []
+    def add(line, to=out):
         line = line.strip()[:300]
-        if line and line not in out:
-            out.append(line)
+        if line and line not in to:
+            to.append(line)
     for raw in (log_text or "").splitlines():
         line = ANSI.sub("", STAMP.sub("", raw))
         if "##[error]" in line:
             if not PARSER_CRASH.search(line):
                 add(line.split("##[error]", 1)[1])
+            continue
+        if pre_step and PRE_STEP.search(line.strip()):
+            add(line, pre)
             continue
         # The escapes are decoded for the API Error search only: the quota line's «·» would end the match
         # before the code and the reset time (Beijing time, UTC+8). The result record is parsed undecoded:
@@ -118,7 +133,17 @@ def signal_lines(log_text, limit=LOG_LINES):
             if r.get("is_error") or r.get("subtype") not in (None, "success"):
                 add(f"result: subtype={r.get('subtype')} is_error={r.get('is_error')} turns={r.get('num_turns')} "
                     f"terminal_reason={r.get('terminal_reason')} {str(r.get('result') or '')[:160]}")
+    if pre:
+        exit_line = next((i for i, l in enumerate(out) if l.startswith("Process completed with exit code")), len(out))
+        out[exit_line:exit_line] = pre[-PRE_LINES:]
     return out[-limit:]
+
+
+def before_cli(job):
+    """Whether a failed job died before its CLI step ran: none of its failed steps is that step (a
+    step ahead of it failed, or the job failed with no failed step), so the agent left nothing in the
+    log and the lines of the steps before it are the only evidence."""
+    return not any(s.get("name") == CLI_STEP for s in job.get("steps") or [] if s.get("conclusion") in BAD)
 
 
 def _time(s):
@@ -344,12 +369,13 @@ def fetch(repo, days, now, get=None):
             job = next((j for j in r["jobs"] if j.get("conclusion") in BAD and j["name"] == "agent"), None) \
                 or next((j for j in r["jobs"] if j.get("conclusion") in BAD), None)
             if job:
-                to_read.append((r, job["id"]))
+                to_read.append((r, job))
 
     def read(item):
-        r, job_id = item
+        r, job = item
         try:
-            return signal_lines(get(f"repos/{repo}/actions/jobs/{job_id}/logs", raw=True))
+            log = get(f"repos/{repo}/actions/jobs/{job['id']}/logs", raw=True)
+            return signal_lines(log, pre_step=before_cli(job))
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             return [f"(log not read: {e})"]
     for (r, _), sig in zip(to_read, pool.map(read, to_read), strict=True):

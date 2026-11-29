@@ -35,6 +35,12 @@ EMOJI_LOG = ('2026-11-24T05:06:51.1Z {"type":"result","subtype":"success","is_er
              '"result":"Fixed \\ud83d\\ude00 in the table"}\n')
 ESC_LOG = ('2026-11-24T05:06:51.1Z {"type":"result","subtype":"success","is_error":true,"num_turns":1,'
            '"result":"done, then \\u001b[2Kbefore the end"}\n')
+# A job that died before its CLI step, as pr-fixer 46264925418 and pr-reviewer 46266031199 did (29.11.2026, 12:57 and
+# 13:10 UTC): the gh listing of the `pipeline` PRs in the first step was refused with an HTTP 5xx, so the job ended in
+# the runner's exit line; without gh's line nothing names the cause.
+PRE_STEP_LOG = ("2026-11-29T13:03:12.4199175Z ##[group]Run gh pr list --label pipeline --json number,title\n"
+                "2026-11-29T13:03:25.4802992Z gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"
+                "2026-11-29T13:03:25.4834969Z ##[error]Process completed with exit code 1.\n")
 
 
 def job(name, conclusion, steps=(), start="2026-11-24T10:00:00Z", end="2026-11-24T10:10:00Z"):
@@ -123,6 +129,34 @@ class Signals(unittest.TestCase):
         self.assertEqual(af.classify(["agent (timed_out)"]), "timeout")
         self.assertEqual(af.classify(["agent / Execute Claude Code CLI"]), "unknown")
 
+    def test_pre_step_log_keeps_ghs_error_line(self):
+        # the run died before the CLI: without gh's line the report names nothing but the exit code
+        lines = af.signal_lines(PRE_STEP_LOG, pre_step=True)
+        self.assertEqual(lines, ["gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)",
+                                 "Process completed with exit code 1."])
+        # a run whose CLI step failed keeps none of it: an agent session's log is full of such lines
+        self.assertEqual(af.signal_lines(PRE_STEP_LOG), ["Process completed with exit code 1."])
+        self.assertEqual(af.signal_lines(PRE_STEP_LOG, pre_step=False), ["Process completed with exit code 1."])
+
+    def test_pre_step_keeps_the_last_five_error_lines_before_the_exit_line(self):
+        retries = "".join(f"2026-11-29T12:5{i}:00Z gh: HTTP 50{i}: Bad Gateway, try {i}\n" for i in range(7))
+        log = (retries
+               + "2026-11-29T12:58:00Z gh: API error (HTTP 403): You have exceeded a secondary rate limit. "
+                 "Please wait a few minutes before you try again.\n"
+               "2026-11-29T12:58:01Z ##[error]Process completed with exit code 1.\n")
+        lines = af.signal_lines(log, pre_step=True)
+        self.assertEqual(len(lines), af.PRE_LINES + 1)
+        self.assertEqual(lines[0], "gh: HTTP 503: Bad Gateway, try 3")      # the last five of the eight
+        self.assertEqual(lines[-2], "gh: API error (HTTP 403): You have exceeded a secondary rate limit. "
+                                    "Please wait a few minutes before you try again.")
+        self.assertEqual(lines[-1], "Process completed with exit code 1.")   # the cause comes before the exit line
+        self.assertEqual(af.signal_lines(log), ["Process completed with exit code 1."])
+        # a repeated line counts once, and a tool's own error counts too
+        twice = ("2026-11-29T12:58:00Z error: something broke\n" * 2
+                 + "2026-11-29T12:58:01Z Error: and then this\n2026-11-29T12:58:02Z ##[error]Process completed with exit code 1.\n")
+        self.assertEqual(af.signal_lines(twice, pre_step=True), ["error: something broke", "Error: and then this",
+                                                                 "Process completed with exit code 1."])
+
 
 class Steps(unittest.TestCase):
     def test_parser_crash_is_not_a_failure(self):
@@ -151,6 +185,16 @@ class Steps(unittest.TestCase):
         self.assertEqual(af.failed_steps(cli(23, 40), 25), ["agent / Execute Claude Code CLI"])
         self.assertEqual(af.failed_steps(cli(3, 0), 25), ["agent / Execute Claude Code CLI"])
         self.assertEqual(af.failed_steps(cli(25, 0, "timed_out"), 25), ["agent / Execute Claude Code CLI (timed_out)"])
+
+    def test_before_cli(self):
+        # the CLI step failed: the agent's own lines are the evidence; a step ahead of it failed, or the job failed
+        # with no failed step: the job died before it, and its steps' lines are all the log has
+        self.assertFalse(af.before_cli(CRASH[0]))
+        self.assertFalse(af.before_cli(STEP_LIMIT[0]))
+        self.assertTrue(af.before_cli(job("agent", "failure", [("Run gh pr list", "failure"),
+                                                                ("Execute Claude Code CLI", "skipped")])))
+        self.assertTrue(af.before_cli(job("safe_outputs", "failure", [("Create Pull Request", "failure")])))
+        self.assertTrue(af.before_cli(job("agent", "failure")))
 
     def test_timeout_of_frontmatter(self):
         self.assertEqual(af.timeout_of("---\non:\n  schedule: x\ntimeout-minutes: 50\n---"), 50)
@@ -276,6 +320,30 @@ class Fetch(unittest.TestCase):
         get, rep = self.report([AGAIN, first])
         self.assertEqual([f["run"] for f in rep["failures"]], [45684338261])
         self.assertFalse(any("45690000000" in p for p in get.paths))
+
+    def test_a_run_that_died_before_the_cli_keeps_its_steps_error_line(self):
+        # pr-reviewer 46266031199 (29.11.2026): the gh listing of the `pipeline` PRs was refused in the first step and
+        # the CLI step never ran; the report names the refused call, which the doctor could not read from the log
+        pre = [dict(job("agent", "failure", [("Run gh pr list", "failure"), ("Execute Claude Code CLI", "skipped")]), id=601),
+               job("conclusion", "success")]
+        page = "&per_page=100&created=%3E%3D2026-11-28"
+        get = fake_get({
+            "repos/o/r/actions/workflows?per_page=100":
+                {"workflows": [{"id": 7, "name": "PR reviewer", "path": ".github/workflows/pr-reviewer.lock.yml"}]},
+            WF + "completed" + page: {"workflow_runs": [listed(46266031199, "completed", "failure", 1, "2026-11-29T13:00:00Z")]},
+            WF + "in_progress" + page: {"workflow_runs": []},
+            WF + "queued" + page: {"workflow_runs": []},
+            "repos/o/r/actions/runs/46266031199/attempts/1/jobs?per_page=100": {"jobs": pre},
+            "repos/o/r/actions/jobs/601/logs": PRE_STEP_LOG,
+            "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100": [],
+        })
+        workflows, issues = af.fetch("o/r", 1, "2026-11-29T13:30:00Z", get=get)
+        rep = af.summarize(workflows, issues, set(), "2026-11-29T13:30:00Z", 1)
+        f = rep["failures"][0]
+        self.assertEqual(f["steps"], ["agent / Run gh pr list"])
+        self.assertEqual(f["errors"], ["gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)",
+                                       "Process completed with exit code 1."])
+        self.assertIn("gh: HTTP 502: Bad Gateway", af.markdown(rep))
 
     def test_first_attempt_record(self):
         r = af.first_attempt(AGAIN, FIRST_JOBS)
