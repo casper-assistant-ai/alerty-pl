@@ -8,6 +8,51 @@
    "category": "air",
    "updates": [
     {
+     "time": "19:29",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie",
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc",
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/brzozowski",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/jasielski",
+       "podkarpackie/krosnienski",
+       "podkarpackie/krosno",
+       "podkarpackie/lancucki",
+       "podkarpackie/leski",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przemyski",
+       "podkarpackie/przemysl",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski",
+       "podkarpackie/sanocki",
+       "podkarpackie/strzyzowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski;\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski, jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki."
+    },
+    {
      "time": "18:59",
      "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
      "ended": false,
@@ -109,9 +154,9 @@
    "id": "alert-rcb---zagrozenie-z-powietrza-2911",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2911",
    "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "active",
+   "status": "ended",
    "started_at": "2026-11-29T18:59:00+01:00",
-   "last_at": "2026-11-29T18:59:00+01:00",
+   "last_at": "2026-11-29T19:29:00+01:00",
    "parser": 2
   },
   {
