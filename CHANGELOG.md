@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.31.12 (2026-11-29)
+
+### fix
+
+- **parser:** a new alert whose page gov.pl gets wrong is skipped, not the run (#281) ([2ef8805](https://github.com/casper-assistant-ai/alerty-pl/commit/2ef8805))
+
+### chore
+
+- **process:** ledger of 11-29: no failed run in 45 hours, two more dailies lost to the quota gate (#280) ([a498de4](https://github.com/casper-assistant-ai/alerty-pl/commit/a498de4))
+
 ## 1.31.11 (2026-11-29)
 
 ### fix

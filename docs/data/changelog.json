@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.31.12",
+   "date": "2026-11-29",
+   "time": "2026-11-29T06:44:33Z",
+   "sha": "a498de4",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 11-29: no failed run in 45 hours, two more dailies lost to the quota gate (#280)",
+     "sha": "a498de4",
+     "date": "2026-11-29",
+     "time": "2026-11-29T06:44:33Z"
+    },
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "a new alert whose page gov.pl gets wrong is skipped, not the run (#281)",
+     "sha": "2ef8805",
+     "date": "2026-11-29",
+     "time": "2026-11-29T06:44:03Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.11",
    "date": "2026-11-29",
    "time": "2026-11-29T04:50:30Z",
