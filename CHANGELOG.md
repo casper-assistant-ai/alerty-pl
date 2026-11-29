@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** update.yml: a second cron line five minutes after each slot, so a dropped slot is covered (#283) ([75b3c94](https://github.com/casper-assistant-ai/alerty-pl/commit/75b3c94))
+
 ## 1.31.12 (2026-11-29)
 
 ### fix

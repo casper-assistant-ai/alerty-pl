@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-11-29",
+   "time": "2026-11-29T11:25:57Z",
+   "sha": "75b3c94",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "update.yml: a second cron line five minutes after each slot, so a dropped slot is covered (#283)",
+     "sha": "75b3c94",
+     "date": "2026-11-29",
+     "time": "2026-11-29T11:25:57Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.12",
    "date": "2026-11-29",
    "time": "2026-11-29T06:44:33Z",
