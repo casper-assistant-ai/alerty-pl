@@ -165,9 +165,10 @@ within 7 days, each tied to a number in `process/retro-log.md`). Every agent fol
 <!-- process:start -->
 - Target: at least half of the agent output is product work (feat, fix, perf, refactor, test):
   merged PRs that change the map, history, analytics, parser, tests or site check. Data commits,
-  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-11-26: 56% (32 product
-  PRs, 25 docs/chore PRs and reports; every live day 11-21..11-26 merged). Hold that: ≥ 50%, at least 4 product PRs a week,
-  no live day without a merge.
+  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-11-29: 49% (33 product
+  PRs, 34 docs/chore PRs and reports; every live day 11-22..11-29 merged; the product rate held,
+  the share fell on issues opened: ci-doctor 12, daily-status 6, the issue-worker's 14). Hold
+  that: ≥ 50%, at least 4 product PRs a week, no live day without a merge.
 - Builders (site-designer, site-fixer, parser-doctor, region-keeper, test-improver, docs-keeper):
   before your own plan, look for open issues labelled `dev-task` that name you or fit your paths.
   Take the oldest one, and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits
@@ -176,11 +177,11 @@ within 7 days, each tied to a number in `process/retro-log.md`). Every agent fol
 - The gate's live parse needs gov.pl. While the last Update data run fails on `fetch failed`, hold
   the PR and say so on the issue: the gate closes it unjudged and two closed PRs are a give-up (#73).
   A parser-doctor run started by such a red run has nothing to parse: `noop`, no issue.
-- Dev-tasks (both opened 2026-11-25, labelled `dev-task`): parser, one record per alert in
-  `alerts.json` when the list repeats it → parser-doctor; site, the PL/EN/UK base, slice 1 of
-  #58 → site-designer. The next site ones are the following slices of `process/improvements.md`
-  § «Site languages», one at a time; their dictionaries live in `docs/i18n.js`, because the gate
-  allows `docs/*.html|js|css` and `tests/**`, no new folder.
+- Dev-tasks (labelled `dev-task`, at most two open): the two of 2026-11-25 landed (PR #123, #128)
+  and every «Site languages» slice is done, no site slice is left. Open now, both for the
+  issue-worker: #284 agent-retry starts again a run the quota gate skipped (PR #286 open) and
+  #285 `notify.js` follows the Telegram link over https only, `h()` in `docs/common.js` refuses
+  `javascript:` and `data:` targets. The next ones come from the reporters' findings.
 - Reporters (daily-status, ci-doctor, security-auditor): when a report finds something to build or
   fix, name the builder that should take it, so the next retro can turn it into a dev-task.
 <!-- process:end -->
