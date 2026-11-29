@@ -2,6 +2,17 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.32.0 (2026-11-29)
+
+### feat
+
+- **process:** the failures report keeps the error line of a step that failed before the CLI (#301) ([36988db](https://github.com/casper-assistant-ai/alerty-pl/commit/36988db))
+
+### fix
+
+- **site:** the site check forgets a remembered silent service before every page view (#300) ([6080718](https://github.com/casper-assistant-ai/alerty-pl/commit/6080718))
+- **site:** the live line of the site check names every failure with its own count of views (#302) ([eeb1c0a](https://github.com/casper-assistant-ai/alerty-pl/commit/eeb1c0a))
+
 ## 1.31.15 (2026-11-29)
 
 ### fix

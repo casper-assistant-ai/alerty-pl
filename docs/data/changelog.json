@@ -15,6 +15,41 @@
  },
  "releases": [
   {
+   "version": "1.32.0",
+   "date": "2026-11-29",
+   "time": "2026-11-29T19:55:22Z",
+   "sha": "6080718",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "the site check forgets a remembered silent service before every page view (#300)",
+     "sha": "6080718",
+     "date": "2026-11-29",
+     "time": "2026-11-29T19:55:22Z"
+    },
+    {
+     "type": "feat",
+     "scope": "process",
+     "breaking": false,
+     "text": "the failures report keeps the error line of a step that failed before the CLI (#301)",
+     "sha": "36988db",
+     "date": "2026-11-29",
+     "time": "2026-11-29T19:54:49Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "the live line of the site check names every failure with its own count of views (#302)",
+     "sha": "eeb1c0a",
+     "date": "2026-11-29",
+     "time": "2026-11-29T19:54:16Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.15",
    "date": "2026-11-29",
    "time": "2026-11-29T17:03:03Z",
