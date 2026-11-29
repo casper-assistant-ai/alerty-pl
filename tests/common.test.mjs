@@ -259,6 +259,120 @@ test("the copy on Pages that stays silent is asked again, each time with a wait"
   assert.doesNotMatch(parts[".state"].textContent, /Ładowanie/);
 });
 
+// #271: the live service stayed down for days (from 26.11.2026 13:41 UTC), and each page view waited the 2.5 s out
+// before the copy was asked. The page now remembers a service that gave nothing, for ten minutes in localStorage,
+// and goes straight to the copy; the stream (its open, an alert or a ping) forgets it when the service answers again.
+// A service that answers is checked now: strip() marks a check older than 45 minutes as stale («dane nieaktualne»),
+// so its stamp is dated from Date.now(), never a fixed clock that a later run finds stale.
+// a localStorage stub with the page's three methods over a Map
+const storage = () => {
+  const m = new Map();
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+};
+// the service answers `live` ({ alerts, meta }), the copy on Pages `alerts` and `meta`; `count.asked` counts the service
+const serviceAndCopy = (live, alerts, meta, count) => (url) => {
+  const u = String(url);
+  if (u.startsWith(RCB.API)) { count.asked++; return answer(live)(); }
+  return answer(u.startsWith("data/meta.json") ? meta : alerts)();
+};
+
+test("a live service that did not answer is skipped on the next page views, for ten minutes", async () => {
+  const real = globalThis.localStorage, box = storage();
+  globalThis.localStorage = box;
+  const alerts = { alerts: [] }, meta = { checked_at: "2026-11-29T11:00:00Z" };
+  const live = { alerts: [], meta: { checked_at: new Date().toISOString(), live: true } };
+  try {
+    // the first view of the outage: the service stays silent, the copy fills the strip after the wait
+    const first = await stripWith((url, init) => (String(url).startsWith(RCB.API) ? silent(init) : answer(String(url).startsWith("data/meta.json") ? meta : alerts)()));
+    assert.equal(first.res.meta, meta);
+    assert.match(box.m.get("alerty-api-down") || "", /^\d{4}-\d{2}-\d{2}T/, "the page remembered the service that gave nothing");
+    // the next view: the service is not asked, the copy fills the strip at once
+    const count = { asked: 0 };
+    const second = await stripWith(serviceAndCopy(live, alerts, meta, count));
+    assert.equal(count.asked, 0, "the service is not asked again");
+    assert.equal(second.res.meta, meta, "the copy filled the strip");
+    // ten minutes later the service is asked again, and its answer fills the strip
+    box.m.set("alerty-api-down", new Date(Date.now() - 11 * 60000).toISOString());
+    const third = await stripWith(serviceAndCopy(live, alerts, meta, count));
+    assert.equal(count.asked, 1, "after ten minutes the service is asked again");
+    assert.equal(third.res.meta, live.meta, "the service filled the strip");
+  } finally { if (real === undefined) delete globalThis.localStorage; else globalThis.localStorage = real; }
+});
+
+// a page with its stream: the EventSource stub keeps the page's listeners in `sources`, `box` is the page's
+// localStorage, `count.asked` its requests to the service, `parts` the strip's; `done()` puts the globals back
+const pageWithStream = (live, alerts, meta) => {
+  const real = { fetch: globalThis.fetch, timeout: globalThis.AbortSignal.timeout, localStorage: globalThis.localStorage, EventSource: globalThis.EventSource };
+  const box = storage();
+  globalThis.localStorage = box;
+  globalThis.AbortSignal.timeout = (ms) => real.timeout(Math.min(ms, 20));
+  // an EventSource stub that keeps the page's listeners
+  const sources = [];
+  const EventSource = class {
+    constructor() { this.listeners = {}; sources.push(this); }
+    addEventListener(type, fn) { if (!this.listeners[type]) this.listeners[type] = []; this.listeners[type].push(fn); }
+  };
+  globalThis.EventSource = EventSource; // the page checks window.EventSource and constructs the global one
+  const part = () => ({ textContent: "", classList: { toggle() {}, add() {}, remove() {} } });
+  const parts = { ".state": part(), ".others": part(), ".checked": part() };
+  const strip = Object.assign(part(), { querySelector: (x) => parts[x] || null });
+  // an element stub: what the toast of the alert listener builds (h(), swatch(), the close button)
+  const element = () => ({ textContent: "", style: {}, setAttribute() {}, addEventListener() {}, append() {}, prepend() {} });
+  const doc = { title: "Alerty", querySelectorAll: () => [], querySelector: (s) => (s === "#strip" ? strip : null),
+    createElement: element, body: element(), dispatchEvent() {} };
+  const count = { asked: 0 };
+  globalThis.fetch = serviceAndCopy(live, alerts, meta, count);
+  const read = (p) => readFileSync(new URL("../docs/" + p, import.meta.url), "utf8");
+  const page = new Function("document", "window", `${read("i18n.js")}\n${read("common.js")}\n;return RCB;`)(doc, { EventSource });
+  const done = () => {
+    globalThis.fetch = real.fetch; globalThis.AbortSignal.timeout = real.timeout;
+    if (real.localStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = real.localStorage;
+    if (real.EventSource === undefined) delete globalThis.EventSource; else globalThis.EventSource = real.EventSource;
+  };
+  return { page, sources, box, parts, count, done };
+};
+const alertsAndMeta = () => [{ alerts: [] }, { checked_at: "2026-11-29T11:00:00Z" }];
+const liveAnswer = () => ({ alerts: [], meta: { checked_at: new Date().toISOString(), live: true } });
+
+test("the stream's open forgets the silent service and asks it again", async () => {
+  const [alerts, meta] = alertsAndMeta();
+  const { page, sources, box, parts, count, done } = pageWithStream(liveAnswer(), alerts, meta);
+  try {
+    assert.equal(sources.length, 1, "the page listens to the stream");
+    // a view after the service gave nothing: the copy fills the strip and the service is not asked
+    box.m.set("alerty-api-down", new Date().toISOString());
+    const res = await page.strip();
+    assert.equal(res.meta, meta);
+    assert.equal(count.asked, 0, "the service is not asked");
+    // the stream connects: the failure is forgotten and the service is asked at once
+    for (const fn of sources[0].listeners.open || []) fn({ type: "open" });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(box.m.has("alerty-api-down"), false, "the failure is forgotten");
+    assert.equal(count.asked, 1, "the service is asked at once");
+    assert.match(parts[".checked"].textContent, /na żywo/, "the strip shows the service's answer");
+  } finally { done(); }
+});
+
+test("an alert or a ping on the connected stream forgets the silent service, so the strip asks the service", async () => {
+  const [alerts, meta] = alertsAndMeta();
+  const { sources, box, parts, count, done } = pageWithStream(liveAnswer(), alerts, meta);
+  const fire = (type, data) => { for (const fn of sources[0].listeners[type] || []) fn({ type, data: JSON.stringify(data) }); };
+  try {
+    box.m.set("alerty-api-down", new Date().toISOString());
+    // the stream was connected before one /alerts request failed, and now delivers an alert: the listener forgets
+    // the failure first, so its own strip() asks the service (which has the alert), not the copy (which may not)
+    fire("alert", { kind: "new", alert: { id: "1", category: "weather", title: "Alert", intro: "", url: "https://example.invalid/", regions: { voivodeships: [] }, updates: [] } });
+    assert.equal(count.asked, 1, "the alert's strip() asked the service at once");
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(box.m.has("alerty-api-down"), false, "the failure is forgotten");
+    assert.match(parts[".checked"].textContent, /na żywo/, "the strip shows the service's answer, not the copy's");
+    // a ping proves the same
+    box.m.set("alerty-api-down", new Date().toISOString());
+    fire("ping", { checked_at: new Date().toISOString() });
+    assert.equal(box.m.has("alerty-api-down"), false, "a ping forgets the failure too");
+  } finally { done(); }
+});
+
 test("a copy that stays silent twice ends in the strip's error, not in «Ładowanie…»", async () => {
   const { res, parts } = await stripWith((url, init) => (String(url).startsWith("data/meta.json") ? answer({ checked_at: "2026-11-26T21:00:00Z" })() : silent(init)));
   assert.equal(res, null);

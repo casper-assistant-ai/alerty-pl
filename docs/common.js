@@ -208,14 +208,29 @@ const RCB = (() => {
   // of 26.11.2026 whose data/alerts.json never answered kept «Ładowanie…» for as long as the tab was open (#237).
   const COPY_WAIT = 10000;
   const copy = () => Promise.all([getJSON("data/alerts.json", COPY_WAIT), getJSON("data/meta.json", COPY_WAIT)]);
+  // A service that stays down makes every page view pay that wait (#271: 69 hours from 26.11.2026), so the page
+  // remembers a service that gave nothing, for DOWN_WAIT, in one localStorage key shared by all tabs, and goes
+  // straight to the copy in that time. The stream (live()) forgets it when the service answers again: a healthy
+  // service is asked on every view as before, and only the first view of an outage waits.
+  const DOWN_KEY = "alerty-api-down", DOWN_WAIT = 600000;
+  const apiDown = () => {
+    let t = 0;
+    try { t = Date.parse(localStorage.getItem(DOWN_KEY) || ""); } catch (e) { /* no storage: asked as before */ }
+    return t > 0 && Date.now() - t < DOWN_WAIT;
+  };
+  const apiFailed = () => { try { localStorage.setItem(DOWN_KEY, new Date().toISOString()); } catch (e) { /* no storage: the next view waits again */ } };
+  const apiBack = () => { try { localStorage.removeItem(DOWN_KEY); } catch (e) { /* nothing to forget */ } };
   async function liveData() {
-    try {
-      const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
-      if (r.ok) {
-        const j = await r.json();
-        if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
-      }
-    } catch (e) { /* fall back to Pages */ }
+    if (!apiDown()) {
+      try {
+        const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+        if (r.ok) {
+          const j = await r.json();
+          if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
+        }
+      } catch (e) { /* fall back to Pages */ }
+      apiFailed();
+    }
     try { return await copy(); } catch (e) { return copy(); } // once more: a dropped request is common, a dead copy is not
   }
 
@@ -239,9 +254,14 @@ const RCB = (() => {
   function live() {
     if (!window.EventSource || live.es) return;
     const es = live.es = new EventSource(API + "/events");
+    es.addEventListener("open", () => { if (apiDown()) { apiBack(); strip(); } }); // the service answers again: ask it at once
+    // The stream delivering an alert or a ping proves the service answers, so both forget a remembered failure
+    // first: `open` fires once per connection, and with the stream already connected one dropped or slow /alerts
+    // request would otherwise keep the strip on the copy, which lacks the new alert for up to 30 minutes.
     es.addEventListener("alert", (e) => {
       const d = JSON.parse(e.data);
       window.alertyLast = d;
+      apiBack();
       if (d.kind === "test" && !TEST) { console.info("alerty-pl: test alert", d.alert.id); return; }
       toast(d);
       strip();
@@ -249,6 +269,7 @@ const RCB = (() => {
     });
     es.addEventListener("ping", (e) => {
       const d = JSON.parse(e.data);
+      apiBack();
       const c = $("#strip .checked");
       if (c && d.checked_at) { c.textContent = t("strip.live") + " " + fmtTime(new Date(d.checked_at)); $("#strip").classList.remove("stale"); }
     });
