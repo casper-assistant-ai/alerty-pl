@@ -52,11 +52,21 @@ const RCB = (() => {
     return r.json();
   }
 
+  // A URL that the browser would run as code is never written into an href or a src, whatever the source (an
+  // alert's URL or title, a place's name): relative links and other schemes, like the shelters' geo:, pass.
+  // The browser reads a URL after dropping every tab, LF and CR in it and trimming its leading C0 controls and
+  // spaces, so the value is read that way before its scheme is tested: "java\tscript:" and "\x01javascript:" are
+  // refused as well. The leading class takes every control character (C0, DEL, C1) and a space, more than a
+  // browser trims: the guard refuses more and never less.
+  const UNSAFE_SCHEME = /^[\p{Cc} ]*(javascript|data|vbscript):/iu;
+  const unsafeURL = (v) => UNSAFE_SCHEME.test(String(v).replace(/[\t\n\r]/g, ""));
+
   function h(tag, attrs = {}, ...kids) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "text") e.textContent = v;
       else if (k === "style") e.style.cssText = v;
+      else if ((k === "href" || k === "src") && unsafeURL(v)) continue;
       else e.setAttribute(k, v);
     }
     for (const k of kids) if (k != null) e.append(k);
