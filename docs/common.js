@@ -245,9 +245,13 @@ const RCB = (() => {
     if (!window.EventSource || live.es) return;
     const es = live.es = new EventSource(API + "/events");
     es.addEventListener("open", () => { if (apiDown()) { apiBack(); strip(); } }); // the service answers again: ask it at once
+    // The stream delivering an alert or a ping proves the service answers, so both forget a remembered failure
+    // first: `open` fires once per connection, and with the stream already connected one dropped or slow /alerts
+    // request would otherwise keep the strip on the copy, which lacks the new alert for up to 30 minutes.
     es.addEventListener("alert", (e) => {
       const d = JSON.parse(e.data);
       window.alertyLast = d;
+      apiBack();
       if (d.kind === "test" && !TEST) { console.info("alerty-pl: test alert", d.alert.id); return; }
       toast(d);
       strip();
@@ -255,6 +259,7 @@ const RCB = (() => {
     });
     es.addEventListener("ping", (e) => {
       const d = JSON.parse(e.data);
+      apiBack();
       const c = $("#strip .checked");
       if (c && d.checked_at) { c.textContent = t("strip.live") + " " + fmtTime(new Date(d.checked_at)); $("#strip").classList.remove("stale"); }
     });
