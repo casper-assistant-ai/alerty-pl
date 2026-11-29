@@ -15,11 +15,38 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.31.13",
    "date": "2026-11-29",
-   "time": "2026-11-29T11:25:57Z",
-   "sha": "75b3c94",
+   "time": "2026-11-29T13:59:32Z",
+   "sha": "edee672",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "agent-retry",
+     "breaking": false,
+     "text": "start again a run the quota gate skipped (#286)",
+     "sha": "edee672",
+     "date": "2026-11-29",
+     "time": "2026-11-29T13:59:32Z"
+    },
+    {
+     "type": "test",
+     "scope": "parser",
+     "breaking": false,
+     "text": "alert pages of 24.11, 23.11 and 17.10 with the parser bugs they show (#287)",
+     "sha": "785f95f",
+     "date": "2026-11-29",
+     "time": "2026-11-29T13:58:54Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "follow the Telegram link only over https; h() refuses a script-scheme href or src (#290)",
+     "sha": "8f97972",
+     "date": "2026-11-29",
+     "time": "2026-11-29T13:58:09Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",

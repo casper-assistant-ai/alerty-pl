@@ -2,7 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.31.13 (2026-11-29)
+
+### fix
+
+- **agent-retry:** start again a run the quota gate skipped (#286) ([edee672](https://github.com/casper-assistant-ai/alerty-pl/commit/edee672))
+- **site:** follow the Telegram link only over https; h() refuses a script-scheme href or src (#290) ([8f97972](https://github.com/casper-assistant-ai/alerty-pl/commit/8f97972))
+
+### test
+
+- **parser:** alert pages of 24.11, 23.11 and 17.10 with the parser bugs they show (#287) ([785f95f](https://github.com/casper-assistant-ai/alerty-pl/commit/785f95f))
 
 ### ci
 
