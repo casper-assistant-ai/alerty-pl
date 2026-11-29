@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.31.10 (2026-11-29)
+
+### fix
+
+- **parser:** try the trailing-slash address when gov.pl 301s an alert to its home page (#277) ([4566f00](https://github.com/casper-assistant-ai/alerty-pl/commit/4566f00))
+
 ## 1.31.9 (2026-11-28)
 
 ### fix

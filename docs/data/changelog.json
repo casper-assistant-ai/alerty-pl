@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.31.10",
+   "date": "2026-11-29",
+   "time": "2026-11-29T00:00:29Z",
+   "sha": "4566f00",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "try the trailing-slash address when gov.pl 301s an alert to its home page (#277)",
+     "sha": "4566f00",
+     "date": "2026-11-29",
+     "time": "2026-11-29T00:00:29Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.9",
    "date": "2026-11-28",
    "time": "2026-11-28T16:37:12Z",
