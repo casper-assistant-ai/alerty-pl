@@ -65,7 +65,10 @@ async function main() {
 
   let cfg = {};
   try {
-    cfg = await (await fetch(API + "/config", { cache: "no-store" })).json();
+    // With the wait of the strip's own request (liveData() in common.js): a service that stays silent on /config
+    // must not hold this page for good, its buttons bound to nothing and no word to the visitor (#271: /config was
+    // still pending when the Site check ran). After the wait the catch below says the service is down.
+    cfg = await (await fetch(API + "/config", { cache: "no-store", signal: AbortSignal.timeout(2500) })).json();
   } catch (e) {
     for (const id of ["#tg-out", "#mail-out", "#push-out"]) say(id, T("notif.down"), true);
     return;
