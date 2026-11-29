@@ -293,8 +293,12 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   `process/improvements.md`. A quota hole (429 [1308], or a run the gate skipped) is one ledger row
   and its health comment, not a diagnosis: read the two tables of `failures.md` and that row, never
   the ledger whole, and send the PR by minute 15, because a merge to the same three files while it
-  is open leaves a conflict the fixer cannot rebase [safe-outputs, PR #199 shut at 05:00 UTC for its
-  body and PR #228 at 14:23 UTC for a reworded rule: fixer runs 45830368629, 45832646262,
+  is open leaves a conflict the fixer cannot rebase. Write the title and the body from the diff you
+  push: a claim the diff does not carry (a row called `fixed` that stays `open`, a clause the title
+  keeps) is a `changes` verdict nothing in the branch can answer, since no tool edits a title or a
+  body, and the gate shuts the PR with the ledger unlanded [safe-outputs, PR #199 shut at 05:00 UTC
+  for its body and PR #228 at 14:23 UTC for a reworded rule: fixer runs 45830368629, 45832646262,
   45835195530; pr-reviewer 45739178322 timed out on the ledger diff of #199; stale base, the
-  doctor runs 45921158980 and 45942255646 of 2026-11-27: issue #256, PR #267 left dirty].
+  doctor runs 45921158980 and 45942255646 of 2026-11-27: issue #256, PR #267 left dirty; metadata,
+  PR #292 shut at 15:27 UTC on 2026-11-29: fixer runs 46272876242 and 46277764650].
 <!-- reliability:end -->
