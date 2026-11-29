@@ -315,6 +315,155 @@ class NationwideDrillAlert(unittest.TestCase):
         self.assertEqual(rcb.status(self.a, now)[0], "active")
 
 
+class AirAlertUpdatesUnderAktualizacjaWithBang(unittest.TestCase):
+    """Air alert of 24.11 with three updates under 'Aktualizacja! - g.19:20', 'Aktualizacja! - g.19:10'
+    and 'Aktualizacja! - godzina: 16:18'. split_updates() reads 'Aktualizacja - g. HH:MM' only, so
+    those headings stay in the first chunk: the page becomes one update whose message is the alert,
+    whose ended flag comes from the two all-clear quotes and whose times are midnight. The same
+    one-update, ended record is in alerts.json for the air alerts of 09.11, 23.10, 21.10, 20.10,
+    19.10, 18.10, 16.10, 15.10, 13.10, 11.10 and 10.10."""
+    ELEVEN = ["lubelskie/bilgorajski", "lubelskie/chelm", "lubelskie/chelmski",
+              "lubelskie/hrubieszowski", "lubelskie/krasnostawski", "lubelskie/leczynski",
+              "lubelskie/swidnicki", "lubelskie/tomaszowski", "lubelskie/wlodawski",
+              "lubelskie/zamojski", "lubelskie/zamosc"]
+
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---zagrozenie-atakiem-z-powietrza-2411.html"), GAZ,
+                                  title="Alert RCB - zagrożenie atakiem z powietrza (24.11)",
+                                  date="2026-11-24")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_headings_are_on_the_page(self):
+        body = rcb.article_text(page("alert-rcb---zagrozenie-atakiem-z-powietrza-2411.html"))
+        for h in ("Aktualizacja! - g.19:20", "Aktualizacja! - g.19:10", "Aktualizacja! - godzina: 16:18"):
+            self.assertIn(h, body)
+
+    def test_category_and_voivodeship(self):
+        self.assertEqual(self.a["category"], "air")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["lubelskie"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+
+    @unittest.expectedFailure
+    def test_updates_newest_first(self):
+        # BUG: the '!' after 'Aktualizacja' and the 'godzina:' for 'g.' keep the three headings from
+        # splitting the page: one update, ended, started and last at midnight. See the PR body.
+        self.assertEqual([(u["time"], u["ended"]) for u in self.a["updates"]],
+                         [("19:20", True), ("19:10", False), ("16:18", True), (None, False)])
+
+    @unittest.expectedFailure
+    def test_status_has_the_times_of_the_updates(self):
+        st, started, last = rcb.status(self.a, dt.datetime(2026, 11, 24, 20, 0, tzinfo=rcb.TZ))
+        self.assertEqual((st, started, last),
+                         ("ended", "2026-11-24T16:18:00+01:00", "2026-11-24T19:20:00+01:00"))
+
+    @unittest.expectedFailure
+    def test_powiaty_are_the_eleven_named(self):
+        # BUG: the page carries the region sentence three times; the guard that counts an adjective
+        # as a powiat only when 'powiaty' stands within 400 characters before it lets the voivodeship
+        # 'lubelskiego' of the second and third copy pass as the powiat lubelski, which the alert
+        # did not name (the 21:02 update of 28.11, whose sentence is on its page twice, has it too).
+        self.assertEqual(self.a["regions"]["powiaty"], self.ELEVEN)
+
+
+class FireAlertSentToACity(unittest.TestCase):
+    """Fire in the Gdańsk port (23.11), sent 'na terenie Gdańska (woj. pomorskie)': Gdańsk is a city
+    powiat, but the gazetteer knows a city by its nominative only, so the parser alerts the whole
+    pomorskie voivodeship (the Warsaw area got the TOWNS rules for the same, komunikat-1811)."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---pozar-zlomu-w-porcie-gdansk-2311.html"), GAZ,
+                                  title="Alert RCB - pożar złomu w Porcie Gdańsk (23.11)",
+                                  date="2026-11-23")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_voivodeship(self):
+        self.assertEqual(self.a["category"], "fire")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["pomorskie"])
+        self.assertEqual(self.a["updates"][0]["region_text"],
+                         "został wysłany do odbiorców na terenie Gdańska (woj. pomorskie).")
+
+    @unittest.expectedFailure
+    def test_regions_are_the_city_not_the_voivodeship(self):
+        # BUG: 'Gdańska' (genitive) does not match the city pattern 'Gdańsk', so the sentence names
+        # a voivodeship and no powiat: the map colours all of pomorskie for a fire in Gdańsk.
+        self.assertEqual(self.a["regions"]["powiaty"], ["pomorskie/gdansk"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+
+    def test_updates(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIsNone(self.a["updates"][0]["time"])
+        self.assertFalse(self.a["updates"][0]["ended"])
+        self.assertIn("Trwa akcja gaszenia złomu", self.a["updates"][0]["message"])
+
+    def test_status_ttl(self):
+        start = dt.datetime(2026, 11, 23, 0, 0, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=12))[0], "active")
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=25))[0], "expired")
+
+
+class WaterAlertWithNegatedAllClear(unittest.TestCase):
+    """Water alert of 17.10 for five villages of pow. polkowicki: 'nie nadaje się do spożycia'. The
+    ENDED pattern 'nadaje się do spożycia' has no guard against 'nie', so the parser ends the alert
+    on its own first message and the map never showed it as active."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---niezdatna-woda-1710.html"), GAZ,
+                                  title="Alert RCB - niezdatna woda (17.10)", date="2026-10-17")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "water")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["dolnoslaskie"])
+        self.assertEqual(self.a["regions"]["powiaty"], ["dolnoslaskie/polkowicki"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+
+    def test_one_update(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIsNone(self.a["updates"][0]["time"])
+        self.assertIn("nie nadaje się do spożycia", self.a["updates"][0]["message"])
+
+    @unittest.expectedFailure
+    def test_the_message_does_not_end_the_alert(self):
+        # BUG: ENDED matches 'nadaje się do spożycia' inside 'nie nadaje się do spożycia'.
+        self.assertFalse(self.a["updates"][0]["ended"])
+
+    @unittest.expectedFailure
+    def test_status_lasts_the_seven_days_of_the_water_ttl(self):
+        # BUG: ended at once, started and last at midnight; the 168 h water TTL keeps it active
+        # to 24.10.
+        at = lambda d, h: dt.datetime(2026, 10, d, h, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, at(17, 10))[0], "active")
+        self.assertEqual(rcb.status(self.a, at(23, 10))[0], "active")
+        self.assertEqual(rcb.status(self.a, at(25, 10))[0], "expired")
+
+
+class VoivodeshipBeforeAHyphen(unittest.TestCase):
+    """The 09.11.2026 air alert (gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-0911, no fixture
+    kept) lists two voivodeships, the second as '- podlaskiego- powiaty: Suwałki, suwalski, ...':
+    a hyphen right after the name. NOT_WORD_AFTER forbids a hyphen, so podlaskie is not recognised
+    and the 12 powiaty of that line are lost: the alert is saved with lubelskie alone."""
+    LUBELSKIE = ["lubelskie/biala-podlaska", "lubelskie/bialski", "lubelskie/chelm", "lubelskie/chelmski",
+                 "lubelskie/krasnostawski", "lubelskie/leczynski", "lubelskie/lubartowski",
+                 "lubelskie/lukowski", "lubelskie/parczewski", "lubelskie/radzynski", "lubelskie/rycki",
+                 "lubelskie/swidnicki", "lubelskie/wlodawski"]
+    S = ("został wysłany do odbiorców na terenie części województwa:\n"
+         "- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, "
+         "łukowski, Biała Podlaska, bialski, rycki, radzyński, parczewski, lubartowski\n"
+         "- podlaskiego- powiaty: Suwałki, suwalski, augustowski, sejneński, sokólski, Białystok, "
+         "białostocki, zambrowski, wysokomazowiecki, bielski, hajnowski, siemiatycki")
+
+    def test_lubelskie_line(self):
+        r = GAZ.regions(self.S)
+        self.assertEqual([p for p in r["powiaty"] if p.startswith("lubelskie/")], self.LUBELSKIE)
+
+    @unittest.expectedFailure
+    def test_podlaskie_line_is_read_too(self):
+        # BUG: a voivodeship name followed by a hyphen is still a voivodeship.
+        r = GAZ.regions(self.S)
+        self.assertEqual(r["voivodeships"], ["lubelskie", "podlaskie"])
+        self.assertIn("podlaskie/suwalki", r["powiaty"])
+        self.assertIn("podlaskie/bialystok", r["powiaty"])
+        self.assertEqual(len(r["powiaty"]), 25)  # the 13 of lubelskie and the 12 of podlaskie
+
+
 class Archive(unittest.TestCase):
     def test_archive_keeps_old_and_adds_new(self):
         import tempfile
