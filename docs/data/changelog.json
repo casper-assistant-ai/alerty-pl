@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.31.15",
+   "date": "2026-11-29",
+   "time": "2026-11-29T17:03:03Z",
+   "sha": "2bb1ef9",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "the notifications page gives up on a silent /config after the strip's wait (#298)",
+     "sha": "2bb1ef9",
+     "date": "2026-11-29",
+     "time": "2026-11-29T17:03:03Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 11-29: two one-off gh listing failures, PR #292 lost to its own title (#299)",
+     "sha": "d3b47a1",
+     "date": "2026-11-29",
+     "time": "2026-11-29T17:02:32Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.14",
    "date": "2026-11-29",
    "time": "2026-11-29T15:19:25Z",

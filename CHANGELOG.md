@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.31.15 (2026-11-29)
+
+### fix
+
+- **site:** the notifications page gives up on a silent /config after the strip's wait (#298) ([2bb1ef9](https://github.com/casper-assistant-ai/alerty-pl/commit/2bb1ef9))
+
+### chore
+
+- **process:** ledger of 11-29: two one-off gh listing failures, PR #292 lost to its own title (#299) ([d3b47a1](https://github.com/casper-assistant-ai/alerty-pl/commit/d3b47a1))
+
 ## 1.31.14 (2026-11-29)
 
 ### fix
