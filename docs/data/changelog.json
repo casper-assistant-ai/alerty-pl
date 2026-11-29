@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.31.14",
+   "date": "2026-11-29",
+   "time": "2026-11-29T15:19:25Z",
+   "sha": "7734e3c",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "after a silent live service, the next page views read the Pages copy at once (#289)",
+     "sha": "7734e3c",
+     "date": "2026-11-29",
+     "time": "2026-11-29T15:19:25Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.13",
    "date": "2026-11-29",
    "time": "2026-11-29T13:59:32Z",
