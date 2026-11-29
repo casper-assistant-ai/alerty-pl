@@ -221,6 +221,8 @@ test("a copy that stays silent twice ends in the strip's error, not in «Ładowa
 // #271: the live service stayed down for days (from 26.11.2026 13:41 UTC), and each page view waited the 2.5 s out
 // before the copy was asked. The page now remembers a service that gave nothing, for ten minutes in localStorage,
 // and goes straight to the copy; the stream's open forgets it when the service answers again.
+// A service that answers is checked now: strip() marks a check older than 45 minutes as stale («dane nieaktualne»),
+// so its stamp is dated from Date.now(), never a fixed clock that a later run finds stale.
 // a localStorage stub with the page's three methods over a Map
 const storage = () => {
   const m = new Map();
@@ -237,7 +239,7 @@ test("a live service that did not answer is skipped on the next page views, for 
   const real = globalThis.localStorage, box = storage();
   globalThis.localStorage = box;
   const alerts = { alerts: [] }, meta = { checked_at: "2026-11-29T11:00:00Z" };
-  const live = { alerts: [], meta: { checked_at: "2026-11-29T11:30:00Z", live: true } };
+  const live = { alerts: [], meta: { checked_at: new Date().toISOString(), live: true } };
   try {
     // the first view of the outage: the service stays silent, the copy fills the strip after the wait
     const first = await stripWith((url, init) => (String(url).startsWith(RCB.API) ? silent(init) : answer(String(url).startsWith("data/meta.json") ? meta : alerts)()));
@@ -273,7 +275,7 @@ test("the stream's open forgets the silent service and asks it again", async () 
   const strip = Object.assign(part(), { querySelector: (x) => parts[x] || null });
   const doc = { title: "Alerty", querySelectorAll: () => [], querySelector: (s) => (s === "#strip" ? strip : null) };
   const alerts = { alerts: [] }, meta = { checked_at: "2026-11-29T11:00:00Z" };
-  const live = { alerts: [], meta: { checked_at: "2026-11-29T11:30:00Z", live: true } };
+  const live = { alerts: [], meta: { checked_at: new Date().toISOString(), live: true } };
   const count = { asked: 0 };
   globalThis.fetch = serviceAndCopy(live, alerts, meta, count);
   try {
