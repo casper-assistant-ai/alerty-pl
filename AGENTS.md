@@ -196,6 +196,16 @@ The agent-coach workflow keeps this block (bounded edits, each with its evidence
 - Run the checks on the exact tree you push (unittest with the node suite, the one-page live
   parse, `node --check` on every `docs/*.js`, html-validate on `docs/*.html`, `ruff check --ignore-noqa .`, `npx eslint .`) and quote their real output in the PR body; a
   green claim the CI contradicts costs a fixer round [PR #22, CI run 44997317672].
+- Builders: open the PR from the main of the last minutes, not of the start of the run. A run of
+  35 minutes crosses several gate merges, and a branch cut from an older main fails what main has
+  since changed (a `noqa` against a per-file ignore, a test main has rewritten): the reviewer
+  approves, CI fails on the old tree, the fixer cannot carry main for you (its patch would hold
+  files outside its paths) and after its three rounds the gate closes an approved PR. When main
+  moved during the run, bring it into your own branch first (a merge of main there is fine: the
+  PR diff stays your change), run the checks on that tree, then `create_pull_request` [PRs #160
+  and #186: approved by the reviewer in runs 45702969484 and 45728942243, closed on the stale
+  base's ruff failure on 2026-11-25 and 11-26, the same diff on #202 (issue #205); #160's change
+  was opened anew as #290, 11-29].
 <!-- learned:end -->
 
 ## Reliability rules
