@@ -211,13 +211,6 @@ test("the copy on Pages that stays silent is asked again, each time with a wait"
   assert.doesNotMatch(parts[".state"].textContent, /Ładowanie/);
 });
 
-test("a copy that stays silent twice ends in the strip's error, not in «Ładowanie…»", async () => {
-  const { res, parts } = await stripWith((url, init) => (String(url).startsWith("data/meta.json") ? answer({ checked_at: "2026-11-26T21:00:00Z" })() : silent(init)));
-  assert.equal(res, null);
-  assert.equal(parts[".state"].textContent, "Nie udało się pobrać danych");
-  assert.match(parts[".checked"].textContent, /data\/alerts\.json: timeout/);
-});
-
 // #271: the live service stayed down for days (from 26.11.2026 13:41 UTC), and each page view waited the 2.5 s out
 // before the copy was asked. The page now remembers a service that gave nothing, for ten minutes in localStorage,
 // and goes straight to the copy; the stream's open forgets it when the service answers again.
@@ -298,4 +291,11 @@ test("the stream's open forgets the silent service and asks it again", async () 
     if (real.localStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = real.localStorage;
     if (real.EventSource === undefined) delete globalThis.EventSource; else globalThis.EventSource = real.EventSource;
   }
+});
+
+test("a copy that stays silent twice ends in the strip's error, not in «Ładowanie…»", async () => {
+  const { res, parts } = await stripWith((url, init) => (String(url).startsWith("data/meta.json") ? answer({ checked_at: "2026-11-26T21:00:00Z" })() : silent(init)));
+  assert.equal(res, null);
+  assert.equal(parts[".state"].textContent, "Nie udało się pobrać danych");
+  assert.match(parts[".checked"].textContent, /data\/alerts\.json: timeout/);
 });
