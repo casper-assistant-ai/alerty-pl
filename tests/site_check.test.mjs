@@ -159,8 +159,24 @@ test("one line for the run when the live service did not answer", () => {
   assert.equal(line.page, "Live notification service");
   assert.equal(line.url, LIVE);
   assert.equal(line.viewport, "-");
-  assert.deepEqual(line.problems, [{ kind: "live", detail: `${fail("network-3rd", EVENTS).detail} on 3 of 4 page views; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)` }]);
+  // two failures: each on the views that saw it, not the first one on every view with a failure (#271)
+  assert.deepEqual(line.problems, [{ kind: "live", detail: `${fail("network-3rd", EVENTS).detail} on 2 of 4 page views; ${fail("network-3rd", EVENTS, "net::ERR_TIMED_OUT").detail} on 1 of 4 page views; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)` }]);
   assert.equal(liveLine([view(), view()]), null);
+});
+
+test("the live line names every failure, each on the views that saw it", () => {
+  // #271: since #289 the 54 views of a run share one profile that forgets the remembered silence of the service
+  // nowhere, so /alerts is asked on the first view only; its one abort was hidden behind the four of /config
+  // (powiadomienia.html in EN and UK, desktop and phone), and «/config on 5 of 54 page views» was read on the
+  // issue as the service answering on /alerts again.
+  const view = (live) => ({ page: "Mapa", viewport: "desktop", problems: [], ...(live ? { live } : {}) });
+  const gaveUp = (path) => fail("network-3rd", LIVE + path, "net::ERR_ABORTED");
+  const tail = "; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)";
+  const views = [view([gaveUp("alerts")]), ...Array.from({ length: 49 }, () => view()), ...Array.from({ length: 4 }, () => view([gaveUp("config")]))];
+  assert.equal(liveLine(views).problems[0].detail, `${gaveUp("config").detail} on 4 of 54 page views; ${gaveUp("alerts").detail} on 1 of 54 page views${tail}`);
+  // one failure: the line as before; a view that saw it twice is one view of it
+  const two = [view([gaveUp("alerts"), gaveUp("alerts")]), view()];
+  assert.equal(liveLine(two).problems[0].detail, `${gaveUp("alerts").detail} on 1 of 2 page views${tail}`);
 });
 
 // #229: GitHub Pages answers the github.io address with a 301 to the site's domain, the pages load their data
