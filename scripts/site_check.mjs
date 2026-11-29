@@ -233,14 +233,19 @@ export function judge(problems) {
   return { problems: rest, live };
 }
 
-// One line for the run when the live service did not answer on some page views, or null.
+// One line for the run when the live service did not answer on some page views, or null: every distinct failure
+// with the views that saw it, the most frequent first. The most frequent one alone, counted on the views with any
+// failure, hid the second: since #289 the views of a run share one profile, so a service silent on /alerts is asked
+// on the first view only, and its one abort vanished behind the four of /config (#271: «/config on 5 of 54 page
+// views», read as the service answering on /alerts again).
 export function liveLine(results) {
   const views = results.filter((r) => r.viewport !== "-");
   const down = views.filter((r) => r.live && r.live.length);
   if (!down.length) return null;
-  const [[top]] = tally(down.flatMap((r) => r.live).map((p) => p.detail));
+  const said = tally(down.flatMap((r) => [...new Set(r.live.map((p) => p.detail))]))
+    .map(([detail, n]) => `${detail} on ${n} of ${views.length} page views`).join("; ");
   return { page: "Live notification service", url: LIVE, viewport: "-", problems: [{ kind: "live", detail:
-    `${top} on ${down.length} of ${views.length} page views; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)` }] };
+    `${said}; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)` }] };
 }
 
 // The site's own origins for one page view: where BASE lives, and every origin that a redirect from one of them
