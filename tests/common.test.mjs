@@ -100,6 +100,54 @@ test("leaflet() fails with a Polish message when the retry is refused too", asyn
   await assert.rejects(p, /biblioteka mapy/);
 });
 
+// #285 (hardening 1 of security audit #146): h() builds every link of every page, and a URL the browser would run
+// as code must never reach an href or a src through it, whatever the source (an alert's URL or title, a place's
+// name). The browser reads a URL after dropping every tab, LF and CR in it and trimming its leading C0 controls and
+// spaces, so "java\tscript:" and "\x01javascript:" run too; each bad value is first proven to parse as a script
+// scheme by the URL parser itself, the way the pages' own URLs are read.
+// a document stub for h(): every element records the attributes set on it
+const attrDoc = () => ({
+  querySelector: () => null,
+  createElement: () => {
+    const attrs = {};
+    return { attrs, style: {}, textContent: "", setAttribute: (k, v) => { attrs[k] = v; }, append() {} };
+  },
+});
+
+test("h() never writes a URL the browser would run as code into href or src", () => {
+  const { h } = load(attrDoc());
+  const bad = ["javascript:alert(1)", " JAVASCRIPT:alert(1)", "java\tscript:alert(1)", "java\nscript:alert(1)", "java\rscript:alert(1)",
+    "\x01javascript:alert(1)", " \t\njavascript:alert(1)", "\x00javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:msgbox(1)"];
+  for (const url of bad) {
+    assert.ok(["javascript:", "data:", "vbscript:"].includes(new URL(url, "https://alerty.pl/").protocol), url);
+    assert.equal(h("a", { href: url }).attrs.href, undefined, url);
+    assert.equal(h("script", { src: url }).attrs.src, undefined, url);
+  }
+  // the other attributes of the same element are kept: only the URL is dropped
+  const a = h("a", { href: "javascript:alert(1)", class: "src", text: "msg" });
+  assert.equal(a.attrs.href, undefined);
+  assert.equal(a.attrs.class, "src");
+  assert.equal(a.textContent, "msg");
+});
+
+test("h() refuses also a DEL or C1 control before a script scheme, which a browser would not run but read like one", () => {
+  const { h } = load(attrDoc());
+  for (const url of ["\x7fjavascript:alert(1)", "\u0085javascript:alert(1)"]) {
+    assert.equal(new URL(url, "https://alerty.pl/").protocol, "https:", `${JSON.stringify(url)}: a browser reads it as relative`);
+    assert.equal(h("a", { href: url }).attrs.href, undefined, url);
+  }
+});
+
+test("h() keeps https and http links, relative links, fragments and other schemes such as the shelters' geo:", () => {
+  const { h } = load(attrDoc());
+  for (const good of ["https://t.me/alerty_pl_bot?start=abc", "http://example.com/a?b=1", "historia.html?od=2026-11-01&do=2026-11-25", "/path",
+    "#anchor", "geo:52.23,21.01?q=52.23,21.01(Schron)", "mailto:a@b.pl", "javascripts/x.js", "data.json"]) {
+    assert.equal(h("a", { href: good }).attrs.href, good, good);
+  }
+  assert.equal(h("script", { src: "vendor/leaflet/leaflet.js" }).attrs.src, "vendor/leaflet/leaflet.js");
+  assert.equal(h("a", { href: 7 }).attrs.href, 7); // not a string: written as setAttribute would write it
+});
+
 // #258: the mobile audit of 27.11.2026 (12:18 UTC) saw one phone view of the map page end in the strip's error with
 // no map: fetch() itself failed for geo/poland.geojson ("Failed to fetch", a dropped connection) and getJSON asked
 // once. Like the Leaflet script, a data file gets one more request when the first was dropped; the page's own
@@ -217,3 +265,4 @@ test("a copy that stays silent twice ends in the strip's error, not in «Ładowa
   assert.equal(parts[".state"].textContent, "Nie udało się pobrać danych");
   assert.match(parts[".checked"].textContent, /data\/alerts\.json: timeout/);
 });
+
