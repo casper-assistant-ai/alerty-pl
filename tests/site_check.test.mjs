@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSER_TRANSIENT, LIVE, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, settle } from "../scripts/site_check.mjs";
+import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, settle } from "../scripts/site_check.mjs";
 
 const src = readFileSync(new URL("../scripts/site_check.mjs", import.meta.url), "utf8");
 
@@ -264,6 +264,50 @@ test("SETTLE and STRIP_WAIT follow the waits of docs/common.js and stay bounded"
   const v = src.slice(src.indexOf("async function visit("), src.indexOf("// The HTML of each page"));
   const settleAt = v.indexOf("await settle(cdp, sid);");
   assert.ok(v.indexOf("await sleep(SETTLE);") < settleAt && settleAt < v.indexOf("for (const [kind, expr] of"), "visit() no longer settles the strip between SETTLE and the checks");
+});
+
+// #271, 28.11 23:03 UTC: the view «Mapa, link do miejsca i zdjęcia (powódź 2024)» (?podklad=esri, zoom 15,
+// ?zdjecie=2025-04-24) got one content line, «?zdjecie=2025-04-24 did not pick the Esri release of 24.04.2025», and
+// no failed request of Esri: #wayback was still empty when the checks ran, 3.5 s after the load event, because the
+// tilemap walk of the tile of the view (docs/wayback.js, one request per distinct image) was in flight. The view on
+// the same base at country zoom, with a short walk, passed the same run.
+test("a view on the Esri base waits for its Wayback list, and no longer than LIST_WAIT", async () => {
+  // The page is asked through the real expression, answered from a stub page at each poll.
+  const page = (states) => {
+    let polls = 0;
+    return { get polls() { return polls; }, send: async (_m, p) => {
+      assert.equal(p.returnByValue, true);
+      assert.equal(p.expression, LIST_PENDING);
+      const s = states[Math.min(polls++, states.length - 1)];
+      const document = { querySelector: (sel) => (sel === "#wayback option" ? s.option : null) };
+      const location = { search: s.search };
+      return { result: { value: new Function("document", "location", "return " + p.expression)(document, location) } };
+    } };
+  };
+  const esri = "?podklad=esri&srodek=50.5650,17.9650&zoom=15&zdjecie=2025-04-24";
+  const late = page([{ search: esri, option: null }, { search: esri, option: null }, { search: esri, option: {} }]);
+  await settle(late, 1, { wait: 1000, every: 5, pending: LIST_PENDING });
+  assert.equal(late.polls, 3, "asked again until the list is filled in");
+  for (const [name, state] of [["filled in", { search: esri, option: {} }], ["on another base", { search: "?podklad=nasa", option: null }], ["with no base in the address", { search: "", option: null }]]) {
+    const once = page([state]);
+    await settle(once, 1, { wait: 1000, every: 5, pending: LIST_PENDING });
+    assert.equal(once.polls, 1, `a list that is ${name} is not waited for`);
+  }
+  const gone = { polls: 0, send: async () => { gone.polls++; return { exceptionDetails: { text: "Cannot find context with specified id" } }; } };
+  await settle(gone, 1, { wait: 1000, pending: LIST_PENDING });
+  assert.equal(gone.polls, 1, "a page that went away is not asked again");
+  const dead = page([{ search: esri, option: null }]);
+  const t0 = Date.now();
+  const wait = 60, every = 5;
+  await settle(dead, 1, { wait, every, pending: LIST_PENDING });
+  assert.ok(Date.now() - t0 >= 55, `a list that never comes (Esri down): the whole wait, then the checks (${Date.now() - t0} ms)`);
+  assert.ok(dead.polls >= Math.floor(wait / every / 2) && dead.polls <= 20, `asked every ${every} ms for ${wait} ms: ${dead.polls} polls`);
+  // wired after the strip's wait and before the checks, with its own bound and expression; bounded for the four
+  // views of the run that open on that base (two pages, two viewports), where Esri down would cost the whole wait
+  const v = src.slice(src.indexOf("async function visit("), src.indexOf("// The HTML of each page"));
+  const listAt = v.indexOf("await settle(cdp, sid, { wait: LIST_WAIT, pending: LIST_PENDING });");
+  assert.ok(v.indexOf("await settle(cdp, sid);") < listAt && listAt < v.indexOf("for (const [kind, expr] of"), "visit() no longer waits for the Wayback list between the strip and the checks");
+  assert.ok(4 * LIST_WAIT < 60000, `${LIST_WAIT} ms on the four views on that base is more than a minute`);
 });
 
 // #271, 28.11 13:26 UTC: the first view of the run got a network line, net::ERR_CERT_VERIFIER_CHANGED on the address of

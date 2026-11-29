@@ -268,10 +268,22 @@ export function ownOrigins(base) {
 export const SETTLE = 3500;
 export const STRIP_WAIT = 8000;
 const STRIP_PENDING = 'document.querySelector("#strip") && !document.querySelector("#strip .checked")?.textContent.trim()';
-export async function settle(cdp, sid, { wait = STRIP_WAIT, every = 250 } = {}) {
+// The Esri Wayback list of a view on that base (&podklad=esri) is filled once Esri has answered twice: the release
+// list (config() in docs/wayback.js), then the tilemap walk of the tile of the view (local() there: one request per
+// distinct image of the tile, 20+ in a town), a third party the checks cannot hurry, and #wayback gets its options
+// only at the end of it (waybackList() in docs/app.js). On one view of 54 (28.11 23:03 UTC, #271: zoom 15 over
+// Lewin Brzeski, a long walk) the requests were still in flight when the checks ran, with no failed request of Esri,
+// and the report filed «?zdjecie=2025-04-24 did not pick the Esri release of 24.04.2025»; the view at country zoom,
+// with a short walk, passed the same run. So a view on the Esri base whose list is still empty waits for it, up to
+// LIST_WAIT, after the strip's wait. The address is read, not #wb-wrap: that is shown only once the release list has
+// answered, and before that the view is waiting too. When Esri fails the list stays empty, the page says so in
+// #base-note, and the view is reported as before, LIST_WAIT later; only the views on that base pay the wait.
+export const LIST_WAIT = 10000;
+export const LIST_PENDING = 'new URLSearchParams(location.search).get("podklad") === "esri" && !document.querySelector("#wayback option")';
+export async function settle(cdp, sid, { wait = STRIP_WAIT, every = 250, pending = STRIP_PENDING } = {}) {
   const end = Date.now() + wait;
   for (;;) {
-    const r = await cdp.send("Runtime.evaluate", { expression: STRIP_PENDING, returnByValue: true }, sid);
+    const r = await cdp.send("Runtime.evaluate", { expression: pending, returnByValue: true }, sid);
     if (r.exceptionDetails || !r.result.value || Date.now() >= end) return;
     await sleep(every);
   }
@@ -351,6 +363,7 @@ async function visit(cdp, sid, page, vp) {
   if (!loaded) problems.push({ kind: "timeout", detail: "page did not load in 30 s" });
   await sleep(SETTLE); // data files and charts load after the load event
   await settle(cdp, sid); // then the strip's own wait, when it is still loading
+  await settle(cdp, sid, { wait: LIST_WAIT, pending: LIST_PENDING }); // and the Esri Wayback list of a view on that base, when it is still empty
   const before = problems.length; // the view's problems before its checks ran
   for (const [kind, expr] of [["content", COMMON], ["markup", MARKUP], ["content", page.check]]) {
     const r = await cdp.send("Runtime.evaluate", { expression: expr, returnByValue: true }, sid);
