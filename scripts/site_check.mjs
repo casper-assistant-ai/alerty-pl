@@ -450,8 +450,14 @@ async function main() {
     const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
     for (const d of ["Page", "Runtime", "Network"]) await cdp.send(d + ".enable", {}, sid);
     // a ?lang= visit keeps its choice in localStorage ("alerty-lang"); forget it before every page's own scripts run,
-    // so each page opens in the language of its URL (no ?lang: the browser's, Polish here)
-    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: 'try { localStorage.removeItem("alerty-lang"); } catch (e) {}' }, sid);
+    // so each page opens in the language of its URL (no ?lang: the browser's, Polish here).
+    // A service that gave nothing is remembered for ten minutes ("alerty-api-down", liveData() in docs/common.js,
+    // #289), and the views of a run share this one profile: with the key kept, only the first view of a run would ask
+    // the service again, and the live line would read «on 1 of 54 page views» for as long as the service is down
+    // (#271), which a reader takes for a service that is mostly back. Forgotten with the language, every view asks
+    // the service as a first-time visitor does, and the line counts the views that waited. tests/site_check.test.mjs
+    // keeps the two keys in step with docs/common.js.
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: 'try { localStorage.removeItem("alerty-lang"); localStorage.removeItem("alerty-api-down"); } catch (e) {}' }, sid);
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true }, sid);
     if (args.shots) mkdirSync(args.shots, { recursive: true });
     for (const vp of VIEWPORTS) for (const page of PAGES) results.push(await visit(cdp, sid, page, vp));

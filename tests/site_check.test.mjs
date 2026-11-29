@@ -98,6 +98,18 @@ test("LIVE is the live service docs/common.js talks to", () => {
   assert.equal(LIVE, api + "/");
 });
 
+test("every page view asks the live service as a first-time visitor: the check forgets what docs/common.js remembers, with the language", () => {
+  // the views of a run share one profile; a service that gave nothing is remembered for ten minutes (#289), so a
+  // key kept from view to view lets only the first view ask the service and the live line count 1 of 54 (#271)
+  const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
+  const main = src.slice(src.indexOf("async function main("));
+  const key = (name) => common.match(new RegExp(`\\b${name} = "([^"]+)"`))[1];
+  for (const [name, what] of [["LANG_KEY", "the language a ?lang= visit chose"], ["DOWN_KEY", "a service that gave nothing"]]) {
+    assert.ok(main.includes(`localStorage.removeItem("${key(name)}")`), `main() does not forget ${key(name)} (${what}) before a page view`);
+  }
+  assert.match(main, /Page\.addScriptToEvaluateOnNewDocument/); // before the page's own scripts run
+});
+
 test("the live service's failed requests are kept apart from the tiles", () => {
   // the NASA view of 15.08 while the service is down (#70): the stream's reconnects and a few tiles
   const p = [fail("network-3rd", EVENTS), ...Array.from({ length: 7 }, (_, i) => fail("http-3rd", tile(i), "404")),
