@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.31.11 (2026-11-29)
+
+### fix
+
+- **site:** wait for the Esri Wayback list before judging a view on that base (#279) ([bb99969](https://github.com/casper-assistant-ai/alerty-pl/commit/bb99969))
+
 ## 1.31.10 (2026-11-29)
 
 ### fix

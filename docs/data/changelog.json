@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.31.11",
+   "date": "2026-11-29",
+   "time": "2026-11-29T04:50:30Z",
+   "sha": "bb99969",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "wait for the Esri Wayback list before judging a view on that base (#279)",
+     "sha": "bb99969",
+     "date": "2026-11-29",
+     "time": "2026-11-29T04:50:30Z"
+    }
+   ]
+  },
+  {
    "version": "1.31.10",
    "date": "2026-11-29",
    "time": "2026-11-29T00:00:29Z",
