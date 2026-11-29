@@ -336,8 +336,11 @@ class Archive(unittest.TestCase):
 
 class UpdateFailingPage(unittest.TestCase):
     """update() when a detail page fails to load: the old archive.json entries survive.
-    A normal run fails loudly before writing anything; a backfill (--keep-going) skips the
-    broken page but still merges the pages that did load into the old archive."""
+    A normal run skips the broken page of an alert it has no saved copy of while its other
+    detail pages parse (28.11.2026: a new air alert's bad page cost the whole run, and the
+    map an hour without the other alerts), fails loudly before writing anything when no detail
+    page parses, and a backfill (--keep-going) always skips the broken page but still merges
+    the pages that did load into the old archive."""
     BROKEN = "https://www.gov.pl/web/rcb/alert-rcb---atak-z-powietrza-2011"
 
     def setUp(self):
@@ -375,12 +378,39 @@ class UpdateFailingPage(unittest.TestCase):
         with open(path, encoding="utf-8") as fh:
             return fh.read()
 
-    def test_failing_page_fails_the_run_and_writes_nothing(self):
+    def test_unsaved_alert_whose_page_fails_is_skipped_while_others_parse(self):
+        import contextlib
+        import io
         import tempfile
+        broken, _ = self.records()
+        with tempfile.TemporaryDirectory() as d:
+            self.seed(d)
+            err = io.StringIO()
+            with mock.patch.object(rcb, "fetch", self.fetch), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                rcb.update(1, d)  # the run goes on: the other pages parsed
+            with open(os.path.join(d, "alerts.json"), encoding="utf-8") as fh:
+                live = [a["id"] for a in json.load(fh)["alerts"]]
+            with open(os.path.join(d, "archive.json"), encoding="utf-8") as fh:
+                rows = json.load(fh)["alerts"]
+        self.assertNotIn(broken["id"], live)  # nothing was saved for it: the next run reads it
+        self.assertIn(broken, rows)            # its old record stayed in the archive, not re-parsed
+        self.assertIn("woda-2024", [r["id"] for r in rows])
+        self.assertIn("::warning::skipped the new " + broken["id"] + ": fetch failed: " + self.BROKEN
+                      + ": timed out; the next run fetches it", err.getvalue())
+
+    def test_no_page_parsing_fails_the_run_and_writes_nothing(self):
+        import tempfile
+
+        def nothing(url, tries=3):  # the list loads; every detail page fails
+            if "komunikaty?page=" in url:
+                return page("komunikaty-page1.html")
+            raise RuntimeError(f"fetch failed: {url}: timed out")
+
         with tempfile.TemporaryDirectory() as d:
             seeded = self.seed(d)
-            with mock.patch.object(rcb, "fetch", self.fetch):
-                with self.assertRaises(RuntimeError):
+            with mock.patch.object(rcb, "fetch", nothing), mock.patch("builtins.print"):
+                with self.assertRaisesRegex(RuntimeError, "^fetch failed: "):  # the first page's error
                     rcb.update(1, d)
             with open(os.path.join(d, "archive.json"), encoding="utf-8") as fh:
                 self.assertEqual(fh.read(), seeded)  # nothing was written over the history
@@ -600,3 +630,64 @@ class WrongPage(unittest.TestCase):
                 rcb.update(1, out)
             got = {a["id"]: a for a in json.load(open(os.path.join(out, "alerts.json"), encoding="utf-8"))["alerts"]}
         self.assertEqual(len(got[slug]["updates"]), len(saved["updates"]))
+
+    def test_fetch_detail_names_the_page_gov_pl_answered(self):
+        with mock.patch.object(rcb, "fetch", return_value=page("page-gov-home.html")), \
+                mock.patch.object(rcb.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "gov.pl answered «Portal Gov.pl» 3 times$"):
+                rcb.fetch_detail(self.URL)
+        with mock.patch.object(rcb, "fetch", return_value="<html><body>maintenance</body></html>"), \
+                mock.patch.object(rcb.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "gov.pl answered «a page without a title» 3 times$"):
+                rcb.fetch_detail(self.URL)
+
+    NEW = {"slug": SLUG, "url": URL_2811, "title": "Alert RCB - zagrożenie z powietrza (28.11)",
+           "date": dt.date.today().isoformat(), "intro": ""}
+    OTHER = {"slug": "alert-rcb---atak-z-powietrza-2011", "url": URL,
+             "title": "Alert RCB - atak z powietrza (20.11)", "date": dt.date.today().isoformat(), "intro": ""}
+
+    def run_update(self, items):
+        """(ids of alerts.json, the run's stderr) after a run over these items: the new alert's
+        two addresses answer the home page, the 20.11 alert's its own page."""
+        import contextlib
+        import io
+        import tempfile
+        home = page("page-gov-home.html")
+        pages = {self.URL_2811: home, self.URL_2811 + "/": home,
+                 self.URL: page("alert-rcb---atak-z-powietrza-2011.html")}
+
+        def answers(url, *args):
+            return "" if url == rcb.LIST_URL.format(page=1) else pages[url]
+
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as out:
+            with mock.patch.object(rcb, "fetch", side_effect=answers), \
+                    mock.patch.object(rcb, "parse_list", return_value=items), \
+                    mock.patch.object(rcb.time, "sleep"), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                rcb.update(1, out)
+            with open(os.path.join(out, "alerts.json"), encoding="utf-8") as fh:
+                ids = [a["id"] for a in json.load(fh)["alerts"]]
+        return ids, err.getvalue()
+
+    def test_update_skips_a_new_alert_behind_the_home_page_while_another_parses(self):
+        ids, err = self.run_update([self.NEW, self.OTHER])
+        self.assertEqual(ids, [self.OTHER["slug"]])  # the alert that parsed was written all the same
+        self.assertIn(f"::warning::skipped the new {self.SLUG}: not the alert page: {self.URL_2811}: "
+                      "gov.pl answered «Portal Gov.pl» 3 times; the next run fetches it", err)
+        ids, err = self.run_update([self.OTHER, self.NEW])  # the same when the good page comes first
+        self.assertEqual(ids, [self.OTHER["slug"]])
+        self.assertIn("skipped the new " + self.SLUG, err)
+
+    def test_update_fails_when_no_detail_page_parses(self):
+        import contextlib
+        import io
+        import tempfile
+        with tempfile.TemporaryDirectory() as out:
+            with mock.patch.object(rcb, "fetch", return_value=page("page-gov-home.html")), \
+                    mock.patch.object(rcb, "parse_list", return_value=[self.NEW, self.OTHER]), \
+                    mock.patch.object(rcb.time, "sleep"), \
+                    contextlib.redirect_stdout(io.StringIO()), mock.patch("builtins.print"):
+                with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
+                    rcb.update(1, out)
+            self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing

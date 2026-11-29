@@ -93,12 +93,14 @@ def fetch_detail(url, tries=3):
     try on, the same address with a trailing slash is asked alternately (28.11.2026: gov.pl answered
     the list's href of a new alert with 301 to its home page for an hour, while the address with the
     slash had the alert; other alerts answer both addresses alike)."""
+    answered = ""
     for i in range(tries):
         page = fetch(url if i % 2 == 0 else url + "/")
         if is_alert_page(page, url):
             return page
+        answered = page_title(page) or "a page without a title"
         time.sleep(2 * (i + 1))
-    raise RuntimeError(f"not the alert page: {url}: gov.pl answered with another page {tries} times")
+    raise RuntimeError(f"not the alert page: {url}: gov.pl answered «{answered}» {tries} times")
 
 
 def text(fragment):
@@ -106,6 +108,12 @@ def text(fragment):
     t = html.unescape(re.sub(r"<[^>]+>", " ", t))
     t = t.replace("\xa0", " ")
     return "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in t.splitlines() if line.strip())
+
+
+def page_title(page_html):
+    """The <title> of a page, for the error that says which page gov.pl answered instead."""
+    m = re.search(r"<title[^>]*>(.*?)</title>", page_html, re.S | re.I)
+    return text(m.group(1)) if m else ""
 
 
 def parse_list(page_html):
@@ -386,6 +394,7 @@ def update(pages, out_dir, keep_going=False):
             listed.add(it["slug"])
             items.append(it)
     alerts, unmatched = [], []
+    parsed, skipped = 0, []  # detail pages read this run; new alerts whose page gov.pl got wrong
     for it in items:
         if not it["title"].lower().startswith(("alert rcb", "komunikat")):
             continue
@@ -397,7 +406,7 @@ def update(pages, out_dir, keep_going=False):
         else:
             try:
                 a = build_alert(it, fetch_detail(it["url"]), gaz, now)
-            except Exception as e:  # a backfill skips a broken old page; a normal run fails loudly
+            except Exception as e:  # a backfill skips a broken page; a normal run keeps a saved copy or skips a new alert
                 if prev and len(prev.get("updates") or []) and not keep_going:
                     # gov.pl failed this page now: keep what we parsed before rather than fail the whole run
                     print(f"::warning::kept the saved {it['slug']}: {e}", file=sys.stderr)
@@ -406,9 +415,13 @@ def update(pages, out_dir, keep_going=False):
                     alerts.append(add_gminy(a, gaz))
                     continue
                 if not keep_going:
-                    raise
+                    # no saved copy (a new alert, 28.11.2026): the next run reads it, unless this run
+                    # reads no detail page at all: a changed layout breaks every page, a bad answer one
+                    skipped.append((it["slug"], e))
+                    continue
                 print(f"skip {it['url']}: {e}", file=sys.stderr)
                 continue
+            parsed += 1
             if prev and len(a["updates"]) < len(prev.get("updates") or []):
                 # updates on gov.pl only grow: fewer means a bad page, so keep the richer saved copy
                 print(f"::warning::{it['slug']}: {len(a['updates'])} updates now, "
@@ -421,6 +434,10 @@ def update(pages, out_dir, keep_going=False):
         if a["category"] != "other" and not a["regions"]["voivodeships"] and "cała polska" not in json.dumps(a, ensure_ascii=False).lower():
             unmatched.append({"id": a["id"], "title": a["title"], "url": a["url"],
                               "region_text": [u["region_text"] for u in a["updates"]][:3]})
+    if skipped and not parsed:
+        raise skipped[0][1]
+    for slug, e in skipped:
+        print(f"::warning::skipped the new {slug}: {e}; the next run fetches it", file=sys.stderr)
     # keep older alerts that fell off the fetched pages
     seen = {a["id"] for a in alerts}
     for a in old.values():
