@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** the ledger of the 04:56 report: the recheck row, the kept gh line (#305) ([b4a819a](https://github.com/casper-assistant-ai/alerty-pl/commit/b4a819a))
+
 ## 1.32.1 (2026-11-30)
 
 ### fix
