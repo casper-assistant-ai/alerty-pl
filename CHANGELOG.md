@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.32.2 (2026-11-30)
+
+### fix
+
+- **site:** the 24 h map paints the alerts of the last 24 hours, not only the ones on now (#306) ([2a54579](https://github.com/casper-assistant-ai/alerty-pl/commit/2a54579))
 
 ### chore
 
