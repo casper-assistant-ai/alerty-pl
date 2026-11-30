@@ -2,6 +2,20 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.33.1 (2026-11-30)
+
+### fix
+
+- **process:** agent-health leaves needs-casper issues out of the doctor's recheck (#311) ([7473afa](https://github.com/casper-assistant-ai/alerty-pl/commit/7473afa))
+
+### test
+
+- **agents:** pin the bounds of the Learned rules block in AGENTS.md (#308) ([3f332f1](https://github.com/casper-assistant-ai/alerty-pl/commit/3f332f1))
+
+### chore
+
+- **process:** ledger of the 11:40 report: stale-base and metadata rows fixed, first gate-skip re-run (#312) ([077733e](https://github.com/casper-assistant-ai/alerty-pl/commit/077733e))
+
 ## 1.33.0 (2026-11-30)
 
 ### feat

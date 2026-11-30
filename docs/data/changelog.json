@@ -15,6 +15,41 @@
  },
  "releases": [
   {
+   "version": "1.33.1",
+   "date": "2026-11-30",
+   "time": "2026-11-30T12:55:34Z",
+   "sha": "3f332f1",
+   "changes": [
+    {
+     "type": "test",
+     "scope": "agents",
+     "breaking": false,
+     "text": "pin the bounds of the Learned rules block in AGENTS.md (#308)",
+     "sha": "3f332f1",
+     "date": "2026-11-30",
+     "time": "2026-11-30T12:55:34Z"
+    },
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "agent-health leaves needs-casper issues out of the doctor's recheck (#311)",
+     "sha": "7473afa",
+     "date": "2026-11-30",
+     "time": "2026-11-30T12:54:56Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of the 11:40 report: stale-base and metadata rows fixed, first gate-skip re-run (#312)",
+     "sha": "077733e",
+     "date": "2026-11-30",
+     "time": "2026-11-30T12:54:25Z"
+    }
+   ]
+  },
+  {
    "version": "1.33.0",
    "date": "2026-11-30",
    "time": "2026-11-30T13:40:13+01:00",
