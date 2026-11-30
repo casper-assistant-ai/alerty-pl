@@ -2,8 +2,8 @@
 // alerts of a period: today from data/alerts.json, any day or period since 2021 from data/archive.json.
 // The period is picked with two handles over the histogram of alerts, quick buttons (Live, 24 h, 7 dni, 30 dni, rok,
 // wszystko; they end today), two dates and ◀ ▶ that shift it by its length; it lives in the URL (?od=…&do=…).
-// Today has two views: «24 h» paints every alert of today and of the last 24 hours, the ended ones lighter; «Live»
-// (?tryb=live) paints only the alerts that are on now (CAS-432).
+// Today has two views: «Live», the default, paints only the alerts that are on now; «24 h» (?tryb=24h) paints every
+// alert of today and of the last 24 hours, the ended ones lighter (CAS-432).
 // Under it: a street map (Esri grey canvas), Esri World Imagery Wayback (the newest image of the visible area
 // taken on or before the period's end, switched with the period), Copernicus Sentinel-2 at 10 m (the clearest
 // day of the period or the clear day nearest to it, sentinel.js) or NASA GIBS true colour of the period's last
@@ -52,7 +52,7 @@ function canvasLayer() {
 }
 
 const S = {
-  today: todayISO(), start: "2021-01-01", from: null, to: null, liveView: false, base: "mapa", fires: false, cat: null,
+  today: todayISO(), start: "2021-01-01", from: null, to: null, liveView: true, base: "mapa", fires: false, cat: null,
   archive: [], live: null, liveActive: [], geo: null,
   map: null, pow: null, baseLayer: null, fireLayers: [],
   wayback: null, wbRelease: null, wbLocal: null, wbSeq: 0, wbPin: null,
@@ -282,13 +282,13 @@ function place(from, to) {
 const PRESETS = { "1": 1, "7": 7, "30": 30, "365": 365 };
 const dayText = (iso) => (iso === S.today ? t("map.todayDate", { date: fmtISO(iso) }) : fmtISO(iso));
 
-// live: true for «Live», false for «24 h»; left out, today keeps the view it has
+// live: true for «Live», false for «24 h»; left out, today keeps the view chosen last (Live at the start), also
+// when the period comes back to today from another one
 function setPeriod(from, to, push = true, live) {
   ({ from, to } = clampPeriod(from, to, S.start, S.today));
   const moved = from !== S.from || to !== S.to;
   S.from = from; S.to = to;
   if (live !== undefined) S.liveView = live;
-  if (!isToday()) S.liveView = false;
   const n = nDays(), len = dayDiff(from, to) + 1;
   const b = $("#brush");
   b.style.setProperty("--a", dayDiff(S.start, from) / n);
@@ -319,7 +319,7 @@ function setPeriod(from, to, push = true, live) {
     u.searchParams.delete("dzien");
     if (from === S.today && to === S.today) { u.searchParams.delete("od"); u.searchParams.delete("do"); }
     else { u.searchParams.set("od", from); u.searchParams.set("do", to); }
-    if (isLive()) u.searchParams.set("tryb", "live"); else u.searchParams.delete("tryb");
+    if (isToday() && !isLive()) u.searchParams.set("tryb", "24h"); else u.searchParams.delete("tryb");
     history.replaceState(null, "", u);
   }
   paint(mapAlerts());
@@ -650,7 +650,7 @@ async function main() {
   brush();
   spark();
 
-  // ?od=YYYY-MM-DD&do=YYYY-MM-DD opens a period (?dzien= one day, as the old links do); ?tryb=live today's «Live»;
+  // ?od=YYYY-MM-DD&do=YYYY-MM-DD opens a period (?dzien= one day, as the old links do); ?tryb=24h today's «24 h» (Live without it);
   // &podklad=esri|sentinel|nasa and &pozary=1 open the layers (&s2=YYYY-MM-DD keeps a Sentinel-2 day); a &podklad= that names
   // no base opens none; &kategoria=<cat> filters the map and the lists;
   // &zdjecie=YYYY-MM-DD keeps the Esri image of that release (the newest one of the spot on or before it)

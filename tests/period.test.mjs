@@ -27,12 +27,9 @@ test("?od=&do= opens a period; ?od alone runs to today", () => {
   assert.deepEqual(RCB.periodFromQuery("?do=2026-11-10", TODAY), { from: "2026-11-10", to: "2026-11-10" });
 });
 
-test("?tryb=live opens today's Live view; with a day or a period in the link it means nothing (CAS-432)", () => {
-  assert.equal(RCB.liveFromQuery("?tryb=live"), true);
-  assert.equal(RCB.liveFromQuery("?tryb=live&kategoria=air&podklad=esri"), true);
-  for (const no of ["", "?tryb=", "?tryb=24h", "?tryb=LIVE", "?tryb=live&od=2026-11-01", "?tryb=live&do=2026-11-10", "?tryb=live&dzien=2026-10-21"]) {
-    assert.equal(RCB.liveFromQuery(no), false, no);
-  }
+test("today opens in the Live view; ?tryb=24h opens «24 h» (CAS-432)", () => {
+  for (const live of ["", "?tryb=live", "?tryb=", "?kategoria=air&podklad=esri", "?tryb=LIVE"]) assert.equal(RCB.liveFromQuery(live), true, live);
+  for (const h24 of ["?tryb=24h", "?tryb=24h&kategoria=air"]) assert.equal(RCB.liveFromQuery(h24), false, h24);
 });
 
 test("old ?dzien= links open one day, and ?do= wins over ?dzien=", () => {
@@ -126,21 +123,21 @@ test("the map page draws the period of the URL, rcb:ready and its layers before 
   };
   // a past day with the layers of the URL: all of it is drawn while the strip still waits, and nothing is redone after
   const past = start("?dzien=2026-11-20&podklad=esri&pozary=1");
-  assert.deepEqual(past.log, ["setPeriod 2026-11-20..2026-11-20", "event rcb:ready", "setBase esri", "fires", "strip"]);
+  assert.deepEqual(past.log, ["setPeriod 2026-11-20..2026-11-20 live", "event rcb:ready", "setBase esri", "fires", "strip"]);
   await past.answer({ data: { alerts: [] }, meta: {}, active: [{ id: 1 }] });
   assert.equal(past.S.liveActive[0].id, 1, "the live list is kept for the tooltips and the list of today");
   assert.deepEqual(past.log.slice(5), [], "a past day takes nothing from the live list: no repaint");
   // today: drawn at once, then repainted with the live list when the strip answers
   const now = start("");
-  assert.deepEqual(now.log, [`setPeriod ${TODAY}..${TODAY}`, "event rcb:ready", "strip"]);
+  assert.deepEqual(now.log, [`setPeriod ${TODAY}..${TODAY} live`, "event rcb:ready", "strip"]);
   await now.answer({ data: { alerts: [] }, meta: {}, active: [] });
   assert.deepEqual(now.log.slice(3), [`place ${TODAY}..${TODAY}`]);
-  // ?tryb=live: today in the Live view, drawn at once like «24 h»
-  assert.deepEqual(start("?tryb=live").log, [`setPeriod ${TODAY}..${TODAY} live`, "event rcb:ready", "strip"]);
+  // ?tryb=24h: today in the «24 h» view, drawn at once like Live
+  assert.deepEqual(start("?tryb=24h").log, [`setPeriod ${TODAY}..${TODAY}`, "event rcb:ready", "strip"]);
   // the strip that fails (neither the service nor the copy on Pages answered): the map stays as it was drawn
   const failed = start("?dzien=2026-11-20");
   await failed.answer(null);
-  assert.deepEqual(failed.log, ["setPeriod 2026-11-20..2026-11-20", "event rcb:ready", "strip"]);
+  assert.deepEqual(failed.log, ["setPeriod 2026-11-20..2026-11-20 live", "event rcb:ready", "strip"]);
 });
 
 // ---------- today before the live list answers: what the copy marks as on, not all that touched today (#231) ----------
