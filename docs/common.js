@@ -146,6 +146,13 @@ const RCB = (() => {
     return { from, to };
   }
 
+  // ?tryb=live opens today's map in the Live mode: only the alerts that are on now (CAS-432); it means nothing
+  // for any other period, so a link with a day or a period in it keeps the plain view
+  function liveFromQuery(search) {
+    const q = new URLSearchParams(search);
+    return q.get("tryb") === "live" && !q.get("od") && !q.get("do") && !q.get("dzien");
+  }
+
   // a period inside the archive [start, today]: swapped when backwards, cut at both ends
   function clampPeriod(from, to, start, today) {
     if (from > to) [from, to] = [to, from];
@@ -402,7 +409,7 @@ const RCB = (() => {
     return code;
   }
 
-  return { isISO, periodFromQuery, clampPeriod, baseFromQuery, BASES, span, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, getJSON,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();

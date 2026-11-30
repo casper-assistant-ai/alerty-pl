@@ -141,6 +141,12 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px; }
 .presets button { font: inherit; font-size: .8125rem; border: 0; background: none; color: var(--text-2); padding: 0 10px; min-height: 30px; border-radius: 6px; cursor: pointer; }
 .presets button:hover { color: var(--text); }
 .presets button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+/* «Live»: a red dot before the word, like a broadcast; it pulses while the view is on */
+.presets .live { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--air); flex: none; }
+.presets .live[aria-pressed="true"] .live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .presets .live[aria-pressed="true"] .live-dot { animation: none; } }
 .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dates label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: .8125rem; }
 .dates input { font: inherit; font-size: .8125rem; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 8px; min-height: 32px; }

@@ -27,6 +27,14 @@ test("?od=&do= opens a period; ?od alone runs to today", () => {
   assert.deepEqual(RCB.periodFromQuery("?do=2026-11-10", TODAY), { from: "2026-11-10", to: "2026-11-10" });
 });
 
+test("?tryb=live opens today's Live view; with a day or a period in the link it means nothing (CAS-432)", () => {
+  assert.equal(RCB.liveFromQuery("?tryb=live"), true);
+  assert.equal(RCB.liveFromQuery("?tryb=live&kategoria=air&podklad=esri"), true);
+  for (const no of ["", "?tryb=", "?tryb=24h", "?tryb=LIVE", "?tryb=live&od=2026-11-01", "?tryb=live&do=2026-11-10", "?tryb=live&dzien=2026-10-21"]) {
+    assert.equal(RCB.liveFromQuery(no), false, no);
+  }
+});
+
 test("old ?dzien= links open one day, and ?do= wins over ?dzien=", () => {
   assert.deepEqual(RCB.periodFromQuery("?dzien=2026-10-21", TODAY), { from: "2026-10-21", to: "2026-10-21" });
   assert.deepEqual(RCB.periodFromQuery("?dzien=2026-10-21&od=2026-10-01", TODAY), { from: "2026-10-01", to: "2026-10-21" });
@@ -103,11 +111,11 @@ test("the map page draws the period of the URL, rcb:ready and its layers before 
     const S = { today: TODAY, start: START, from: null, to: null, base: "mapa", fires: false };
     const q = new URLSearchParams(search);
     const names = {
-      periodFromQuery: RCB.periodFromQuery, location: { search }, S, baseFromQuery: RCB.baseFromQuery, CAT: { air: "Powietrze" }, q,
+      periodFromQuery: RCB.periodFromQuery, liveFromQuery: RCB.liveFromQuery, location: { search }, S, baseFromQuery: RCB.baseFromQuery, CAT: { air: "Powietrze" }, q,
       isISO: RCB.isISO, addDays, dayDiff, nDays: () => dayDiff(S.start, S.today) + 1, todayISO: () => TODAY,
       $: () => ({ checked: false }), document: { querySelector: () => ({ checked: false }), addEventListener() {} },
       window: {}, map: { on() {} }, view: null, viewURL() {}, setInterval() {}, spark() {},
-      setPeriod: (f, t) => { log.push(`setPeriod ${f}..${t}`); S.from = f; S.to = t; },
+      setPeriod: (f, t, push, live) => { log.push(`setPeriod ${f}..${t}${live ? " live" : ""}`); S.from = f; S.to = t; },
       place: (f, t) => { log.push(`place ${f}..${t}`); S.from = f; S.to = t; },
       setBase: (b) => log.push(`setBase ${b}`), fires: () => log.push("fires"),
       dispatchEvent: (e) => log.push(`event ${e.type}`),
@@ -127,6 +135,8 @@ test("the map page draws the period of the URL, rcb:ready and its layers before 
   assert.deepEqual(now.log, [`setPeriod ${TODAY}..${TODAY}`, "event rcb:ready", "strip"]);
   await now.answer({ data: { alerts: [] }, meta: {}, active: [] });
   assert.deepEqual(now.log.slice(3), [`place ${TODAY}..${TODAY}`]);
+  // ?tryb=live: today in the Live view, drawn at once like «24 h»
+  assert.deepEqual(start("?tryb=live").log, [`setPeriod ${TODAY}..${TODAY} live`, "event rcb:ready", "strip"]);
   // the strip that fails (neither the service nor the copy on Pages answered): the map stays as it was drawn
   const failed = start("?dzien=2026-11-20");
   await failed.answer(null);
