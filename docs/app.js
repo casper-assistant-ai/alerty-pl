@@ -1,14 +1,16 @@
 // Alerty RCB — the map page. A zoomable Leaflet map of powiaty (geo/poland.geojson) coloured by the
 // alerts of a period: today from data/alerts.json, any day or period since 2021 from data/archive.json.
-// The period is picked with two handles over the histogram of alerts, quick buttons (24 h, 7 dni, 30 dni, rok,
+// The period is picked with two handles over the histogram of alerts, quick buttons (Live, 24 h, 7 dni, 30 dni, rok,
 // wszystko; they end today), two dates and ◀ ▶ that shift it by its length; it lives in the URL (?od=…&do=…).
+// Today has two views: «24 h» paints every alert of today and of the last 24 hours, the ended ones lighter; «Live»
+// (?tryb=live) paints only the alerts that are on now (CAS-432).
 // Under it: a street map (Esri grey canvas), Esri World Imagery Wayback (the newest image of the visible area
 // taken on or before the period's end, switched with the period), Copernicus Sentinel-2 at 10 m (the clearest
 // day of the period or the clear day nearest to it, sentinel.js) or NASA GIBS true colour of the period's last
 // day, and NASA FIRMS fires (VIIRS 375 m) of that day. The view lives in the URL too (?srodek=lat,lng&zoom=z), and so
 // does a hand-picked Esri image (&zdjecie=<release date>) or Sentinel-2 day (&s2=<day>); porownaj.html shows two images of the view side by side.
 "use strict";
-const { CAT, PRIORITY, isISO, periodFromQuery, clampPeriod, baseFromQuery, span, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, hasTime, duration, regionText, t, tn } = RCB;
+const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, hasTime, duration, regionText, t, tn } = RCB;
 
 // ---------- days ----------
 const DAY_MS = 86400000;
@@ -50,7 +52,7 @@ function canvasLayer() {
 }
 
 const S = {
-  today: todayISO(), start: "2021-01-01", from: null, to: null, base: "mapa", fires: false, cat: null,
+  today: todayISO(), start: "2021-01-01", from: null, to: null, liveView: false, base: "mapa", fires: false, cat: null,
   archive: [], live: null, liveActive: [], geo: null,
   map: null, pow: null, baseLayer: null, fireLayers: [],
   wayback: null, wbRelease: null, wbLocal: null, wbSeq: 0, wbPin: null,
@@ -60,6 +62,8 @@ const S = {
 // ---------- alerts of a period ----------
 // today alone shows what is on now (the live list); a past day or a period, every alert that touched it
 const isToday = () => S.from === S.today && S.to === S.today;
+// «Live»: today with only the alerts that are on now; it ends with today, whatever moves the period away
+const isLive = () => S.liveView && isToday();
 function alertsOf(from = S.from, to = S.to) {
   if (from === S.today && to === S.today) {
     if (S.live) return S.liveActive;
@@ -75,10 +79,11 @@ function alertsOf(from = S.from, to = S.to) {
 const regionsOf = (a) => a.regions || { voivodeships: a.voivodeships, powiaty: a.powiaty, whole: a.whole };
 // what the map paints: the period's alerts; today («24 h») also every alert of today or of the last 24 hours, even
 // one that has ended, so the map shows what the list beside it shows (CAS-429: the 05:00 alert of 30.11 was in
-// «Ostatnie 7 dni» and the map was empty). The list «Teraz» stays the alerts that are on now (#231).
+// «Ostatnie 7 dni» and the map was empty). The list «Teraz» stays the alerts that are on now (#231). «Live» paints
+// only those (CAS-432).
 function mapAlerts() {
   const on = alertsOf();
-  if (!isToday()) return on;
+  if (!isToday() || isLive()) return on;
   const ids = new Set(on.map((a) => a.id)), since = Date.now() - DAY_MS;
   const recent = S.archive.filter((a) => {
     if (ids.has(a.id)) return false;
@@ -277,10 +282,13 @@ function place(from, to) {
 const PRESETS = { "1": 1, "7": 7, "30": 30, "365": 365 };
 const dayText = (iso) => (iso === S.today ? t("map.todayDate", { date: fmtISO(iso) }) : fmtISO(iso));
 
-function setPeriod(from, to, push = true) {
+// live: true for «Live», false for «24 h»; left out, today keeps the view it has
+function setPeriod(from, to, push = true, live) {
   ({ from, to } = clampPeriod(from, to, S.start, S.today));
   const moved = from !== S.from || to !== S.to;
   S.from = from; S.to = to;
+  if (live !== undefined) S.liveView = live;
+  if (!isToday()) S.liveView = false;
   const n = nDays(), len = dayDiff(from, to) + 1;
   const b = $("#brush");
   b.style.setProperty("--a", dayDiff(S.start, from) / n);
@@ -301,7 +309,9 @@ function setPeriod(from, to, push = true) {
   $("#prev").disabled = from === S.start;
   $("#next").disabled = to === S.today;
   document.querySelectorAll("#presets button").forEach((x) => {
-    const on = to === S.today && (x.dataset.days === "all" ? from === S.start : PRESETS[x.dataset.days] === len);
+    const d = x.dataset.days;
+    const on = d === "live" ? isLive()
+      : to === S.today && (d === "all" ? from === S.start : PRESETS[d] === len && !(d === "1" && isLive()));
     x.setAttribute("aria-pressed", on ? "true" : "false");
   });
   if (push) {
@@ -309,6 +319,7 @@ function setPeriod(from, to, push = true) {
     u.searchParams.delete("dzien");
     if (from === S.today && to === S.today) { u.searchParams.delete("od"); u.searchParams.delete("do"); }
     else { u.searchParams.set("od", from); u.searchParams.set("do", to); }
+    if (isLive()) u.searchParams.set("tryb", "live"); else u.searchParams.delete("tryb");
     history.replaceState(null, "", u);
   }
   paint(mapAlerts());
@@ -629,7 +640,9 @@ async function main() {
   $("#prev").addEventListener("click", () => place(addDays(S.from, -len()), addDays(S.to, -len())));
   $("#next").addEventListener("click", () => place(addDays(S.from, len()), addDays(S.to, len())));
   document.querySelectorAll("#presets button").forEach((x) => x.addEventListener("click", () => {
-    if (x.dataset.days === "all") setPeriod(S.start, S.today);
+    if (x.dataset.days === "live") setPeriod(S.today, S.today, true, true);
+    else if (x.dataset.days === "1") setPeriod(S.today, S.today, true, false);
+    else if (x.dataset.days === "all") setPeriod(S.start, S.today);
     else place(addDays(S.today, 1 - PRESETS[x.dataset.days]), S.today);
   }));
   $("#from").addEventListener("change", (e) => { if (isISO(e.target.value)) setPeriod(e.target.value, S.to); });
@@ -637,7 +650,7 @@ async function main() {
   brush();
   spark();
 
-  // ?od=YYYY-MM-DD&do=YYYY-MM-DD opens a period (?dzien= one day, as the old links do);
+  // ?od=YYYY-MM-DD&do=YYYY-MM-DD opens a period (?dzien= one day, as the old links do); ?tryb=live today's «Live»;
   // &podklad=esri|sentinel|nasa and &pozary=1 open the layers (&s2=YYYY-MM-DD keeps a Sentinel-2 day); a &podklad= that names
   // no base opens none; &kategoria=<cat> filters the map and the lists;
   // &zdjecie=YYYY-MM-DD keeps the Esri image of that release (the newest one of the spot on or before it)
@@ -652,7 +665,7 @@ async function main() {
   // The period of the URL, the layers it names and rcb:ready (attacks.js) come before the strip answers: a live
   // service that hangs held the map blank, with no period and no layer, for the whole wait (#229). Only today's map
   // reads the live list; the first refresh() repaints it with what the strip got, the service's answer or the copy on Pages.
-  setPeriod(wantFrom, wantTo, false);
+  setPeriod(wantFrom, wantTo, false, liveFromQuery(location.search));
   // attacks.js (missiles and drones over Poland) draws on the same map and slider through this
   window.RCBMap = { map, setDay: (d) => setPeriod(d, d), day: () => (S.from === S.to ? S.to : null), today: () => S.today,
     frac: (d) => (dayDiff(S.start, d) + 0.5) / nDays() };
