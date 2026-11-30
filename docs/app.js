@@ -73,22 +73,45 @@ function alertsOf(from = S.from, to = S.to) {
     .sort((a, b) => b.started_at.localeCompare(a.started_at));
 }
 const regionsOf = (a) => a.regions || { voivodeships: a.voivodeships, powiaty: a.powiaty, whole: a.whole };
+// what the map paints: the period's alerts; today («24 h») also every alert of today or of the last 24 hours, even
+// one that has ended, so the map shows what the list beside it shows (CAS-429: the 05:00 alert of 30.11 was in
+// «Ostatnie 7 dni» and the map was empty). The list «Teraz» stays the alerts that are on now (#231).
+function mapAlerts() {
+  const on = alertsOf();
+  if (!isToday()) return on;
+  const ids = new Set(on.map((a) => a.id)), since = Date.now() - DAY_MS;
+  const recent = S.archive.filter((a) => {
+    if (ids.has(a.id)) return false;
+    const [, e] = span(a, S.today);
+    const last = a.last_at || a.started_at;
+    return e >= S.today || (hasTime(last) && new Date(last).getTime() >= since);
+  }).map((a) => ({ ...a, ended: true }));
+  return [...on, ...recent];
+}
 
 function paint(alerts) {
   const fill = {}; // powiat id -> the categories covering it
-  const put = (id, cat) => (fill[id] = fill[id] || new Set()).add(cat);
+  const live = {}; // powiat id -> the categories of the alerts on now (today: the rest have ended)
+  const put = (id, a) => {
+    (fill[id] = fill[id] || new Set()).add(a.category);
+    if (!a.ended) (live[id] = live[id] || new Set()).add(a.category);
+  };
   for (const a of alerts) {
     const r = regionsOf(a);
-    for (const p of r.powiaty) put(p, a.category);
-    for (const v of r.whole) S.geo.powByV[v]?.forEach((id) => put(id, a.category));
+    for (const p of r.powiaty || []) put(p, a);
+    for (const v of r.whole || []) S.geo.powByV[v]?.forEach((id) => put(id, a));
   }
   // with a chosen category only its powiaty stay lit; otherwise the most urgent one wins
   const on = (id) => S.cat ? (fill[id]?.has(S.cat) ? S.cat : null) : PRIORITY.find((c) => fill[id]?.has(c));
+  const today = isToday();
   S.pow.eachLayer((l) => {
+    const id = l.feature.properties.id, cat = on(id);
     const el = l.getElement();
     if (!el) return;
-    const cat = on(l.feature.properties.id);
-    el.setAttribute("class", "pow leaflet-interactive" + (cat ? " hit c-" + cat : "") + (cat === "air" && isToday() ? " blink" : ""));
+    // today: an alert that has ended is painted lighter and still; only the ones on now blink
+    const ended = today && cat && !live[id]?.has(cat);
+    el.setAttribute("class", "pow leaflet-interactive" + (cat ? " hit c-" + cat : "") + (ended ? " ended" : "")
+      + (cat === "air" && today && !ended ? " blink" : ""));
   });
   const used = new Set(Object.values(fill).flatMap((s) => [...s]));
   let cats = used.size ? PRIORITY.filter((c) => used.has(c)) : ["air", "water", "weather", "drill"];
@@ -116,18 +139,24 @@ function setCat(c, push = true) {
     if (c) u.searchParams.set("kategoria", c); else u.searchParams.delete("kategoria");
     history.replaceState(null, "", u);
   }
-  paint(alertsOf());
+  paint(mapAlerts());
   panel();
 }
 
 function tooltip(layer) {
   const p = layer.feature.properties;
-  const hits = alertsOf().filter((a) => { const r = regionsOf(a); return r.powiaty.includes(p.id) || r.whole.includes(p.v); });
+  const hits = mapAlerts().filter((a) => { const r = regionsOf(a); return (r.powiaty || []).includes(p.id) || (r.whole || []).includes(p.v); });
   const box = h("div", {}, h("b", { text: p.city ? p.name : t("map.tip.powiat", { name: p.name }) }));
   const n = {};
   for (const a of hits) n[a.category] = (n[a.category] || 0) + 1;
   const one = S.from === S.to;
   box.append(h("div", { text: hits.length ? PRIORITY.filter((c) => n[c]).map((c) => CAT[c] + (one ? "" : " × " + n[c])).join(", ") : t("map.tip.none") }));
+  // today: say which of them are over, with the time of their last message
+  const over = hits.filter((a) => a.ended);
+  if (over.length && over.length === hits.length) {
+    const last = over.map((a) => a.last_at || a.started_at).sort().pop();
+    box.append(h("div", { class: "muted", text: t("map.tip.ended", { time: hasTime(last) ? fmtShort(new Date(last)) : fmtISO(last.slice(0, 10)) }) }));
+  }
   return box;
 }
 
@@ -282,7 +311,7 @@ function setPeriod(from, to, push = true) {
     else { u.searchParams.set("od", from); u.searchParams.set("do", to); }
     history.replaceState(null, "", u);
   }
-  paint(alertsOf());
+  paint(mapAlerts());
   panel();
   if (!moved) return;
   if (S.base === "nasa") setBase("nasa");
@@ -593,7 +622,7 @@ async function main() {
     if (S.base === "sentinel") { clearTimeout(S.s2Timer); S.s2Timer = setTimeout(sentinelList, 600); }
   });
   map.on("zoomend", s2Note);
-  $("#fires").addEventListener("change", (e) => { S.fires = e.target.checked; fires(); paint(alertsOf()); });
+  $("#fires").addEventListener("change", (e) => { S.fires = e.target.checked; fires(); paint(mapAlerts()); });
 
   // ◀ ▶ shift the period by its length; the quick buttons end today
   const len = () => dayDiff(S.from, S.to) + 1;
