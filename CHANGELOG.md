@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.32.1 (2026-11-30)
+
+### fix
+
+- **process:** known_patterns() reads a scoped ledger row by its leading word (#304) ([52310cc](https://github.com/casper-assistant-ai/alerty-pl/commit/52310cc))
 
 ### chore
 

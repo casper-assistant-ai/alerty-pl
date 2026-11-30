@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-11-29",
-   "time": "2026-11-29T22:05:19Z",
-   "sha": "5e9a878",
+   "version": "1.32.1",
+   "date": "2026-11-30",
+   "time": "2026-11-30T04:56:28Z",
+   "sha": "52310cc",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "known_patterns() reads a scoped ledger row by its leading word (#304)",
+     "sha": "52310cc",
+     "date": "2026-11-30",
+     "time": "2026-11-30T04:56:28Z"
+    },
     {
      "type": "chore",
      "scope": "process",

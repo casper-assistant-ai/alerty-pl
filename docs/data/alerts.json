@@ -3,6 +3,153 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie z powietrza (30.11)",
+   "date": "2026-11-30",
+   "category": "air",
+   "updates": [
+    {
+     "time": "05:13",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie",
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/lancucki",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski."
+    },
+    {
+     "time": "05:13",
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/tomaszowski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "05:00",
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie",
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/lubelski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/lancucki",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski;\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski. został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”"
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie",
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/lubelski",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc",
+     "podkarpackie/debicki",
+     "podkarpackie/jaroslawski",
+     "podkarpackie/lancucki",
+     "podkarpackie/lubaczowski",
+     "podkarpackie/przeworski",
+     "podkarpackie/ropczycko-sedziszowski",
+     "podkarpackie/rzeszow",
+     "podkarpackie/rzeszowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-3011",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-3011",
+   "intro": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-11-30T05:00:00+01:00",
+   "last_at": "2026-11-30T05:13:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Alert RCB - zagrożenie z powietrza (29.11)",
    "date": "2026-11-29",
    "category": "air",
