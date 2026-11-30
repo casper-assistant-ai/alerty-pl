@@ -61,7 +61,7 @@ const MARKUP = `(() => { const p = [];
     if (r.width && (r.right > innerWidth + 2 || r.left < -2)) p.push((el.id ? "#" + el.id : el.tagName.toLowerCase()) + " sticks out of the screen: " + Math.round(r.left) + ".." + Math.round(r.right) + "px of " + innerWidth);
   }
   return p; })()`;
-const PAGES = [
+export const PAGES = [
   { path: "", name: "Mapa", check: `(() => { const p = [];
       if (document.querySelectorAll("#map path.pow, .leaflet-interactive").length < 300) p.push("map: powiaty not drawn");
       if (!document.querySelector("#active li")) p.push("list of active alerts is empty");
@@ -121,6 +121,13 @@ const PAGES = [
       return p; })()` },
   { path: "zmiany.html", name: "Zmiany", check: `(() => { const p = [];
       if (!document.querySelector("#list .release")) p.push("changelog shows no releases");
+      return p; })()` },
+  // The notifications page in Polish too: until 2026-11-30 only LANG_PAGES opened it (EN and UK), so the one page
+  // the site check never judged in the site's own language was the notification form (#271, the site-fixer's note).
+  // #areas is filled from VOIV in docs/common.js before the page asks the service, so the check holds while it is down.
+  { path: "powiadomienia.html", name: "Powiadomienia", check: `(() => { const p = [];
+      if (document.querySelectorAll("#areas input[type=checkbox]").length < 16) p.push("notification form: fewer than 16 voivodeships to choose from");
+      if (document.querySelectorAll(".channels .card").length < 3) p.push("notification page: the three channels are missing");
       return p; })()` },
 ];
 // Every page again in English and Ukrainian (?lang=en|uk, docs/i18n*.js): <html lang> follows the choice and no
@@ -453,7 +460,7 @@ async function main() {
     // so each page opens in the language of its URL (no ?lang: the browser's, Polish here).
     // A service that gave nothing is remembered for ten minutes ("alerty-api-down", liveData() in docs/common.js,
     // #289), and the views of a run share this one profile: with the key kept, only the first view of a run would ask
-    // the service again, and the live line would read «on 1 of 54 page views» for as long as the service is down
+    // the service again, and the live line would read «on 1 of 56 page views» for as long as the service is down
     // (#271), which a reader takes for a service that is mostly back. Forgotten with the language, every view asks
     // the service as a first-time visitor does, and the line counts the views that waited. tests/site_check.test.mjs
     // keeps the two keys in step with docs/common.js.
