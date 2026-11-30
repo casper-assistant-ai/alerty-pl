@@ -146,11 +146,11 @@ const RCB = (() => {
     return { from, to };
   }
 
-  // ?tryb=live opens today's map in the Live mode: only the alerts that are on now (CAS-432); it means nothing
-  // for any other period, so a link with a day or a period in it keeps the plain view
+  // today's map opens in the Live view, only the alerts that are on now (CAS-432: the owner's default since
+  // 30.11.2026); ?tryb=24h opens «24 h», every alert of today and of the last 24 hours. Old ?tryb=live links stay Live.
+  // The view only matters for today: a link with a past day or a period paints that period either way
   function liveFromQuery(search) {
-    const q = new URLSearchParams(search);
-    return q.get("tryb") === "live" && !q.get("od") && !q.get("do") && !q.get("dzien");
+    return new URLSearchParams(search).get("tryb") !== "24h";
   }
 
   // a period inside the archive [start, today]: swapped when backwards, cut at both ends
