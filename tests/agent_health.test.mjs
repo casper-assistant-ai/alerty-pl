@@ -173,22 +173,26 @@ test("gh-aw's old failure issues and the detection tracker are retired, other no
   assert.match(comment(82), /no longer grows/);
 });
 
+// dispatchDoctor's GitHub: `issues` is what listForRepo gives, `comments` by issue number, `runs` the
+// doctor's; `calls` the dispatches, `said` what core.info prints.
+function fakeDoctor({ issues, comments = {}, runs = [], missing = false, now }) {
+  const calls = [], said = [];
+  const github = {
+    paginate: async (fn, args) => (args.issue_number ? comments[args.issue_number] || [] : issues),
+    rest: {
+      issues: { listForRepo: () => {}, listComments: () => {} },
+      actions: {
+        listWorkflowRuns: async () => { if (missing) throw Object.assign(new Error("nf"), { status: 404 }); return { data: { workflow_runs: runs } }; },
+        createWorkflowDispatch: async (a) => { calls.push(a); },
+      },
+    },
+  };
+  return { calls, said, args: { github, owner: "o", repo: "r", core: { info: (line) => said.push(line) }, now } };
+}
+
 test("the process-doctor is dispatched once for health issues it has not seen, with a cooldown", async () => {
   const now = Date.parse("2026-11-24T12:00:00Z");
-  const make = ({ issues, comments = {}, runs = [], missing = false }) => {
-    const calls = [];
-    const github = {
-      paginate: async (fn, args) => (args.issue_number ? comments[args.issue_number] || [] : issues),
-      rest: {
-        issues: { listForRepo: () => {}, listComments: () => {} },
-        actions: {
-          listWorkflowRuns: async () => { if (missing) throw Object.assign(new Error("nf"), { status: 404 }); return { data: { workflow_runs: runs } }; },
-          createWorkflowDispatch: async (a) => { calls.push(a); },
-        },
-      },
-    };
-    return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now } };
-  };
+  const make = (o) => fakeDoctor({ ...o, now });
   const health = [{ name: "agentic-workflows" }, { name: "agent-health" }];
   const seen = { number: 96, comments: 1, labels: health }, fresh = { number: 99, comments: 0, labels: health };
   const fresh2 = { number: 98, comments: 2, labels: health };
@@ -218,6 +222,33 @@ test("the process-doctor is dispatched once for health issues it has not seen, w
   t = make({ issues: [fresh], missing: true });
   assert.equal(await H.dispatchDoctor(t.args), "doctor: not installed");
   assert.equal(t.calls.length, 0);
+});
+
+test("a needs-casper issue is in neither list: no recheck for it, and it does not count as seen", async () => {
+  // 2026-11-28..30: with no health issue open, agent-health started the doctor every 4 hours for #235 and
+  // #255, two workflow-change issues labelled needs-casper: 10 dispatches in 43 hours for the same answer.
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const make = (o) => fakeDoctor({ ...o, now });
+  const health = [{ name: "agentic-workflows" }, { name: "agent-health" }];
+  const waiting = { number: 235, comments: 0, labels: ["agentic-workflows", "workflow-change", "needs-casper"] };
+  const waiting2 = { number: 255, comments: 0, labels: ["agentic-workflows", "workflow-change", "needs-casper"] };
+  const fresh = { number: 260, comments: 0, labels: health };
+  const ranLongAgo = [{ status: "completed", created_at: "2026-11-30T03:00:00Z" }];
+
+  let t = make({ issues: [waiting, waiting2], runs: ranLongAgo });
+  assert.equal(await H.dispatchDoctor(t.args), "doctor: nothing new");
+  assert.equal(t.calls.length, 0);
+
+  t = make({ issues: [fresh, waiting], runs: ranLongAgo });
+  assert.equal(await H.dispatchDoctor(t.args), "doctor: dispatched for #260");
+  assert.match(t.said[0], /open: none\)/);
+
+  // once the doctor has read the fresh issue, the recheck is for that issue alone, never for the waiting one
+  const read = { number: 260, comments: 1, labels: health };
+  const said = { 260: [{ body: "**Process doctor:** cause z.ai 529" }] };
+  t = make({ issues: [read, waiting], comments: said, runs: ranLongAgo });
+  assert.equal(await H.dispatchDoctor(t.args), "doctor: recheck of #260");
+  assert.equal(t.calls[0].inputs.issue, "260");
 });
 
 test("a streak whose issue was closed after its last failure opens no second issue", async () => {
