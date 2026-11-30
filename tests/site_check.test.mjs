@@ -4,10 +4,10 @@
 // «Porównaj daty» link on a page that had it (#61). The live notification service's failed requests
 // are judged apart from the tile servers (#70), and GIBS's empty tile, a 404 with an image, is not a
 // failed request (#94).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, settle } from "../scripts/site_check.mjs";
+import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, settle } from "../scripts/site_check.mjs";
 
 const src = readFileSync(new URL("../scripts/site_check.mjs", import.meta.url), "utf8");
 
@@ -96,6 +96,33 @@ test("LIVE is the live service docs/common.js talks to", () => {
   const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
   const api = common.match(/"(https:\/\/[^"]+\/alerty)"/)[1];
   assert.equal(LIVE, api + "/");
+});
+
+test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
+  // The Polish list PAGES had no entry for powiadomienia.html while LANG_PAGES had (EN and UK), so the notification
+  // form was the one page the site check never judged in the site's own language (#271, the site-fixer's note of
+  // 2026-11-30). A page added to docs/ from now on is missed here, not on the live site.
+  const html = readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".html"));
+  assert.ok(html.length >= 7, "docs/*.html reads short");
+  for (const f of html) {
+    const paths = PAGES.map((p) => p.path).filter((p) => p.split("?")[0] === (f === "index.html" ? "" : f));
+    const langs = new Set(paths.flatMap((p) => [...p.matchAll(/[?&]lang=(\w+)/g)].map((m) => m[1])));
+    assert.ok(paths.some((p) => !/[?&]lang=/.test(p)), `${f} is not opened in Polish by the site check`);
+    for (const code of ["en", "uk"]) assert.ok(langs.has(code), `${f} is not opened in ${code} by the site check`);
+  }
+});
+
+test("the notifications check wants the voivodeships of #areas and the three channels", () => {
+  // #areas is filled from VOIV (docs/notify.js) before the page asks the service, so the check holds while the
+  // service is down; the channels are the page's own HTML
+  const t = templates.find((x) => x.name === "Powiadomienia");
+  assert.ok(t, "the page check of the notifications page is gone");
+  const code = inPage(t);
+  const full = { "#areas input[type=checkbox]": many(16), ".channels .card": many(3) };
+  assert.deepEqual(run(code, {}, "", full), []);
+  assert.deepEqual(run(code, {}, "", { ...full, "#areas input[type=checkbox]": [] }), ["notification form: fewer than 16 voivodeships to choose from"]);
+  assert.deepEqual(run(code, {}, "", { ...full, "#areas input[type=checkbox]": many(15) }), ["notification form: fewer than 16 voivodeships to choose from"]);
+  assert.deepEqual(run(code, {}, "", { ...full, ".channels .card": [] }), ["notification page: the three channels are missing"]);
 });
 
 test("every page view asks the live service as a first-time visitor: the check forgets what docs/common.js remembers, with the language", () => {
@@ -286,8 +313,9 @@ test("SETTLE and STRIP_WAIT follow the waits of docs/common.js and stay bounded"
   assert.ok(SETTLE + STRIP_WAIT >= liveWait + 5000, `${SETTLE} + ${STRIP_WAIT} ms is not the service's ${liveWait} ms and five seconds more`);
   // ...but not its whole wait: a copy that uses that up is a problem to report
   assert.ok(STRIP_WAIT < copyWait, `${STRIP_WAIT} ms waits out the copy's whole wait of ${copyWait} ms`);
-  // 54 views of a strip that never fills add under eight minutes to the run, inside the workflow's limit of 25
-  assert.ok(54 * STRIP_WAIT < 8 * 60000, `${STRIP_WAIT} ms on 54 views is more than eight minutes`);
+  // 56 views (28 paths, two viewports) of a strip that never fills add under eight minutes to the run, inside the
+  // workflow's limit of 25
+  assert.ok(56 * STRIP_WAIT < 8 * 60000, `${STRIP_WAIT} ms on 56 views is more than eight minutes`);
   // wired after the load event's settle and before the checks
   const v = src.slice(src.indexOf("async function visit("), src.indexOf("// The HTML of each page"));
   const settleAt = v.indexOf("await settle(cdp, sid);");
