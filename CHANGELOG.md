@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.34.0 (2026-11-30)
+
+### feat
+
+- **site:** the map opens today in the Live view (#315) ([c1155e8](https://github.com/casper-assistant-ai/alerty-pl/commit/c1155e8))
+
 ## 1.33.1 (2026-11-30)
 
 ### fix
