@@ -206,12 +206,16 @@ const DOCTOR_COOLDOWN_MS = 2 * 3600 * 1000;
 // doctor looks again every few hours, so a fix that landed closes them the same day.
 const DOCTOR_RECHECK_MS = 4 * 3600 * 1000;
 const DOCTOR_OWNS = ["agent-health", "workflow-change"];
+// A workflow change the maintainer refused (a `run:` script) waits for Casper or the owner: the doctor can
+// neither close it nor file it again, so a recheck for it is the same answer at the price of a run.
+const NEEDS_CASPER = "needs-casper";
 const BUSY = new Set(["queued", "in_progress", "waiting", "requested", "pending"]);
 
 /**
  * Start the process-doctor for the open health issues it has not commented on yet, at most once per
  * DOCTOR_COOLDOWN_MS and never while a doctor run is waiting or running. Issues opened with
- * GITHUB_TOKEN start no workflow by themselves; a workflow_dispatch made with it does.
+ * GITHUB_TOKEN start no workflow by themselves; a workflow_dispatch made with it does. An issue
+ * labelled NEEDS_CASPER is in neither list: not fresh, not rechecked.
  */
 async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = Date.now() }) {
   const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "open", labels: "agentic-workflows", per_page: 100 });
@@ -219,6 +223,7 @@ async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = D
   const fresh = [], seen = [];
   for (const issue of open) {
     if (issue.pull_request || !labels(issue).some((l) => DOCTOR_OWNS.includes(l))) continue;
+    if (labels(issue).includes(NEEDS_CASPER)) continue;
     if (!labels(issue).includes(LABEL)) { seen.push(issue.number); continue; } // its own workflow-change issue
     const comments = issue.comments
       ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: issue.number, per_page: 100 })
