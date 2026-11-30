@@ -204,6 +204,18 @@ class Steps(unittest.TestCase):
         text = "| Signature | Agents |\n| --- | --- |\n| `timeout` | Issue worker |\n| provider-overload | all |\n"
         self.assertEqual(af.known_patterns(text), {"timeout", "provider-overload"})
 
+    def test_known_patterns_reads_a_scoped_row_by_its_leading_word(self):
+        # the process-doctor rows a signature with its scope in the same cell; the report of
+        # 2026-11-29 20:24 UTC said «in failure-patterns.md: no» for engine-crash, whose row is
+        # the ledger's first line. A cell about something else is no signature.
+        text = ("| signature | agents |\n| --- | --- |\n"
+                "| engine-crash (a `gh` call of the first step refused) | pr-fixer |\n"
+                "| provider-overload (429 [1308], the account's 5-hour quota) | all |\n"
+                "| timeout (near the limit) | issue-worker |\n"
+                "| metadata (a title and a body the diff does not carry) | process-doctor |\n")
+        self.assertEqual(af.known_patterns(text), {"engine-crash", "provider-overload", "timeout"})
+        self.assertEqual(af.known_patterns("| metadata (a title) | x |"), set())
+
 
 class Summary(unittest.TestCase):
     def rep(self, runs, timeout=20, patterns=()):

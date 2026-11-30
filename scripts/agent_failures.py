@@ -62,6 +62,9 @@ SIGNATURES = [
     ("safe-outputs", r"safe[ _-]?outputs?\b"),
     ("engine-crash", r"exited with code|process completed with exit code|engine driver crashed|segmentation fault"),
 ]
+# the names a failed run can be signed with in the report: the signatures above, and the two the
+# report gives a run whose log named nothing (`unknown`) or could not be read (`unread`)
+SIGNABLE = {name for name, _ in SIGNATURES} | {"unknown", "unread"}
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
 # Every terminal escape sequence a job log can hold (CSI, OSC, the other ESC sequences) and the control
 # characters that remain in a line after splitlines() (NUL, backspace, bell, DEL...); tabs stay.
@@ -222,12 +225,21 @@ def timeout_of(md_text):
 
 
 def known_patterns(text):
-    """Signatures named in the first column of the table in process/failure-patterns.md."""
+    """Signatures named in the first column of the table in process/failure-patterns.md.
+
+    The process-doctor rows a signature bare (`timeout`) or with its scope in the same cell
+    (`timeout (near the limit)`, `provider-overload (429 [1308], …)`): the leading word of the cell,
+    before a space or a `(`, is the signature, and it counts when it is a name the report signs
+    with. The header row and a cell about something else (`metadata (a title and a body the
+    diff does not carry)`: a PR the reviewer rejected, not a failed run) give nothing."""
     out = set()
     for line in (text or "").splitlines():
         cells = [c.strip(" `") for c in line.strip().strip("|").split("|")]
-        if line.lstrip().startswith("|") and cells and re.fullmatch(r"[a-z][a-z-]+", cells[0] or ""):
-            out.add(cells[0])
+        if not line.lstrip().startswith("|") or not cells:
+            continue
+        word = re.split(r"[ (]", cells[0], maxsplit=1)[0].strip(" `")
+        if word in SIGNABLE:
+            out.add(word)
     return out
 
 
