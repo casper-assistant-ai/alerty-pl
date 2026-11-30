@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### test
+
+- **site:** the site check opens powiadomienia.html in Polish; a test keeps every page of docs/ in PL, EN and UK (#318) ([3ec4c29](https://github.com/casper-assistant-ai/alerty-pl/commit/3ec4c29))
+
 ## 1.34.0 (2026-11-30)
 
 ### feat

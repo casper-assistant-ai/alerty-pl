@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-11-30",
+   "time": "2026-11-30T21:04:46Z",
+   "sha": "3ec4c29",
+   "changes": [
+    {
+     "type": "test",
+     "scope": "site",
+     "breaking": false,
+     "text": "the site check opens powiadomienia.html in Polish; a test keeps every page of docs/ in PL, EN and UK (#318)",
+     "sha": "3ec4c29",
+     "date": "2026-11-30",
+     "time": "2026-11-30T21:04:46Z"
+    }
+   ]
+  },
+  {
    "version": "1.34.0",
    "date": "2026-11-30",
    "time": "2026-11-30T15:12:48+01:00",
