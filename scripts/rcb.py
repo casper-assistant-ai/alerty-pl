@@ -181,7 +181,10 @@ class Gazetteer:
         for p in self.powiaty:
             n = p["name"]
             if p["city"]:
-                rx = re.escape(n)
+                # the city in the cases that keep its stem: "na terenie Gdańska (woj. pomorskie)"
+                # (23.11.2026), "w Gdańsku"; a name whose stem changes ("Katowic", "w Krakowie")
+                # is still known by its nominative alone
+                rx = re.escape(n) + r"(?:a|u|owi|em|iem)?"
             else:  # "ząbkowicki" matches ząbkowicki/ząbkowickiego/ząbkowickim; "-y" names too
                 stem = re.sub(r"(ki|ski|cki|dzki|ny|ty|wy)$", lambda m: m.group(0)[:-1], n)
                 rx = re.escape(stem) + r"(?:i|iego|im|y|ego|ym)"
@@ -190,7 +193,8 @@ class Gazetteer:
     def voivodeships(self, s):
         hits = []
         for vid, stem in VOIVODESHIPS.items():
-            for m in re.finditer(CITY_GUARD + NOT_WORD_BEFORE + re.escape(stem) + ENDINGS + NOT_WORD_AFTER, s, re.I):
+            # a hyphen may follow the name ("- podlaskiego- powiaty: Suwałki, ...", 09.11.2026)
+            for m in re.finditer(CITY_GUARD + NOT_WORD_BEFORE + re.escape(stem) + ENDINGS + r"(?!\w)", s, re.I):
                 hits.append((m.start(), vid))
         return sorted(hits)
 
@@ -205,6 +209,12 @@ class Gazetteer:
             for m in self.patterns[p["id"]].finditer(s):
                 if not p["city"] and not re.search(r"pow|powiat", s[max(0, m.start() - 400):m.start()], re.I):
                     continue  # an adjective outside a powiat list ("opolski" in a street name)
+                # "województwa lubelskiego - powiaty: ..." (three times on the page of 24.11.2026) names
+                # the voivodeship, not powiat lubelski: an adjective the voivodeship pattern matched
+                # too counts only after a "powiat..." word ("powiatu lubelskiego")
+                if any(pos == m.start() for pos, _ in vh) and \
+                        not re.search(r"powiat\w*[\s:\-]*$", s[max(0, m.start() - 30):m.start()], re.I):
+                    continue
                 prev = [pos for pos, v in vh if v == p["voivodeship"] and pos <= m.start()]
                 nxt = [pos for pos, v in vh if v == p["voivodeship"] and pos > m.start()]
                 dist = (m.start() - prev[-1]) if prev else ((nxt[0] - m.start()) + 10_000 if nxt else 20_000)
@@ -476,7 +486,8 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 2  # 2: TOWNS rules for the Warsaw area (komunikat-1811) — re-parse cached alerts
+PARSER_VERSION = 3  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 3: a city in any case, a
+# voivodeship before a hyphen and the voivodeship's name read as a powiat (#309) — re-parse cached alerts
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
 
 
