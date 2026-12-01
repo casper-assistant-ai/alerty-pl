@@ -10,7 +10,8 @@ const app = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8");
 const group = (re, what) => { const m = app.match(re); assert.ok(m, `no ${what} in docs/app.js`); return m[1]; };
 const FIRE_LAYERS = new Function(`return ${group(/const FIRE_LAYERS = (\[[\s\S]*?\]);/, "FIRE_LAYERS")};`)();
 const GIBS = group(/const GIBS = "([^"]+)";/, "GIBS");
-const fmtISO = new Function(`return ${group(/const fmtISO = ([^\n]+);/, "fmtISO")};`)();
+// the day format is RCB.fmtISO of docs/common.js, which app.js takes from RCB (a document stub, as tests/common.test.mjs)
+const fmtISO = new Function("document", `${readFileSync(new URL("../docs/common.js", import.meta.url), "utf8")}\n;return RCB.fmtISO;`)({ querySelector: () => null });
 // the page's texts (docs/i18n-map.js): the Polish dictionary stands in for RCB.t
 const DICT = new Function(`let I18N_PL;\nconst i18nAdd = (p) => { I18N_PL = p.pl; };\n${readFileSync(new URL("../docs/i18n-map.js", import.meta.url), "utf8")}\n;return I18N_PL;`)();
 const t = (key, params = {}) => Object.entries(params).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), DICT[key] ?? key);

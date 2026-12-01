@@ -6,14 +6,13 @@
 // spot on or before each date is shown), so the address bar is always a link to the same comparison.
 "use strict";
 
-const { $, h, t, tn } = RCB;
+const { $, h, t, tn, fmtISO } = RCB;
 const WB = RCBWayback;
 RCB.strip();
 setInterval(RCB.strip, 60000);
 
 const POLAND = [[49.0, 14.1], [54.85, 24.15]];
 const ISO = /^\d{4}-\d\d-\d\d$/;
-const fmtISO = (iso) => iso.split("-").reverse().join(".");
 
 // each side: its map, its layer, the release it shows and the date it was asked for (null: the default)
 const side = {
@@ -115,9 +114,8 @@ function sync(a, b) {
 }
 let driver = null, timer = null;
 
-// title attributes and the description in the page's language (applyI18n in common.js does the text and aria-labels)
+// the description in the page's language (applyI18n in common.js does the text, the title attributes and the aria-labels)
 function localize() {
-  for (const el of document.querySelectorAll("[data-i18n-tip]")) el.title = t(el.dataset.i18nTip);
   if (RCB.lang() !== "pl") {
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.content = t("cmp.desc");

@@ -10,7 +10,7 @@
 // day, and NASA FIRMS fires (VIIRS 375 m) of that day. The view lives in the URL too (?srodek=lat,lng&zoom=z), and so
 // does a hand-picked Esri image (&zdjecie=<release date>) or Sentinel-2 day (&s2=<day>); porownaj.html shows two images of the view side by side.
 "use strict";
-const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, hasTime, duration, regionText, t, tn } = RCB;
+const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, fmtISO, hasTime, duration, regionText, t, tn } = RCB;
 
 // ---------- days ----------
 const DAY_MS = 86400000;
@@ -19,7 +19,6 @@ const toDate = (iso) => new Date(iso + "T12:00:00Z");
 const toISO = (d) => d.toISOString().slice(0, 10);
 const addDays = (iso, n) => toISO(new Date(toDate(iso).getTime() + n * DAY_MS));
 const dayDiff = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY_MS);
-const fmtISO = (iso) => iso.split("-").reverse().join(".");
 // the weekday of a day in the language of the page (Intl, not a list)
 const weekday = (iso) => new Intl.DateTimeFormat(RCB.loc(), { weekday: "long", timeZone: "UTC" }).format(toDate(iso));
 
@@ -573,9 +572,8 @@ function fires() {
 }
 
 // ---------- start ----------
-// title attributes and the description in the page's language (applyI18n in common.js does the text and aria-labels)
+// the description in the page's language (applyI18n in common.js does the text, the title attributes and the aria-labels)
 function localize() {
-  for (const el of document.querySelectorAll("[data-i18n-tip]")) el.title = t(el.dataset.i18nTip);
   if (RCB.lang() !== "pl") {
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.content = t("map.desc");

@@ -378,8 +378,9 @@ const RCB = (() => {
     if (a) a.setAttribute("href", langUrl(typeof location !== "undefined" ? location.search : "", a.dataset.lang));
   }
   // on DOM ready: the links of the switcher (the current one aria-current) and the click handler that keeps them
-  // current; in another language also <html lang>, <title> and the text or aria-label of every [data-i18n] element.
-  // A page that chose no language stays as it is.
+  // current; in another language also <html lang>, <title>, the text of every [data-i18n] element, the aria-label
+  // of every [data-i18n-aria] one and the title of every [data-i18n-tip] one (the pages' HTML carries the Polish
+  // text of each, tests/i18n.test.mjs compares them). A page that chose no language stays as it is.
   function applyI18n(doc = document) {
     if (typeof doc.querySelectorAll !== "function") return "pl";
     const search = typeof location !== "undefined" ? location.search : "";
@@ -406,6 +407,7 @@ const RCB = (() => {
       el.textContent = t(el.dataset.i18n, params, code);
     }
     for (const el of doc.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria, null, code));
+    for (const el of doc.querySelectorAll("[data-i18n-tip]")) el.title = t(el.dataset.i18nTip, null, code);
     return code;
   }
 

@@ -24,6 +24,7 @@ function load({ search = "", store = {}, doc } = {}) {
     "nav.langs a[data-lang]": ["pl", "en", "uk"].map(link),
     "[data-i18n]": [{ dataset: { i18n: "src", i18nParamName: "src.psp" } }, { dataset: { i18n: "tab.map" } }],
     "[data-i18n-aria]": [{ dataset: { i18nAria: "nav.tabs" }, setAttribute(k, v) { this.attrs = { [k]: v }; } }],
+    "[data-i18n-tip]": [{ dataset: { i18nTip: "map.prev" } }],
   };
   const title = { dataset: { i18nTitle: "title.map" } };
   const d = doc || { documentElement: {}, title: "Alerty RCB — mapa alertów w Polsce",
@@ -81,6 +82,20 @@ test("the Polish dictionary says what each page says: every data-i18n mark is co
     }
     for (const [, label, key] of text(html, /aria-label="([^"]+)" data-i18n-aria="([^"]+)"/g)) assert.equal(i18n.pl[key], label, `${f}: ${key}`);
     for (const [, key, txt] of text(html, /<title data-i18n-title="([^"]+)">([^<]+)<\/title>/g)) assert.equal(i18n.pl[key], txt, `${f}: ${key}`);
+    // a button's title (data-i18n-tip): applyI18n leaves a Polish page as it is, so the HTML must say the dictionary's text
+    for (const [, tip, key] of text(html, /title="([^"]+)" data-i18n-tip="([^"]+)"/g)) assert.equal(i18n.pl[key], tip, `${f}: ${key}`);
+  }
+});
+
+test("data-i18n-tip: the title attributes are translated by applyI18n in common.js alone, on every page that marks them", () => {
+  const marks = PAGES.map((f) => text(read("docs/" + f), /data-i18n-tip="([^"]+)"/g).map((m) => m[1]));
+  const keys = marks.flat();
+  assert.ok(keys.length >= 5, `${keys.length} title marks on ${marks.filter((m) => m.length > 0).length} pages`); // index.html, porownaj.html
+  for (const k of keys) for (const c of CODES) assert.ok(i18n[c][k], `${c} has no ${k}`);
+  // the map and the comparison used to copy the loop into their own localize(); a page script that translates
+  // [data-i18n-tip] again would put the same title there twice and drift from the shared one
+  for (const f of readdirSync(new URL("../docs", import.meta.url)).filter((f) => f.endsWith(".js") && f !== "common.js")) {
+    assert.doesNotMatch(read("docs/" + f), /\[data-i18n-tip\]/, `${f}: its own pass over data-i18n-tip; applyI18n does it`);
   }
 });
 
@@ -140,6 +155,7 @@ test("applyI18n(): a page that chose no language keeps its text, the switcher st
   assert.equal(d.documentElement.lang, undefined);
   assert.equal(d.title, "Alerty RCB — mapa alertów w Polsce");
   assert.equal(els["[data-i18n]"][0].textContent, undefined);
+  assert.equal(els["[data-i18n-tip]"][0].title, undefined); // the Polish title of the HTML stays
   const [pl, en, uk] = els["nav.langs a[data-lang]"];
   assert.deepEqual([pl.attrs.href, en.attrs.href, uk.attrs.href], ["?zoom=7&lang=pl", "?zoom=7&lang=en", "?zoom=7&lang=uk"]);
   assert.equal(pl.attrs["aria-current"], "true");
@@ -155,6 +171,7 @@ test("applyI18n(): ?lang=uk translates the chrome, sets <html lang> and <title>,
   assert.equal(src.textContent, "джерело: Державна пожежна охорона, dane.gov.pl"); // {name} from data-i18n-param-name
   assert.equal(tab.textContent, "Мапа");
   assert.deepEqual(els["[data-i18n-aria]"][0].attrs, { "aria-label": "Сторінки" });
+  assert.equal(els["[data-i18n-tip]"][0].title, "Попередній період"); // a button's title, once the page's own localize() did it
   assert.equal(els["nav.langs a[data-lang]"][2].attrs["aria-current"], "true");
   assert.equal(els["nav.langs a[data-lang]"][2].attrs.href, "?srodek=52,21&lang=uk");
   assert.equal(store["alerty-lang"], "uk");
