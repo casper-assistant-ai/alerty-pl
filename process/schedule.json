@@ -3,6 +3,7 @@
   "max_extra_runs_per_week": 3,
   "extra_runs": {
     "docs-keeper": ["sun"],
-    "site-designer": ["sun"]
+    "site-designer": ["sun"],
+    "test-improver": ["thu"]
   }
 }

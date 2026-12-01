@@ -160,14 +160,16 @@ Before you push: `ruff check --ignore-noqa .`, `npx eslint .` and the tests.
 ## Process
 
 The process-retro workflow keeps this block every day (at most two changes a run, none repeated
-within 7 days, each tied to a number in `process/retro-log.md`). Every agent follows it.
+within 7 days, each tied to a number in `process/retro-log.md`). Every agent follows it. Its own PR
+goes out by minute 20 of the 35, from current main, with no `[process-doctor]` PR open on the same
+files (#291 and #310 were shut on a conflict with a PR merged while they were open; the fixer can clear neither).
 
 <!-- process:start -->
 - Target: at least half of the agent output is product work (feat, fix, perf, refactor, test):
   merged PRs that change the map, history, analytics, parser, tests or site check. Data commits,
-  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-11-26: 56% (32 product
-  PRs, 25 docs/chore PRs and reports; every live day 11-21..11-26 merged). Hold that: ≥ 50%, at least 4 product PRs a week,
-  no live day without a merge.
+  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-01: 47% (31 product PRs,
+  35 book; every live day 11-24..11-30 merged; 33 of the 35 are issues agents opened: issue-worker 18,
+  ci-doctor 9, daily-status 6). Raise it: ≥ 50%, at least 4 product PRs a week, no live day without a merge.
 - Builders (site-designer, site-fixer, parser-doctor, region-keeper, test-improver, docs-keeper):
   before your own plan, look for open issues labelled `dev-task` that name you or fit your paths.
   Take the oldest one, and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits
@@ -176,11 +178,13 @@ within 7 days, each tied to a number in `process/retro-log.md`). Every agent fol
 - The gate's live parse needs gov.pl. While the last Update data run fails on `fetch failed`, hold
   the PR and say so on the issue: the gate closes it unjudged and two closed PRs are a give-up (#73).
   A parser-doctor run started by such a red run has nothing to parse: `noop`, no issue.
-- Dev-tasks (both opened 2026-11-25, labelled `dev-task`): parser, one record per alert in
-  `alerts.json` when the list repeats it → parser-doctor; site, the PL/EN/UK base, slice 1 of
-  #58 → site-designer. The next site ones are the following slices of `process/improvements.md`
-  § «Site languages», one at a time; their dictionaries live in `docs/i18n.js`, because the gate
-  allows `docs/*.html|js|css` and `tests/**`, no new folder.
+- Dev-tasks: #309 (parser, the three region bugs `tests/test_rcb.py` pins as expected failures →
+  parser-doctor; PR #313 is approved and waits for the CodeQL run 46417162008 that ended
+  `action_required`, which #321 asks Casper to start). No site slice is left (#58 is done); the next
+  dev-task is a product gap the retro has read, one at a time, for a named builder.
+- The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
+  § Simpler upkeep) before a process-tooling item while both are open: 7 of its 25 merged PRs of the
+  week were `fix(process)` or `test(agents)` on agent_failures, agent_health and agent_retry, which count as process.
 - Reporters (daily-status, ci-doctor, security-auditor): when a report finds something to build or
   fix, name the builder that should take it, so the next retro can turn it into a dev-task.
 <!-- process:end -->
