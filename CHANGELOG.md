@@ -10,6 +10,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-01, dev share 47% (#323) ([08dbc3c](https://github.com/casper-assistant-ai/alerty-pl/commit/08dbc3c))
 - **process:** the doctor's own step died on a refused API call: ledger row, two reliability items (#319) ([dee6421](https://github.com/casper-assistant-ai/alerty-pl/commit/dee6421))
 
 ## 1.34.0 (2026-11-30)
