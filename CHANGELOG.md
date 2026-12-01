@@ -8,6 +8,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 - **site:** the site check opens powiadomienia.html in Polish; a test keeps every page of docs/ in PL, EN and UK (#318) ([3ec4c29](https://github.com/casper-assistant-ai/alerty-pl/commit/3ec4c29))
 
+### chore
+
+- **process:** the doctor's own step died on a refused API call: ledger row, two reliability items (#319) ([dee6421](https://github.com/casper-assistant-ai/alerty-pl/commit/dee6421))
+
 ## 1.34.0 (2026-11-30)
 
 ### feat

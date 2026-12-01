@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-11-30",
-   "time": "2026-11-30T21:04:46Z",
-   "sha": "3ec4c29",
+   "date": "2026-12-01",
+   "time": "2026-12-01T02:57:29Z",
+   "sha": "dee6421",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "the doctor's own step died on a refused API call: ledger row, two reliability items (#319)",
+     "sha": "dee6421",
+     "date": "2026-12-01",
+     "time": "2026-12-01T02:57:29Z"
+    },
     {
      "type": "test",
      "scope": "site",
