@@ -3,6 +3,46 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Alert RCB - trening systemu alarmowania (02.12)",
+   "date": "2026-12-02",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Jutro (03.12) w godz. 08:00-15:00 na terenie powiatu strzeleckiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "opolskie"
+      ],
+      "powiaty": [
+       "opolskie/strzelecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu strzeleckiego (woj. opolskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "opolskie"
+    ],
+    "powiaty": [
+     "opolskie/strzelecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-0212",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0212",
+   "intro": "\"ĆWICZENIA: Jutro (03.12) w godz. 08:00-15:00 na terenie powiatu strzeleckiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
+   "status": "ended",
+   "started_at": "2026-12-02T08:00:00+01:00",
+   "last_at": "2026-12-02T00:00:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Komunikat - Zła jakość powietrza (02.12)",
    "date": "2026-12-02",
    "category": "other",
@@ -55,6 +95,46 @@
    "intro": "Dziś, 2 grudnia, prognozowana jest zła jakość powietrza w Tychach oraz w powiecie pszczyńskim, bielskim, bieruńsko-lędzińskim (woj. śląskie), kieleckim (woj. świętokrzyskie), krakowskim, oświęcimskim oraz nowotarskim z wyłączeniem gminy Rabki-Zdrój (woj. małopolskie).",
    "status": "active",
    "started_at": "2026-12-02T00:00:00+01:00",
+   "last_at": "2026-12-02T00:00:00+01:00",
+   "parser": 2
+  },
+  {
+   "title": "Alert RCB - trening systemów alarmowania m. Gliwice (02.12)",
+   "date": "2026-12-02",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (02.12) w godz. 09:00-11:00 na terenie miasta Gliwice odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "slaskie"
+      ],
+      "powiaty": [
+       "slaskie/gliwice"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie miasta Gliwice (woj. śląskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "slaskie"
+    ],
+    "powiaty": [
+     "slaskie/gliwice"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-systemow-alarmowania-m-gliwice-0212",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemow-alarmowania-m-gliwice-0212",
+   "intro": "„ĆWICZENIA: Dziś (02.12) w godz. 09:00-11:00 na terenie miasta Gliwice odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.”",
+   "status": "ended",
+   "started_at": "2026-12-02T09:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
    "parser": 2
   },
