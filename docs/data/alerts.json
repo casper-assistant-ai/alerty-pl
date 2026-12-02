@@ -3,6 +3,62 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Komunikat - Zła jakość powietrza (02.12)",
+   "date": "2026-12-02",
+   "category": "other",
+   "updates": [
+    {
+     "time": null,
+     "message": "Dziś, 2 grudnia, prognozowana jest zła jakość powietrza w Tychach oraz w powiecie pszczyńskim, bielskim, bieruńsko-lędzińskim (woj. śląskie), kieleckim (woj. świętokrzyskie), krakowskim, oświęcimskim oraz nowotarskim z wyłączeniem gminy Rabki-Zdrój (woj. małopolskie).",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie",
+       "slaskie",
+       "swietokrzyskie"
+      ],
+      "powiaty": [
+       "malopolskie/krakowski",
+       "malopolskie/nowotarski",
+       "malopolskie/oswiecimski",
+       "slaskie/bielski",
+       "slaskie/bierunsko-ledzinski",
+       "slaskie/pszczynski",
+       "swietokrzyskie/kielecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "gminy Rabki-Zdrój (woj. małopolskie).\nDziś, 2 grudnia, prognozowana jest zła jakość powietrza w Tychach oraz w powiecie pszczyńskim, bielskim, bieruńsko-lędzińskim (woj. śląskie), kieleckim (woj. świętokrzyskie), krakowskim, oświęcimskim oraz nowotarskim z wyłączeniem gminy Rabki-Zdrój (woj. małopolskie).\nOgranicz przebywanie na zewnątrz.\nUnikaj wysiłku fizycznego na świeżym powietrzu.\nOgranicz wietrzenie pomieszczeń.\nW miarę możliwości wybieraj komunikację publiczną.\nAktualną jakość powietrza w swojej okolicy możesz sprawdzić na stronie: https://powietrze.gios.gov.pl/pjp/current"
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie",
+     "slaskie",
+     "swietokrzyskie"
+    ],
+    "powiaty": [
+     "malopolskie/krakowski",
+     "malopolskie/nowotarski",
+     "malopolskie/oswiecimski",
+     "slaskie/bielski",
+     "slaskie/bierunsko-ledzinski",
+     "slaskie/pszczynski",
+     "swietokrzyskie/kielecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "komunikat---zla-jakosc-powietrza",
+   "url": "https://www.gov.pl/web/rcb/komunikat---zla-jakosc-powietrza",
+   "intro": "Dziś, 2 grudnia, prognozowana jest zła jakość powietrza w Tychach oraz w powiecie pszczyńskim, bielskim, bieruńsko-lędzińskim (woj. śląskie), kieleckim (woj. świętokrzyskie), krakowskim, oświęcimskim oraz nowotarskim z wyłączeniem gminy Rabki-Zdrój (woj. małopolskie).",
+   "status": "active",
+   "started_at": "2026-12-02T00:00:00+01:00",
+   "last_at": "2026-12-02T00:00:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Alert RCB - zagrożenie z powietrza (30.11)",
    "date": "2026-11-30",
    "category": "air",
