@@ -1,6 +1,6 @@
 // Node test for the shared helpers of docs/common.js — no npm, just node:test and node:assert.
 // CI runs it through tests/test_common_js.py (the Python suite); alone: node --test tests/common.test.mjs
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -38,6 +38,19 @@ test("fmtDay, fmtShort, fmtTime and fmtISO pad day, month and clock", () => {
   assert.equal(RCB.fmtShort(when), "05.11 09:03");
   assert.equal(RCB.fmtTime(when), "09:03");
   assert.equal(RCB.fmtISO("2026-11-05"), "05.11.2026"); // a day straight from the URL or an archive row
+});
+
+test("fmtISO is the one of common.js: no page script keeps a copy of it", () => {
+  // app.js, porownaj.js and attacks.js each carried `const fmtISO = (iso) => iso.split("-").reverse().join(".")`
+  // next to this one; a page that needs it takes it from RCB, as history.js does
+  const pages = readdirSync(new URL("../docs", import.meta.url)).filter((f) => f.endsWith(".js") && f !== "common.js");
+  const users = pages.filter((f) => /\bfmtISO\s*\(/.test(readFileSync(new URL("../docs/" + f, import.meta.url), "utf8")));
+  assert.deepEqual(users.sort(), ["app.js", "attacks.js", "history.js", "porownaj.js"]);
+  for (const f of users) {
+    const src = readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+fmtISO\b/, `${f}: defines its own fmtISO`);
+    assert.match(src, /\{[^}]*\bfmtISO\b[^}]*\}\s*=\s*RCB/, `${f}: does not take fmtISO from RCB`);
+  }
 });
 
 test("fmtStamp shows day and clock of a full ISO stamp in Warsaw time", () => {

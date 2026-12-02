@@ -6,9 +6,8 @@
 // Without motion (prefers-reduced-motion) the routes and places are drawn at once.
 "use strict";
 (() => {
-  const { $, h } = RCB, tr = RCB.t; // tr(): the page's texts (docs/i18n-map.js); the event texts of events/incursions.json stay Polish
+  const { $, h, fmtISO } = RCB, tr = RCB.t; // tr(): the page's texts (docs/i18n-map.js); the event texts of events/incursions.json stay Polish
   const pl = RCB.lang() === "pl";
-  const fmtISO = (iso) => iso.split("-").reverse().join(".");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   // a text of the dictionary by a data key (a weapon kind, an end, a country); the key itself when there is none

@@ -96,7 +96,7 @@ test("the map page draws the period of the URL, rcb:ready and its layers before 
   // the function, with the real day helpers and a stub for the rest. The strip is a promise the test answers.
   // Until #229 all of it waited for the strip, and a live service that hung (6 s, then 2.5 s in #230) held the map blank.
   const app = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8");
-  const days = app.slice(app.indexOf("const DAY_MS ="), app.indexOf("const fmtISO = (iso)"));
+  const days = app.slice(app.indexOf("const DAY_MS ="), app.indexOf("// the weekday"));
   assert.ok(days.length < 500, "the day helpers were not found in docs/app.js");
   const { addDays, dayDiff } = new Function(`${days}\n;return { addDays, dayDiff };`)();
   const from = app.indexOf("  const { from: wantFrom, to: wantTo } = periodFromQuery(location.search, S.today);");
