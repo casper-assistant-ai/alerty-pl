@@ -4,12 +4,17 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### refactor
+
+- **site:** the pages take fmtISO from common.js; applyI18n translates the data-i18n-tip titles (#324) ([641a273](https://github.com/casper-assistant-ai/alerty-pl/commit/641a273))
+
 ### test
 
 - **site:** the site check opens powiadomienia.html in Polish; a test keeps every page of docs/ in PL, EN and UK (#318) ([3ec4c29](https://github.com/casper-assistant-ai/alerty-pl/commit/3ec4c29))
 
 ### chore
 
+- **process:** ledger of 2026-12-01: recheck and gate-skip rows met, no failed run since 11-30 (#325) ([a43e79e](https://github.com/casper-assistant-ai/alerty-pl/commit/a43e79e))
 - **process:** retro 2026-12-01, dev share 47% (#323) ([08dbc3c](https://github.com/casper-assistant-ai/alerty-pl/commit/08dbc3c))
 - **process:** the doctor's own step died on a refused API call: ledger row, two reliability items (#319) ([dee6421](https://github.com/casper-assistant-ai/alerty-pl/commit/dee6421))
 

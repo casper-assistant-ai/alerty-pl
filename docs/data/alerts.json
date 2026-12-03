@@ -3,6 +3,46 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Alert RCB - zła jakość powietrza (03.12)",
+   "date": "2026-12-03",
+   "category": "weather",
+   "updates": [
+    {
+     "time": null,
+     "message": "KOMUNIKAT: Dziś (03.12) prognozowana zła jakość powietrza - SMOG (pył zawieszony - PM10). Jeśli możesz, unikaj aktywności na zewnątrz i nie wietrz pomieszczeń.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "swietokrzyskie"
+      ],
+      "powiaty": [
+       "swietokrzyskie/kielecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu kieleckiego (woj. świętokrzyskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "swietokrzyskie"
+    ],
+    "powiaty": [
+     "swietokrzyskie/kielecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zla-jakosc-powietrza-0312",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zla-jakosc-powietrza-0312",
+   "intro": "\"KOMUNIKAT: Dziś (03.12) prognozowana zła jakość powietrza - SMOG (pył zawieszony - PM10). Jeśli możesz, unikaj aktywności na zewnątrz i nie wietrz pomieszczeń.\"",
+   "status": "active",
+   "started_at": "2026-12-03T00:00:00+01:00",
+   "last_at": "2026-12-03T00:00:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Alert RCB - trening systemu alarmowania (02.12)",
    "date": "2026-12-02",
    "category": "drill",
@@ -93,7 +133,7 @@
    "id": "komunikat---zla-jakosc-powietrza",
    "url": "https://www.gov.pl/web/rcb/komunikat---zla-jakosc-powietrza",
    "intro": "Dziś, 2 grudnia, prognozowana jest zła jakość powietrza w Tychach oraz w powiecie pszczyńskim, bielskim, bieruńsko-lędzińskim (woj. śląskie), kieleckim (woj. świętokrzyskie), krakowskim, oświęcimskim oraz nowotarskim z wyłączeniem gminy Rabki-Zdrój (woj. małopolskie).",
-   "status": "active",
+   "status": "expired",
    "started_at": "2026-12-02T00:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
    "parser": 2

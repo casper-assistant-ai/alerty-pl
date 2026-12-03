@@ -16,10 +16,28 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-01",
-   "time": "2026-12-01T17:33:26Z",
-   "sha": "08dbc3c",
+   "date": "2026-12-02",
+   "time": "2026-12-02T17:04:13Z",
+   "sha": "641a273",
    "changes": [
+    {
+     "type": "refactor",
+     "scope": "site",
+     "breaking": false,
+     "text": "the pages take fmtISO from common.js; applyI18n translates the data-i18n-tip titles (#324)",
+     "sha": "641a273",
+     "date": "2026-12-02",
+     "time": "2026-12-02T17:04:13Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-01: recheck and gate-skip rows met, no failed run since 11-30 (#325)",
+     "sha": "a43e79e",
+     "date": "2026-12-02",
+     "time": "2026-12-02T17:03:38Z"
+    },
     {
      "type": "chore",
      "scope": "process",
