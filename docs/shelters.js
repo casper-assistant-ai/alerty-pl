@@ -18,8 +18,6 @@ const DETAIL_ZOOM = 12;   // from this zoom on the points themselves are drawn
 const NEAREST = 10;
 const WALK_KM = 2.5;      // up to this distance the navigation asks for a walking route
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const CANVAS = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
-const CANVAS_ATTR = "Esri, HERE, Garmin, © OpenStreetMap";
 
 const UA = navigator.userAgent;
 const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -85,16 +83,10 @@ async function nearest(lat, lon, k = NEAREST) {
 }
 
 // ---------- the map ----------
-function canvasLayer() {
-  const tone = dark.matches ? "Dark" : "Light";
-  return L.layerGroup([
-    L.tileLayer(`${CANVAS}/World_${tone}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, attribution: CANVAS_ATTR }),
-    L.tileLayer(`${CANVAS}/World_${tone}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, pane: "labels" }),
-  ]);
-}
+// the street map under the points (Esri's grey canvas, its place names on top) is RCB.canvasLayer(L, dark)
 function setBase() {
   if (S.base) S.map.removeLayer(S.base);
-  S.base = canvasLayer().addTo(S.map);
+  S.base = RCB.canvasLayer(L, dark).addTo(S.map);
 }
 
 // canvas markers cannot read CSS light-dark() colours: the same values as --acc-* in style.css
