@@ -3,6 +3,94 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
+   "date": "2026-12-04",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (04.12) w godz. 12:30-13:30 na terenie gminy Braniewo odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "warminsko-mazurskie"
+      ],
+      "powiaty": [
+       "warminsko-mazurskie/braniewski"
+      ],
+      "whole": [],
+      "gminy": [
+       "Braniewo"
+      ]
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu braniewskiego (woj. warmińsko-mazurskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "warminsko-mazurskie"
+    ],
+    "powiaty": [
+     "warminsko-mazurskie/braniewski"
+    ],
+    "whole": [],
+    "gminy": [
+     "Braniewo"
+    ]
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-04122026",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-04122026",
+   "intro": "\"ĆWICZENIA: Dziś (04.12) w godz. 12:30-13:30 na terenie gminy Braniewo odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
+   "status": "planned",
+   "started_at": "2026-12-04T12:30:00+01:00",
+   "last_at": "2026-12-04T00:00:00+01:00",
+   "parser": 2
+  },
+  {
+   "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
+   "date": "2026-12-04",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (04.12) w godz. 10:00-12:00 na terenie gminy Liszki odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie"
+      ],
+      "powiaty": [
+       "malopolskie/krakowski"
+      ],
+      "whole": [],
+      "gminy": [
+       "Liszki"
+      ]
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu krakowskiego (woj. małopolskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie"
+    ],
+    "powiaty": [
+     "malopolskie/krakowski"
+    ],
+    "whole": [],
+    "gminy": [
+     "Liszki"
+    ]
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-04122028",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-04122028",
+   "intro": "\"ĆWICZENIA: Dziś (04.12) w godz. 10:00-12:00 na terenie gminy Liszki odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
+   "status": "active",
+   "started_at": "2026-12-04T10:00:00+01:00",
+   "last_at": "2026-12-04T00:00:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Alert RCB - zła jakość powietrza (03.12)",
    "date": "2026-12-03",
    "category": "weather",
@@ -37,7 +125,7 @@
    "id": "alert-rcb---zla-jakosc-powietrza-0312",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zla-jakosc-powietrza-0312",
    "intro": "\"KOMUNIKAT: Dziś (03.12) prognozowana zła jakość powietrza - SMOG (pył zawieszony - PM10). Jeśli możesz, unikaj aktywności na zewnątrz i nie wietrz pomieszczeń.\"",
-   "status": "active",
+   "status": "expired",
    "started_at": "2026-12-03T00:00:00+01:00",
    "last_at": "2026-12-03T00:00:00+01:00",
    "parser": 2
