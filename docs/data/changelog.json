@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.35.0",
    "date": "2026-12-04",
-   "time": "2026-12-04T10:17:41Z",
-   "sha": "01912fc",
+   "time": "2026-12-04T21:22:36Z",
+   "sha": "24716bf",
    "changes": [
+    {
+     "type": "feat",
+     "scope": "agents",
+     "breaking": false,
+     "text": "agent-health starts Update data and the gate when their last run is old (#340)",
+     "sha": "24716bf",
+     "date": "2026-12-04",
+     "time": "2026-12-04T21:22:36Z"
+    },
     {
      "type": "refactor",
      "scope": "site",

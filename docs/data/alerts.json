@@ -3,6 +3,104 @@
  "parser": 2,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (04.12)",
+   "date": "2026-12-04",
+   "category": "air",
+   "updates": [
+    {
+     "time": "21:30",
+     "message": "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+    },
+    {
+     "time": "21:11",
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa: - lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”"
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-0412",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0412",
+   "intro": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-04T21:11:00+01:00",
+   "last_at": "2026-12-04T21:30:00+01:00",
+   "parser": 2
+  },
+  {
    "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
    "date": "2026-12-04",
    "category": "drill",

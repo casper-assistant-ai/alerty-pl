@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.35.0 (2026-12-04)
+
+### feat
+
+- **agents:** agent-health starts Update data and the gate when their last run is old (#340) ([24716bf](https://github.com/casper-assistant-ai/alerty-pl/commit/24716bf))
 
 ### refactor
 
