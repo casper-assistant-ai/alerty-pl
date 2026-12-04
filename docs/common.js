@@ -90,6 +90,20 @@ const RCB = (() => {
     });
   }
 
+  // the street map under the points: Esri's grey canvas (no key needed) with its place names in a pane of their
+  // own, grey to match the device's colour scheme. The map and the shelters page each carried this function
+  // and its two constants; a page passes Leaflet (global L once leaflet() kept its promise) and its
+  // MediaQueryList of prefers-color-scheme.
+  const CANVAS = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
+  const CANVAS_ATTR = "Esri, HERE, Garmin, © OpenStreetMap";
+  const canvasLayer = (Leaflet, dark) => {
+    const tone = dark.matches ? "Dark" : "Light";
+    return Leaflet.layerGroup([
+      Leaflet.tileLayer(`${CANVAS}/World_${tone}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, attribution: CANVAS_ATTR }),
+      Leaflet.tileLayer(`${CANVAS}/World_${tone}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, pane: "labels" }),
+    ]);
+  };
+
   const pad = (n) => String(n).padStart(2, "0");
   const fmtDay = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   // "2026-11-07" -> "07.11.2026"
@@ -411,7 +425,7 @@ const RCB = (() => {
     return code;
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();

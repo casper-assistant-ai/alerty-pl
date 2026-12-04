@@ -39,16 +39,7 @@ const S2 = RCBSentinel; // sentinel.js
 const NASA_ATTR = '<a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a>';
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
-// the street map: Esri's grey canvas (no key needed), its place names on top of the alerts
-const CANVAS = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
-const CANVAS_ATTR = "Esri, HERE, Garmin, © OpenStreetMap";
-function canvasLayer() {
-  const tone = dark.matches ? "Dark" : "Light";
-  return L.layerGroup([
-    L.tileLayer(`${CANVAS}/World_${tone}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, attribution: CANVAS_ATTR }),
-    L.tileLayer(`${CANVAS}/World_${tone}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, pane: "labels" }),
-  ]);
-}
+// the street map under the alerts (Esri's grey canvas, its place names on top) is RCB.canvasLayer(L, dark)
 
 const S = {
   today: todayISO(), start: "2021-01-01", from: null, to: null, liveView: true, base: "mapa", fires: false, cat: null,
@@ -404,7 +395,7 @@ function setBase(kind) {
   $("#compare").hidden = kind !== "esri";
   const note = $("#base-note");
   if (kind === "mapa") {
-    S.baseLayer = canvasLayer();
+    S.baseLayer = RCB.canvasLayer(L, dark);
     note.textContent = "";
   } else if (kind === "nasa") {
     const d = nasaDay();

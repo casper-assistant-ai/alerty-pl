@@ -53,6 +53,33 @@ test("fmtISO is the one of common.js: no page script keeps a copy of it", () => 
   }
 });
 
+test("canvasLayer is the one of common.js: Esri's grey canvas in the device's scheme, its names in the labels pane", () => {
+  // app.js and shelters.js each carried this function with the two Esri constants next to it; a page passes
+  // Leaflet and its MediaQueryList of prefers-color-scheme, so the layer is built here without a browser
+  const build = (matches) => {
+    const tiles = [];
+    const Leaflet = { layerGroup: (layers) => ({ layers }), tileLayer: (url, options) => { tiles.push({ url, options }); return { url }; } };
+    return { tiles, layers: RCB.canvasLayer(Leaflet, { matches }).layers };
+  };
+  const CANVAS = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
+  const light = build(false);
+  assert.equal(light.layers.length, 2);
+  assert.deepEqual(light.tiles, [
+    { url: `${CANVAS}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+      options: { maxZoom: 19, maxNativeZoom: 16, attribution: "Esri, HERE, Garmin, © OpenStreetMap" } },
+    { url: `${CANVAS}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, maxNativeZoom: 16, pane: "labels" } },
+  ]);
+  assert.deepEqual(build(true).tiles.map((x) => x.url), [
+    `${CANVAS}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+    `${CANVAS}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
+  ]);
+  for (const f of ["app.js", "shelters.js"]) {
+    const src = readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:canvasLayer|CANVAS|CANVAS_ATTR)\b/, `${f}: keeps its own copy`);
+    assert.match(src, /RCB\.canvasLayer\(L, dark\)/, `${f}: does not take canvasLayer from RCB`);
+  }
+});
+
 test("fmtStamp shows day and clock of a full ISO stamp in Warsaw time", () => {
   assert.equal(RCB.fmtStamp("2026-11-21T21:32:05+01:00"), "21.11.2026, 21:32");
   assert.equal(RCB.fmtStamp("2026-11-21T23:30:00Z"), "22.11.2026, 00:30"); // 23:30 UTC is 00:30 in Warsaw (+1, winter)
