@@ -281,3 +281,44 @@ test("a workflow_run event also rechecks workflows with an open issue", () => {
   assert.deepEqual(H.pick([a, b, c], a.path, open), [a, b]);
   assert.deepEqual(H.pick([a, b, c], c.path, []), [c]);
 });
+
+// The plain workflows (Update data, the Agent PR gate) lose their slots when GitHub drops scheduled events
+// (daily status #336: 4 of 96 and 2 of 48 on 03.12-04.12); agent-health starts one whose last run is old.
+const plain = (id, status, at) => ({ id, status, conclusion: status === "completed" ? "success" : null, event: "schedule", created_at: at, updated_at: at });
+function plainGithub(byWorkflow) {
+  const calls = [];
+  const github = { rest: { actions: {
+    listWorkflowRuns: async ({ workflow_id }) => ({ data: { workflow_runs: byWorkflow[workflow_id] || [] } }),
+    cancelWorkflowRun: async (a) => { calls.push(["cancel", a.run_id]); return { data: {} }; },
+    createWorkflowDispatch: async (a) => { calls.push(["dispatch", a.workflow_id]); return { data: {} }; },
+  } } };
+  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse("2026-12-04T11:17:00Z") } };
+}
+
+test("a plain workflow whose last run is older than its limit is started again; a younger one is left alone", async () => {
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(47310575995, "completed", "2026-12-04T09:52:00Z")],          // 85 min: over the 65 of two missed slots
+    "agent-pr-gate.yml": [plain(47320239510, "completed", "2026-12-04T10:54:00Z")],   // 23 min: under the 120
+  });
+  assert.deepEqual(await H.stalled(args), ["stalled: update.yml started again (last run 85 min old)"]);
+  assert.deepEqual(calls, [["dispatch", "update.yml"]]);
+});
+
+test("a run still going means the workflow is alive: nothing is started behind it", async () => {
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(1, "in_progress", "2026-12-04T07:00:00Z"), plain(2, "completed", "2026-12-04T06:30:00Z")],
+    "agent-pr-gate.yml": [plain(3, "queued", "2026-12-04T10:30:00Z")],                // 47 min in the queue: young
+  });
+  assert.deepEqual(await H.stalled(args), []);
+  assert.deepEqual(calls, []);
+});
+
+test("a run queued for longer than the limit never got a runner: cancelled before the start; no run at all is started", async () => {
+  // Four daily runs have been queued since 2026-12-02; such a run holds its workflow's concurrency group.
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(46877940504, "queued", "2026-12-04T08:00:00Z"), plain(5, "completed", "2026-12-04T07:00:00Z")],
+    "agent-pr-gate.yml": [],
+  });
+  assert.deepEqual(await H.stalled(args), ["stalled: update.yml started again (last run 197 min old)", "stalled: agent-pr-gate.yml started again (no run)"]);
+  assert.deepEqual(calls, [["cancel", 46877940504], ["dispatch", "update.yml"], ["dispatch", "agent-pr-gate.yml"]]);
+});

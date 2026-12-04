@@ -248,6 +248,42 @@ async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = D
   return fresh.length ? `doctor: dispatched for #${issue}` : `doctor: recheck of #${issue}`;
 }
 
+// The plain workflows the schedule starts lose their slots when GitHub delays and drops events under load
+// (daily status #336: Update data 4 of 96 slots and the gate 2 of 48 on 03.12-04.12). Both take
+// workflow_dispatch, and a dispatch made with GITHUB_TOKEN does start a workflow, so agent-health, which runs
+// on every agent's workflow_run, starts one whose last run is old. [workflow file, minutes without a run].
+const PLAIN = [["update.yml", 65], ["agent-pr-gate.yml", 120]];
+
+/**
+ * Start each plain workflow whose newest run is older than its limit. A run still going means the workflow
+ * is alive: nothing is started behind it. A run still queued for longer than the limit never got a runner
+ * (four daily runs have been queued since 2026-12-02) and holds the workflow's concurrency group, so it is
+ * cancelled before the start. Returns what was done.
+ */
+async function stalled({ github, owner, repo, core, ref = "main", now = Date.now() }) {
+  const done = [];
+  for (const [workflow_id, limit] of PLAIN) {
+    let runs;
+    try {
+      ({ data: { workflow_runs: runs } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id, per_page: 5 }));
+    } catch (e) {
+      if (e.status === 404) { done.push(`${workflow_id}: not installed`); continue; }
+      throw e;
+    }
+    runs.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    if (runs.some((r) => r.status === "in_progress")) continue;
+    if (runs.length && now - Date.parse(runs[0].created_at) < limit * 60000) continue;
+    const stuck = runs.filter((r) => BUSY.has(r.status));
+    for (const run of stuck) await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
+    await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref });
+    const mins = runs.length ? Math.round((now - Date.parse(runs[0].created_at)) / 60000) : null;
+    const last = mins === null ? "no run" : `last run ${mins} min old`;
+    core.info(`stalled: ${workflow_id} started again (${last}${stuck.length ? `; run ${stuck.map((r) => r.id).join(", ")} cancelled` : ""})`);
+    done.push(`stalled: ${workflow_id} started again (${last})`);
+  }
+  return done;
+}
+
 /** Entry point for actions/github-script. Only workflows that have a .md source (gh-aw agents) count. */
 // Which workflows a call reconciles: all of them on the schedule or a manual run; on a workflow_run event
 // the one that finished plus every workflow with an open issue. GitHub often skips the :17/:47 schedule
@@ -269,8 +305,10 @@ async function main({ github, context, core }) {
   const done = [];
   for (const workflow of todo) done.push(`${workflow.name}: ${await reconcile({ github, owner, repo, workflow, openIssues, closedIssues, core })}`);
   done.push(...(await retireLegacy({ github, owner, repo, core })));
-  done.push(await dispatchDoctor({ github, owner, repo, core, ref: (context.payload.repository || {}).default_branch || "main" }));
+  const ref = (context.payload.repository || {}).default_branch || "main";
+  done.push(await dispatchDoctor({ github, owner, repo, core, ref }));
+  done.push(...(await stalled({ github, owner, repo, core, ref })));
   await core.summary.addList(done.length ? done : ["nothing to do"]).write();
 }
 
-module.exports = { main, pick, reconcile, retireLegacy, dispatchDoctor, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
+module.exports = { main, pick, reconcile, retireLegacy, dispatchDoctor, stalled, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
