@@ -41,7 +41,7 @@
    "id": "alert-rcb---trening-systemu-alarmowania-04122026",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-04122026",
    "intro": "\"ĆWICZENIA: Dziś (04.12) w godz. 12:30-13:30 na terenie gminy Braniewo odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
-   "status": "planned",
+   "status": "ended",
    "started_at": "2026-12-04T12:30:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
    "parser": 2
@@ -85,7 +85,7 @@
    "id": "alert-rcb---trening-systemu-alarmowania-04122028",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-04122028",
    "intro": "\"ĆWICZENIA: Dziś (04.12) w godz. 10:00-12:00 na terenie gminy Liszki odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
-   "status": "active",
+   "status": "ended",
    "started_at": "2026-12-04T10:00:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
    "parser": 2

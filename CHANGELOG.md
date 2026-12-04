@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### refactor
 
+- **site:** canvasLayer, the Esri grey canvas, moves to common.js with a node test (#335) ([01912fc](https://github.com/casper-assistant-ai/alerty-pl/commit/01912fc))
 - **site:** the pages take fmtISO from common.js; applyI18n translates the data-i18n-tip titles (#324) ([641a273](https://github.com/casper-assistant-ai/alerty-pl/commit/641a273))
 
 ### test

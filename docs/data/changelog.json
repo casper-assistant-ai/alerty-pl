@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-02",
-   "time": "2026-12-02T17:04:13Z",
-   "sha": "641a273",
+   "date": "2026-12-04",
+   "time": "2026-12-04T10:17:41Z",
+   "sha": "01912fc",
    "changes": [
+    {
+     "type": "refactor",
+     "scope": "site",
+     "breaking": false,
+     "text": "canvasLayer, the Esri grey canvas, moves to common.js with a node test (#335)",
+     "sha": "01912fc",
+     "date": "2026-12-04",
+     "time": "2026-12-04T10:17:41Z"
+    },
     {
      "type": "refactor",
      "scope": "site",
