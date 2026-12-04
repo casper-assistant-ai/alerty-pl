@@ -285,14 +285,18 @@ test("a workflow_run event also rechecks workflows with an open issue", () => {
 // The plain workflows (Update data, the Agent PR gate) lose their slots when GitHub drops scheduled events
 // (daily status #336: 4 of 96 and 2 of 48 on 03.12-04.12); agent-health starts one whose last run is old.
 const plain = (id, status, at) => ({ id, status, conclusion: status === "completed" ? "success" : null, event: "schedule", created_at: at, updated_at: at });
-function plainGithub(byWorkflow) {
+function plainGithub(byWorkflow, refuse = {}) {
   const calls = [];
   const github = { rest: { actions: {
     listWorkflowRuns: async ({ workflow_id }) => ({ data: { workflow_runs: byWorkflow[workflow_id] || [] } }),
     cancelWorkflowRun: async (a) => { calls.push(["cancel", a.run_id]); return { data: {} }; },
-    createWorkflowDispatch: async (a) => { calls.push(["dispatch", a.workflow_id]); return { data: {} }; },
+    createWorkflowDispatch: async (a) => {
+      calls.push(["dispatch", a.workflow_id]);
+      if (refuse[a.workflow_id]) throw Object.assign(new Error("refused"), { status: refuse[a.workflow_id] });
+      return { data: {} };
+    },
   } } };
-  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse("2026-12-04T11:17:00Z") } };
+  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse("2026-12-04T11:17:00Z"), table: H.PLAIN } };
 }
 
 test("a plain workflow whose last run is older than its limit is started again; a younger one is left alone", async () => {
@@ -321,4 +325,44 @@ test("a run queued for longer than the limit never got a runner: cancelled befor
   });
   assert.deepEqual(await H.stalled(args), ["stalled: update.yml started again (last run 197 min old)", "stalled: agent-pr-gate.yml started again (no run)"]);
   assert.deepEqual(calls, [["cancel", 46877940504], ["dispatch", "update.yml"], ["dispatch", "agent-pr-gate.yml"]]);
+});
+
+test("a scheduled agent workflow is watched by its period: one queued past it is cancelled and started again; a younger and a weekly one are left alone", async () => {
+  // Daily status #342: Daily status, Parser doctor, Process retro and Site designer queued since 2026-12-02.
+  const { calls, args } = plainGithub({
+    "daily-status.lock.yml": [plain(46877940504, "queued", "2026-12-02T17:22:00Z"), plain(5, "completed", "2026-12-01T10:06:00Z")], // 2515 min: over the 1560 of a daily one
+    "pr-reviewer.lock.yml": [plain(9, "completed", "2026-12-04T09:00:00Z")],   // 137 min: under the 300 of one every 3 h
+    "site-designer.lock.yml": [plain(8, "completed", "2026-12-02T10:50:00Z")], // 2 days: under the 8 days of a weekly one
+  }, { "process-retro.lock.yml": 502 });
+  args.table = [["daily-status.lock.yml", 1560], ["pr-reviewer.lock.yml", 300], ["site-designer.lock.yml", 10200], ["process-retro.lock.yml", 1560]];
+  args.off = new Map([["site-designer.lock.yml", "disabled_manually"]]);
+  assert.deepEqual(await H.stalled(args), [
+    "stalled: daily-status.lock.yml started again (last run 2515 min old)",
+    "site-designer.lock.yml: not started (disabled_manually)",
+    "process-retro.lock.yml: not started (502; no run)",
+  ]);
+  assert.deepEqual(calls, [["cancel", 46877940504], ["dispatch", "daily-status.lock.yml"], ["dispatch", "process-retro.lock.yml"]]);
+});
+
+// The minutes between two scheduled runs of a cron line of the lock files: a week when a weekday is named,
+// the hour step (every n hours, or a list of hours), else a day; a list of minutes spreads the runs over the hour.
+function periodOf(cron) {
+  const [min, hour, , , dow] = cron.split(" ");
+  const hours = hour.startsWith("*/") ? 60 * Number(hour.slice(2)) : Math.round(1440 / hour.split(",").length);
+  return dow !== "*" ? 7 * 1440 : hour !== "*" ? hours : Math.round(60 / min.split(",").length);
+}
+
+test("every scheduled agent workflow is watched, each with the minutes between two of its runs and two hours of grace", () => {
+  // So a new scheduled agent cannot be left out of the table (process retro and parser doctor, #342).
+  const fs = require("fs");
+  const table = new Map(H.WATCHED);
+  const scheduled = fs.readdirSync(".github/workflows").filter((f) => f.endsWith(".lock.yml") && fs.existsSync(`.github/workflows/${f.replace(/\.lock\.yml$/, ".md")}`)).sort()
+    .map((name) => [name, fs.readFileSync(`.github/workflows/${name}`, "utf8")])
+    .filter(([, text]) => text.includes("\n  schedule:\n"));
+  assert.ok(scheduled.length >= 10);
+  for (const [name, text] of scheduled) {
+    const cron = /- cron: "([^"]+)"/.exec(text)[1];
+    assert.equal(table.get(name), periodOf(cron) + 120, `${name} (${cron})`);
+  }
+  assert.deepEqual(scheduled.map(([name]) => name), [...table.keys()].filter((id) => id.endsWith(".lock.yml")));
 });

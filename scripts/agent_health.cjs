@@ -253,16 +253,32 @@ async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = D
 // workflow_dispatch, and a dispatch made with GITHUB_TOKEN does start a workflow, so agent-health, which runs
 // on every agent's workflow_run, starts one whose last run is old. [workflow file, minutes without a run].
 const PLAIN = [["update.yml", 65], ["agent-pr-gate.yml", 120]];
+// The scheduled agent workflows lose their slots the same way (daily status #342: Daily status, Parser doctor,
+// Process retro and Site designer queued since 2026-12-02, so the retro never ran and #327 had no check run).
+// Each takes workflow_dispatch too. [lock file, minutes between two of its runs plus two hours of grace].
+const AGENTS = [
+  ["agent-coach.lock.yml", 10200], ["daily-status.lock.yml", 1560], ["docs-keeper.lock.yml", 10200],
+  ["issue-triage.lock.yml", 840], ["issue-worker.lock.yml", 240], ["optimization.lock.yml", 180],
+  ["parser-doctor.lock.yml", 1560], ["pr-fixer.lock.yml", 240], ["pr-reviewer.lock.yml", 300],
+  ["process-doctor.lock.yml", 1560], ["process-retro.lock.yml", 1560], ["region-keeper.lock.yml", 1560],
+  ["security-auditor.lock.yml", 10200], ["security-fixer.lock.yml", 10200], ["site-designer.lock.yml", 10200],
+  ["site-fixer.lock.yml", 1560], ["test-improver.lock.yml", 10200],
+];
+const WATCHED = [...PLAIN, ...AGENTS];
+// The states of the workflow list that mean its owner switched it off; a missing state is not one of them.
+const OFF = new Set(["disabled_manually", "disabled_inactivity", "disabled_fork"]);
 
 /**
- * Start each plain workflow whose newest run is older than its limit. A run still going means the workflow
+ * Start each watched workflow whose newest run is older than its limit. A run still going means the workflow
  * is alive: nothing is started behind it. A run still queued for longer than the limit never got a runner
  * (four daily runs have been queued since 2026-12-02) and holds the workflow's concurrency group, so it is
- * cancelled before the start. Returns what was done.
+ * cancelled before the start. A workflow switched off (`off`, by file name and state) is its owner's decision,
+ * and a refused cancel or start is one line, so the other workflows are still handled. Returns what was done.
  */
-async function stalled({ github, owner, repo, core, ref = "main", now = Date.now() }) {
+async function stalled({ github, owner, repo, core, ref = "main", now = Date.now(), table = WATCHED, off = new Map() }) {
   const done = [];
-  for (const [workflow_id, limit] of PLAIN) {
+  for (const [workflow_id, limit] of table) {
+    if (off.has(workflow_id)) { done.push(`${workflow_id}: not started (${off.get(workflow_id)})`); continue; }
     let runs;
     try {
       ({ data: { workflow_runs: runs } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id, per_page: 5 }));
@@ -274,10 +290,15 @@ async function stalled({ github, owner, repo, core, ref = "main", now = Date.now
     if (runs.some((r) => r.status === "in_progress")) continue;
     if (runs.length && now - Date.parse(runs[0].created_at) < limit * 60000) continue;
     const stuck = runs.filter((r) => BUSY.has(r.status));
-    for (const run of stuck) await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
-    await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref });
     const mins = runs.length ? Math.round((now - Date.parse(runs[0].created_at)) / 60000) : null;
     const last = mins === null ? "no run" : `last run ${mins} min old`;
+    try {
+      for (const run of stuck) await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
+      await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref });
+    } catch (e) {
+      done.push(`${workflow_id}: not started (${e.status || e.message}; ${last})`);
+      continue;
+    }
     core.info(`stalled: ${workflow_id} started again (${last}${stuck.length ? `; run ${stuck.map((r) => r.id).join(", ")} cancelled` : ""})`);
     done.push(`stalled: ${workflow_id} started again (${last})`);
   }
@@ -307,8 +328,9 @@ async function main({ github, context, core }) {
   done.push(...(await retireLegacy({ github, owner, repo, core })));
   const ref = (context.payload.repository || {}).default_branch || "main";
   done.push(await dispatchDoctor({ github, owner, repo, core, ref }));
-  done.push(...(await stalled({ github, owner, repo, core, ref })));
+  const off = new Map(all.filter((w) => OFF.has(w.state)).map((w) => [w.path.replace(/^.*\//, ""), w.state]));
+  done.push(...(await stalled({ github, owner, repo, core, ref, off })));
   await core.summary.addList(done.length ? done : ["nothing to do"]).write();
 }
 
-module.exports = { main, pick, reconcile, retireLegacy, dispatchDoctor, stalled, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
+module.exports = { main, pick, reconcile, retireLegacy, dispatchDoctor, stalled, PLAIN, WATCHED, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
