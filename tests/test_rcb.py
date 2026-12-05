@@ -147,6 +147,22 @@ class WeatherAlert(unittest.TestCase):
         self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=25))[0], "expired")
 
 
+class AirQualityAlert(unittest.TestCase):
+    """The smog message of 02.12.2026, «Komunikat - Zła jakość powietrza»: its text never says «smog»
+    (the Alert RCB of 03.12 does), so it was read as «other», the category the histogram skips and the
+    week list leaves out. An air-quality message is weather whatever its title says."""
+    def test_komunikat_that_never_says_smog_is_weather(self):
+        a = rcb.parse_detail(page("komunikat---zla-jakosc-powietrza.html"), GAZ,
+                             title="Komunikat - Zła jakość powietrza (02.12)", date="2026-12-02")
+        self.assertEqual(a["category"], "weather")
+        self.assertNotIn("smog", (a["title"] + " " + a["updates"][0]["message"]).lower())  # the case, not «smog»
+
+    def test_alert_rcb_keeps_weather(self):
+        a = rcb.parse_detail(page("alert-rcb---zla-jakosc-powietrza-0312.html"), GAZ,
+                             title="Alert RCB - zła jakość powietrza (03.12)", date="2026-12-03")
+        self.assertEqual(a["category"], "weather")
+
+
 class FireAlert(unittest.TestCase):
     """Fire in Chorzów: cities named without the word 'powiat' still resolve to their city
     powiaty (Chorzów, Bytom, ...); fire alerts expire after the 24 h TTL."""
