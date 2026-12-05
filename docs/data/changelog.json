@@ -15,6 +15,50 @@
  },
  "releases": [
   {
+   "version": "1.36.0",
+   "date": "2026-12-05",
+   "time": "2026-12-05T01:44:45Z",
+   "sha": "68a57a2",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "pr-reviewer: one review per PR a run (#345)",
+     "sha": "68a57a2",
+     "date": "2026-12-05",
+     "time": "2026-12-05T01:44:45Z"
+    },
+    {
+     "type": "feat",
+     "scope": "agents",
+     "breaking": false,
+     "text": "agent-health starts a scheduled agent workflow whose last run is old too (#344)",
+     "sha": "313e22c",
+     "date": "2026-12-05",
+     "time": "2026-12-05T02:23:39Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-05: one review per PR a run, a take-this-first item, a job without a runner (#346)",
+     "sha": "f7fcc3d",
+     "date": "2026-12-05",
+     "time": "2026-12-05T02:23:01Z"
+    },
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "zła jakość powietrza is weather whatever its title says (#348)",
+     "sha": "1649916",
+     "date": "2026-12-05",
+     "time": "2026-12-05T02:22:26Z"
+    }
+   ]
+  },
+  {
    "version": "1.35.0",
    "date": "2026-12-04",
    "time": "2026-12-04T21:22:36Z",

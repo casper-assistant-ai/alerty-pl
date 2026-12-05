@@ -2,6 +2,24 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.0 (2026-12-05)
+
+### feat
+
+- **agents:** agent-health starts a scheduled agent workflow whose last run is old too (#344) ([313e22c](https://github.com/casper-assistant-ai/alerty-pl/commit/313e22c))
+
+### fix
+
+- **parser:** zła jakość powietrza is weather whatever its title says (#348) ([1649916](https://github.com/casper-assistant-ai/alerty-pl/commit/1649916))
+
+### ci
+
+- **workflows:** pr-reviewer: one review per PR a run (#345) ([68a57a2](https://github.com/casper-assistant-ai/alerty-pl/commit/68a57a2))
+
+### chore
+
+- **process:** ledger of 12-05: one review per PR a run, a take-this-first item, a job without a runner (#346) ([f7fcc3d](https://github.com/casper-assistant-ai/alerty-pl/commit/f7fcc3d))
+
 ## 1.35.0 (2026-12-04)
 
 ### feat
