@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.1 (2026-12-05)
+
+### fix
+
+- **process:** agent_failures asks a refused request again and names a listing it could not read (#350) ([4ed913a](https://github.com/casper-assistant-ai/alerty-pl/commit/4ed913a))
+
+### chore
+
+- **process:** ledger of 2026-12-02: the PR gate ran for the last time on 12-01; silent row, one item (#327) ([28a6c4b](https://github.com/casper-assistant-ai/alerty-pl/commit/28a6c4b))
+
 ## 1.36.0 (2026-12-05)
 
 ### feat

@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.36.1",
+   "date": "2026-12-05",
+   "time": "2026-12-05T07:58:51Z",
+   "sha": "28a6c4b",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-02: the PR gate ran for the last time on 12-01; silent row, one item (#327)",
+     "sha": "28a6c4b",
+     "date": "2026-12-05",
+     "time": "2026-12-05T07:58:51Z"
+    },
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "agent_failures asks a refused request again and names a listing it could not read (#350)",
+     "sha": "4ed913a",
+     "date": "2026-12-05",
+     "time": "2026-12-05T07:57:56Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.0",
    "date": "2026-12-05",
    "time": "2026-12-05T01:44:45Z",
