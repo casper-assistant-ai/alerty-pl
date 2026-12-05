@@ -242,7 +242,8 @@ class OtherAlert(unittest.TestCase):
 
 
 class OrdnanceAlert(unittest.TestCase):
-    """Niewybuch named by city and street only: the whole voivodeship is alerted, no powiat."""
+    """Niewybuch on a street of Szczecin, sent 'na terenie Szczecina (woj. zachodniopomorskie)':
+    the city in its genitive, as the Gdańsk fire (23.11), so the city powiat is alerted."""
     def setUp(self):
         self.a = rcb.parse_detail(page("alert-rcb---neutralizacja-niewybuchu-0711.html"), GAZ,
                                   title="Alert RCB - neutralizacja niewybuchu (07.11)", date="2026-11-07")
@@ -250,8 +251,8 @@ class OrdnanceAlert(unittest.TestCase):
     def test_category_and_regions(self):
         self.assertEqual(self.a["category"], "ordnance")
         self.assertEqual(self.a["regions"]["voivodeships"], ["zachodniopomorskie"])
-        self.assertEqual(self.a["regions"]["powiaty"], [])
-        self.assertEqual(self.a["regions"]["whole"], ["zachodniopomorskie"])
+        self.assertEqual(self.a["regions"]["powiaty"], ["zachodniopomorskie/szczecin"])
+        self.assertEqual(self.a["regions"]["whole"], [])
 
     def test_updates(self):
         self.assertEqual(len(self.a["updates"]), 1)
@@ -372,19 +373,17 @@ class AirAlertUpdatesUnderAktualizacjaWithBang(unittest.TestCase):
         self.assertEqual((st, started, last),
                          ("ended", "2026-11-24T16:18:00+01:00", "2026-11-24T19:20:00+01:00"))
 
-    @unittest.expectedFailure
     def test_powiaty_are_the_eleven_named(self):
-        # BUG: the page carries the region sentence three times; the guard that counts an adjective
-        # as a powiat only when 'powiaty' stands within 400 characters before it lets the voivodeship
-        # 'lubelskiego' of the second and third copy pass as the powiat lubelski, which the alert
-        # did not name (the 21:02 update of 28.11, whose sentence is on its page twice, has it too).
+        # The page carries the region sentence three times; an adjective the voivodeship pattern
+        # matched ('lubelskiego' of the second and third copy) is not the powiat lubelski, which the
+        # alert did not name (the 21:02 update of 28.11 has its sentence on its page twice too).
         self.assertEqual(self.a["regions"]["powiaty"], self.ELEVEN)
 
 
 class FireAlertSentToACity(unittest.TestCase):
     """Fire in the Gdańsk port (23.11), sent 'na terenie Gdańska (woj. pomorskie)': Gdańsk is a city
-    powiat, but the gazetteer knows a city by its nominative only, so the parser alerts the whole
-    pomorskie voivodeship (the Warsaw area got the TOWNS rules for the same, komunikat-1811)."""
+    powiat, and the gazetteer knows a city by its oblique cases too (as the TOWNS rules do for the
+    Warsaw area, komunikat-1811), so the alert goes to the city, not to the whole voivodeship."""
     def setUp(self):
         self.a = rcb.parse_detail(page("alert-rcb---pozar-zlomu-w-porcie-gdansk-2311.html"), GAZ,
                                   title="Alert RCB - pożar złomu w Porcie Gdańsk (23.11)",
@@ -397,10 +396,9 @@ class FireAlertSentToACity(unittest.TestCase):
         self.assertEqual(self.a["updates"][0]["region_text"],
                          "został wysłany do odbiorców na terenie Gdańska (woj. pomorskie).")
 
-    @unittest.expectedFailure
     def test_regions_are_the_city_not_the_voivodeship(self):
-        # BUG: 'Gdańska' (genitive) does not match the city pattern 'Gdańsk', so the sentence names
-        # a voivodeship and no powiat: the map colours all of pomorskie for a fire in Gdańsk.
+        # 'Gdańska' (genitive) is the city Gdańsk: the sentence names a powiat, so the map colours
+        # the city, not all of pomorskie.
         self.assertEqual(self.a["regions"]["powiaty"], ["pomorskie/gdansk"])
         self.assertEqual(self.a["regions"]["whole"], [])
 
@@ -454,8 +452,8 @@ class WaterAlertWithNegatedAllClear(unittest.TestCase):
 class VoivodeshipBeforeAHyphen(unittest.TestCase):
     """The 09.11.2026 air alert (gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-0911, no fixture
     kept) lists two voivodeships, the second as '- podlaskiego- powiaty: Suwałki, suwalski, ...':
-    a hyphen right after the name. NOT_WORD_AFTER forbids a hyphen, so podlaskie is not recognised
-    and the 12 powiaty of that line are lost: the alert is saved with lubelskie alone."""
+    a hyphen right after the name. The voivodeship pattern lets a hyphen follow the name, so
+    podlaskie is recognised with the 12 powiaty of its line beside the 13 of lubelskie."""
     LUBELSKIE = ["lubelskie/biala-podlaska", "lubelskie/bialski", "lubelskie/chelm", "lubelskie/chelmski",
                  "lubelskie/krasnostawski", "lubelskie/leczynski", "lubelskie/lubartowski",
                  "lubelskie/lukowski", "lubelskie/parczewski", "lubelskie/radzynski", "lubelskie/rycki",
@@ -470,14 +468,39 @@ class VoivodeshipBeforeAHyphen(unittest.TestCase):
         r = GAZ.regions(self.S)
         self.assertEqual([p for p in r["powiaty"] if p.startswith("lubelskie/")], self.LUBELSKIE)
 
-    @unittest.expectedFailure
     def test_podlaskie_line_is_read_too(self):
-        # BUG: a voivodeship name followed by a hyphen is still a voivodeship.
+        # a voivodeship name followed by a hyphen is still a voivodeship
         r = GAZ.regions(self.S)
         self.assertEqual(r["voivodeships"], ["lubelskie", "podlaskie"])
         self.assertIn("podlaskie/suwalki", r["powiaty"])
         self.assertIn("podlaskie/bialystok", r["powiaty"])
         self.assertEqual(len(r["powiaty"]), 25)  # the 13 of lubelskie and the 12 of podlaskie
+
+
+class PowiatNamedLikeItsVoivodeship(unittest.TestCase):
+    """Powiat lubelski shares its adjective with its voivodeship in three cases ('lubelskiego',
+    'lubelskiemu', 'lubelskim'), so the voivodeship pattern matches the powiat's name too. Such an
+    adjective counts as the powiat inside a powiat list only: the nearest word before it that
+    introduces a powiat ('powiatu', 'powiecie', 'pow.') is nearer than the nearest one that
+    introduces a voivodeship ('województwa', 'woj.')."""
+    def test_after_the_abbreviation(self):
+        r = GAZ.regions("został wysłany do odbiorców na terenie pow. lubelskiego (woj. lubelskie).")
+        self.assertEqual((r["powiaty"], r["whole"]), (["lubelskie/lubelski"], []))
+
+    def test_after_powiecie(self):
+        r = GAZ.regions("został wysłany do odbiorców na terenie w powiecie lubelskim (woj. lubelskie).")
+        self.assertEqual((r["powiaty"], r["whole"]), (["lubelskie/lubelski"], []))
+
+    def test_second_in_the_list(self):
+        r = GAZ.regions("został wysłany do odbiorców w powiecie chełmskim i lubelskim (woj. lubelskie).")
+        self.assertEqual((r["powiaty"], r["whole"]), (["lubelskie/chelmski", "lubelskie/lubelski"], []))
+
+    def test_a_voivodeship_list_is_not_a_powiat_list(self):
+        # a powiat word within 400 characters before is not enough: the voivodeship word is nearer
+        r = GAZ.regions("w powiatach: jasielski, krośnieński (woj. podkarpackie) oraz w województwach: "
+                        "podkarpackim, lubelskim, małopolskim")
+        self.assertEqual(r["powiaty"], ["podkarpackie/jasielski", "podkarpackie/krosnienski"])
+        self.assertEqual(r["whole"], ["lubelskie", "malopolskie"])
 
 
 class Archive(unittest.TestCase):
