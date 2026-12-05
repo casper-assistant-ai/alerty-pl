@@ -203,3 +203,8 @@ Reason: <one sentence the gate quotes when it merges or closes the PR>
 Use `Verdict: changes` and `Verdict: reject` the same way. The gate reads only a review from this
 workflow on the PR's current head whose `Head:` equals that head, so copy the sha exactly. A
 comment is not a verdict: the gate ignores comments.
+
+Send one review per PR in a run, never a second one for the same PR: gh-aw refuses it («Only one
+submit_pull_request_review per PR per run is allowed») once the first has landed, and the refusal
+fails the whole run, which opens a health issue and starts the process doctor for nothing. A
+verdict once sent is final for this run; a PR that needs another look gets it from the next run.
