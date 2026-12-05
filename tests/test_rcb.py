@@ -503,6 +503,41 @@ class PowiatNamedLikeItsVoivodeship(unittest.TestCase):
         self.assertEqual(r["whole"], ["lubelskie", "malopolskie"])
 
 
+class StreetNamedAfterACity(unittest.TestCase):
+    """A street named after a city powiat has the city's genitive: 'ul. Gdańska' in Szczecin,
+    'ul. Płocka' in Warszawa, 'ul. Słupska' in Gdyni. An oblique case of a city counts only when no
+    place word (ul., ulica, ulicy, al., aleja, alei, pl., placu, os.) stands right before it; the
+    nominative counts as before."""
+    SZCZECIN = ("Ćwiczenia: jutro (3.09) w Szczecinie, ul. Gdańska odbędą się ćwiczenia służb "
+                "z użyciem pirotechniki (huk, dym). Zachowaj spokój. Stosuj się do poleceń służb.")
+
+    def test_the_szczecin_drill_names_no_powiat(self):
+        # the drill of 02.09.2026 (archive.json): Gdańska is a street of Szczecin, not the city Gdańsk
+        r = GAZ.regions(self.SZCZECIN)
+        self.assertEqual(r["powiaty"], [])
+        self.assertNotIn("pomorskie", r["voivodeships"])
+
+    def test_plocka_in_warszawa(self):
+        r = GAZ.regions("został wysłany do odbiorców w Warszawie, ul. Płocka 12 (woj. mazowieckie).")
+        self.assertEqual((r["powiaty"], r["whole"]), (["mazowieckie/warszawa"], []))
+
+    def test_slupska_in_gdynia(self):
+        r = GAZ.regions("został wysłany do odbiorców w Gdyni, ul. Słupska 10 (woj. pomorskie).")
+        self.assertEqual((r["powiaty"], r["whole"]), ([], ["pomorskie"]))
+
+    def test_the_place_word_spelled_out(self):
+        self.assertEqual(GAZ.regions("w Gdańsku, ulica Płocka 5 (woj. pomorskie).")["powiaty"],
+                         ["pomorskie/gdansk"])
+        self.assertEqual(GAZ.regions("przy ulicy Słupska w Gdyni (woj. pomorskie).")["powiaty"], [])
+
+    def test_the_city_in_an_oblique_case_still_counts(self):
+        # the fire in the Gdańsk port (23.11.2026) and the Szczecin ordnance (07.11.2026)
+        self.assertEqual(GAZ.regions("na terenie Gdańska (woj. pomorskie)")["powiaty"],
+                         ["pomorskie/gdansk"])
+        self.assertEqual(GAZ.regions("na terenie Szczecina (woj. zachodniopomorskie)")["powiaty"],
+                         ["zachodniopomorskie/szczecin"])
+
+
 class Archive(unittest.TestCase):
     def test_archive_keeps_old_and_adds_new(self):
         import tempfile

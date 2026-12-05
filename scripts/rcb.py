@@ -170,6 +170,10 @@ GMINA_END = re.compile(r"[.;()\n„\"”]|(?<![\w-])(?:pow|powiat\w*|woj|wojew\w
 # voivodeship's too ("lubelskiego", "lubuskim") is the powiat's only inside a powiat list (Gazetteer.regions)
 POWIAT_WORD = re.compile(NOT_WORD_BEFORE + r"pow(?:iat\w*|iecie\w*|\.)?(?![\w-])", re.I)
 VOIV_WORD = re.compile(r"województw\w*|woj\.", re.I)
+# a place word right before a name: a street named after a city has the city's genitive ("ul. Gdańska"
+# in Szczecin, "ul. Płocka" in Warszawa, "ul. Słupska" in Gdyni), so the oblique cases of a city
+# powiat do not count after one (Gazetteer.regions)
+PLACE_WORD = re.compile(r"(?<!\w)(?:ul\.|ulica|ulicy|al\.|aleja|alei|pl\.|placu|os\.)\s*$", re.I)
 
 
 def last_end(rx, s):
@@ -206,8 +210,9 @@ class Gazetteer:
             if p["city"]:
                 # the city in the cases that keep its stem: "na terenie Gdańska (woj. pomorskie)"
                 # (23.11.2026), "w Gdańsku"; a name whose stem changes ("Katowic", "w Krakowie")
-                # is still known by its nominative alone
-                rx = re.escape(n) + r"(?:a|u|owi|em|iem)?"
+                # is still known by its nominative alone. The ending is a group so regions() can
+                # tell the nominative from an oblique case
+                rx = re.escape(n) + r"(?P<case>a|u|owi|em|iem)?"
             else:  # "ząbkowicki" matches ząbkowicki/ząbkowickiego/ząbkowickim; "-y" names too
                 stem = re.sub(r"(ki|ski|cki|dzki|ny|ty|wy)$", lambda m: m.group(0)[:-1], n)
                 rx = re.escape(stem) + r"(?:i|iego|im|y|ego|ym)"
@@ -232,6 +237,11 @@ class Gazetteer:
             for m in self.patterns[p["id"]].finditer(s):
                 if not p["city"] and not re.search(r"pow|powiat", s[max(0, m.start() - 400):m.start()], re.I):
                     continue  # an adjective outside a powiat list ("opolski" in a street name)
+                # "w Szczecinie, ul. Gdańska" (02.09.2026), "ul. Płocka w Warszawie", "ul. Słupska w
+                # Gdyni": the genitive of Gdańsk, Płock and Słupsk is a street's name too, so an oblique
+                # case counts only when no place word stands right before it; the nominative always does
+                if p["city"] and m.group("case") and PLACE_WORD.search(s[:m.start()]):
+                    continue
                 # "województwa lubelskiego - powiaty: ..." (three times on the page of 24.11.2026) names
                 # the voivodeship, not powiat lubelski: an adjective that the voivodeship pattern matched
                 # too counts only inside a powiat list, where the nearest word before it is "powiatu",
