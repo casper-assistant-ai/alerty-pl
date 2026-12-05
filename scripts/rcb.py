@@ -170,6 +170,10 @@ GMINA_END = re.compile(r"[.;()\n„\"”]|(?<![\w-])(?:pow|powiat\w*|woj|wojew\w
 # voivodeship's too ("lubelskiego", "lubuskim") is the powiat's only inside a powiat list (Gazetteer.regions)
 POWIAT_WORD = re.compile(NOT_WORD_BEFORE + r"pow(?:iat\w*|iecie\w*|\.)?(?![\w-])", re.I)
 VOIV_WORD = re.compile(r"województw\w*|woj\.", re.I)
+# a street, an avenue, a square or a housing estate right before a name (ul., ulicy, ulicą, al., alei,
+# aleją, pl., placu, os., osiedlu): the oblique case of a city after one of them is the street's name
+# ("ul. Gdańska" in Szczecin, 02.09.2026; "ul. Płocka w Warszawie"), not the city (Gazetteer.regions)
+PLACE_WORD = re.compile(NOT_WORD_BEFORE + r"(?:ul|ulic\w*|al|ale[ij]\w*|pl|plac\w*|os|osiedl\w*)\.?\s*$", re.I)
 
 
 def last_end(rx, s):
@@ -201,13 +205,17 @@ class Gazetteer:
         for p in self.powiaty:
             self.by_v.setdefault(p["voivodeship"], []).append(p)
         self.patterns = {}
+        self.city_cases = {}  # a city powiat's oblique cases, read unless a place word stands before them
         for p in self.powiaty:
             n = p["name"]
             if p["city"]:
                 # the city in the cases that keep its stem: "na terenie Gdańska (woj. pomorskie)"
                 # (23.11.2026), "w Gdańsku"; a name whose stem changes ("Katowic", "w Krakowie")
-                # is still known by its nominative alone
-                rx = re.escape(n) + r"(?:a|u|owi|em|iem)?"
+                # is still known by its nominative alone. The nominative is read anywhere, the
+                # oblique cases not right after a place word, where "Gdańska" is a street of Szczecin
+                rx = re.escape(n)
+                self.city_cases[p["id"]] = re.compile(
+                    NOT_WORD_BEFORE + re.escape(n) + r"(?:a|u|owi|em|iem)" + NOT_WORD_AFTER)
             else:  # "ząbkowicki" matches ząbkowicki/ząbkowickiego/ząbkowickim; "-y" names too
                 stem = re.sub(r"(ki|ski|cki|dzki|ny|ty|wy)$", lambda m: m.group(0)[:-1], n)
                 rx = re.escape(stem) + r"(?:i|iego|im|y|ego|ym)"
@@ -229,7 +237,13 @@ class Gazetteer:
         cands = [p for v in dict.fromkeys(vids) for p in self.by_v[v]] if vids else self.powiaty
         found = {}
         for p in cands:
-            for m in self.patterns[p["id"]].finditer(s):
+            hits = list(self.patterns[p["id"]].finditer(s))
+            if p["city"]:
+                # "ul. Gdańska" in Szczecin (02.09.2026), "ul. Płocka w Warszawie", "ul. Słupska w
+                # Gdyni": the genitive of a city is a street's name right after a place word
+                cases = self.city_cases[p["id"]]
+                hits += [m for m in cases.finditer(s) if not PLACE_WORD.search(s[:m.start()])]
+            for m in hits:
                 if not p["city"] and not re.search(r"pow|powiat", s[max(0, m.start() - 400):m.start()], re.I):
                     continue  # an adjective outside a powiat list ("opolski" in a street name)
                 # "województwa lubelskiego - powiaty: ..." (three times on the page of 24.11.2026) names

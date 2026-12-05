@@ -414,6 +414,35 @@ class FireAlertSentToACity(unittest.TestCase):
         self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=25))[0], "expired")
 
 
+class StreetNamedLikeACity(unittest.TestCase):
+    """The drill of 02.09.2026 (archive.json): 'w Szczecinie, ul. Gdańska odbędą się ćwiczenia'. The
+    genitive of Gdańsk is a street of Szczecin here: a city is read in its oblique cases only when no
+    place word (ul., ulicy, al., alei, pl., placu, os.) stands right before the name. The nominative
+    is read anywhere, as before."""
+    def test_a_street_of_szczecin_is_not_gdansk(self):
+        r = GAZ.regions("Ćwiczenia: jutro (3.09) w Szczecinie, ul. Gdańska odbędą się ćwiczenia służb "
+                        "z użyciem pirotechniki (huk, dym). Zachowaj spokój. Stosuj się do poleceń służb.")
+        self.assertEqual((r["powiaty"], r["voivodeships"]), ([], []))
+
+    def test_a_street_of_warszawa_and_of_gdyni(self):
+        r = GAZ.regions("Zdarzenie na ul. Płocka w Warszawie.")
+        self.assertEqual(r["powiaty"], ["mazowieckie/warszawa"])  # by the TOWNS rule, no powiat płocki
+        r = GAZ.regions("Zdarzenie na ul. Słupska w Gdyni.")
+        self.assertEqual(r["powiaty"], [])
+
+    def test_every_place_word(self):
+        for word in ("ul.", "ul", "ulicy", "ulicą", "al.", "alei", "aleją", "pl.", "placu", "os.",
+                     "osiedlu", "UL."):
+            with self.subTest(word=word):
+                r = GAZ.regions(f"ćwiczenia w Szczecinie, {word} Gdańska")
+                self.assertEqual(r["powiaty"], [])
+
+    def test_the_same_case_is_the_city_elsewhere(self):
+        # "na terenie Gdańska (woj. pomorskie)" (23.11.2026): no place word before the genitive
+        r = GAZ.regions("został wysłany do odbiorców na terenie Gdańska (woj. pomorskie).")
+        self.assertEqual((r["powiaty"], r["whole"]), (["pomorskie/gdansk"], []))
+
+
 class WaterAlertWithNegatedAllClear(unittest.TestCase):
     """Water alert of 17.10 for five villages of pow. polkowicki: 'nie nadaje się do spożycia'. The
     ENDED pattern 'nadaje się do spożycia' has no guard against 'nie', so the parser ends the alert
