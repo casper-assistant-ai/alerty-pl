@@ -131,6 +131,16 @@ class CategoryChoice(unittest.TestCase):
     def test_only_the_title_and_first_400_chars_count(self):
         self.assertEqual(rcb.category("Komunikat", "x" * 400 + " pożar"), "other")
 
+    def test_air_quality_words_are_weather_whatever_the_title(self):
+        # «Zła jakość powietrza» (02.12.2026) need not say «smog»; the words count in any case, in the
+        # title alone (the alerts of 2021-22) or in the text (pył zawieszony, PM10, PM2,5)
+        for title, body in (("Komunikat - Zła jakość powietrza (02.12)", "Prognozowana jest zła jakość powietrza"),
+                            ("Alert RCB (25.03) – zła jakość powietrza", ""),
+                            ("Komunikat", "z powodu złej jakości powietrza"),
+                            ("Alert RCB (16.02)", "Pył zawieszony - PM10 i PM2,5"),
+                            ("Komunikat", "stężenie pyłu zawieszonego rośnie")):
+            self.assertEqual(rcb.category(title, body), "weather", title + " " + body)
+
 
 class FakeNow(dt.datetime):
     @classmethod

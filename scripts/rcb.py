@@ -58,7 +58,9 @@ CATEGORIES = [
     ("drill", r"trening|ćwiczeni|test\w* syren|próbn"),
     ("water", r"wod\w* niezdatn|nie nadaje się do (?:celów )?spożyc|wodociąg"),
     ("ordnance", r"niewybuch|niewypał|ewakuacj"),
-    ("weather", r"burz|wiatr|upał|opad|powodzi|powódź|śnieg|oblodzen|mróz|zawiej|smog|meteo|ulew|przymroz"),
+    # an air-quality message (the Komunikat of 02.12.2026, the Alert RCB of 03.12) need not say «smog»:
+    # its own words name it, whatever its title. category() lowercases the text, so PM10 is pm10 here
+    ("weather", r"burz|wiatr|upał|opad|powodzi|powódź|śnieg|oblodzen|mróz|zawiej|smog|meteo|ulew|przymroz|jakość powietrza|jakości powietrza|pył(?:u|em)? zawieszon|pm10|pm2,5"),
     ("fire", r"pożar"),
     ("chemical", r"chemiczn|skażen|substancj"),
 ]
@@ -476,7 +478,9 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 2  # 2: TOWNS rules for the Warsaw area (komunikat-1811) — re-parse cached alerts
+PARSER_VERSION = 4  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 3: the regions of #309 (#313);
+# 4: «zła jakość powietrza» is weather (#339) — re-parse cached alerts. Two parser changes open at once
+# take different numbers: the one that lands second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
 
 
