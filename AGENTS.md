@@ -221,6 +221,10 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   started by an issue that is not its to work (`workflow-change`, `agent-health`, an issue with an
   open PR) calls `noop` at once, never the queue's oldest issue: on 2026-11-25 at 20:25 UTC four runs
   fell back on #163 and #168 was closed [runs 45694879637, 45694883757, 45694892006, 45694894733].
+  An item of `process/improvements.md` marked **Take this first** is your next improvement PR, before
+  a product item of the Process block, whatever its section [engine-crash: doctor runs 46418880313,
+  46462965843, 47163563867 and 47190848744 died in the step that runs `scripts/agent_failures.py`,
+  whose retry item waited unbuilt from 11-30 to 12-05].
 - every agent: the step limit (`timeout-minutes`) ends the CLI step as a failure and the whole
   session is lost, so by 80% of the limit send what is done — the PR, the issue or `noop` — and
   stop; the issue-worker's minute 35 is this rule at 50 [timeout, site-fixer runs 45248741714 and
@@ -288,7 +292,9 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   diff; send each verdict the moment it is judged and stop at turn 40, the heads not judged wait for
   the gate's next round. The agent has no clock (`date` is not among its bash tools), so the 80%
   rule cannot be kept [timeout, run 45739178322: 22 minutes on the 20-minute limit over one diff,
-  #200; 45713911721: 61 turns, then the quota].
+  #200; 45713911721: 61 turns, then the quota]. One review per PR in a run: a second
+  `submit_pull_request_review` for the same PR is refused and fails the run after the first has
+  landed [safe-outputs, run 47425883046: two reviews of PR #340, 2026-12-04].
 - process-doctor: the PR fixer's push refuses `AGENTS.md`, so a `changes` verdict on one of your
   rules shuts your PR with the rules and the ledger unlanded and the next run repeats the work:
   keep the PR to `AGENTS.md` and `process/`, one line per rule and one row per signature and scope
