@@ -10,7 +10,9 @@ attempt), the failed steps of each failed run (gh-aw's
 step-summary parser crash after the agent's work is left out, as in scripts/agent_health.cjs, and
 so is the conclusion job's mirror of it; a CLI step that ran to the step limit is a timeout), and
 the error lines of the failed job's log, without its escape sequences (of a job that died before its
-CLI step, the error lines its steps printed). Each failed run gets one
+CLI step, the error lines its steps printed). A request GitHub refused for a moment (an HTTP 5xx, a
+secondary rate limit, a timeout) is asked again; a listing that is still refused is left out and named
+under the report's title, so one refusal never ends the report. Each failed run gets one
 signature (provider overload, timeout, turn limit, network, permission, safe outputs, auth, engine
 crash, unknown).
 A signature that failed at least RECUR_RUNS runs on RECUR_DAYS days is recurring: the doctor
@@ -29,6 +31,7 @@ import re
 import statistics
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -74,9 +77,18 @@ JSON_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")   # a JSON line keeps the quota
 REQUEST_ID = re.compile(r"\[\d{14}[0-9a-f]{8,}\]")
 PARSER_CRASH = re.compile(r"Maximum call stack size exceeded")
 # What a step before the CLI prints when it fails: gh's own error lines (`gh: HTTP 502: Bad Gateway (…)`),
-# a tool's `Error:` or `error:`, and GitHub's secondary rate limit, which gh words as `gh: API error (HTTP 403): You
-# have exceeded a secondary rate limit`. Matched at the start of a line, so the chatter of an agent session never counts.
-PRE_STEP = re.compile(r"^(?:gh: )?(?:HTTP [45]\d\d|Error:|error:)|secondary rate limit")
+# a tool's `Error:` or `error:`, a Python exception (`RuntimeError: gh api …`, how this script itself ended the
+# step «Gather the agents' failures» of the process-doctor on 2026-11-30), and GitHub's secondary rate limit,
+# which gh words as `gh: API error (HTTP 403): You have exceeded a secondary rate limit`. Matched at the start of
+# a line, so the chatter of an agent session never counts.
+PRE_STEP = re.compile(r"^(?:gh: )?(?:HTTP [45]\d\d|\w*[Ee]rror:)|secondary rate limit")
+# A request to ask again: what gh says of an HTTP 5xx or 429, a secondary rate limit, a timeout or a connection
+# that did not establish. A 404 or a 401 is an answer. RETRIES are the seconds between the tries, the wait gh
+# names (`retry after 60s`, `Retry-After: 60`) instead, at most RETRY_MAX.
+MOMENTARY = re.compile(r"HTTP (?:5\d\d|429)|secondary rate limit|timeout|timed out|error connecting", re.I)
+RETRY_AFTER = re.compile(r"retry[- ]after\D{0,3}(\d+)", re.I)
+RETRIES = (5, 15, 30)
+RETRY_MAX = 60
 
 
 def _char(match):
@@ -243,8 +255,9 @@ def known_patterns(text):
     return out
 
 
-def summarize(workflows, issues, patterns, now, days):
-    """Pure: the report from workflows [{name, file, timeout, runs:[{..., jobs, steps, log}]}] and issues."""
+def summarize(workflows, issues, patterns, now, days, not_read=()):
+    """Pure: the report from workflows [{name, file, timeout, runs:[{..., jobs, steps, log}]}] and issues;
+    `not_read` are the notes of the listings GitHub did not answer («the runs of Site fixer, HTTP 504»)."""
     agents, failures, sigs = [], [], {}
     for wf in workflows:
         ok = bad = 0
@@ -290,12 +303,13 @@ def summarize(workflows, issues, patterns, now, days):
                     "updated_at": i.get("updated_at"), "doctor_commented": bool(i.get("doctor_commented"))}
                    for i in issues]
     return {"generated_at": now, "days": days, "agents": agents, "signatures": signatures,
-            "failures": failures, "open_issues": open_issues}
+            "failures": failures, "open_issues": open_issues, "not_read": list(not_read)}
 
 
 def markdown(rep):
-    L = [f"# Agent failures, last {rep['days']} days (to {rep['generated_at'][:16].replace('T', ' ')} UTC)", "",
-         "## Agents", "",
+    L = [f"# Agent failures, last {rep['days']} days (to {rep['generated_at'][:16].replace('T', ' ')} UTC)", ""]
+    L += [f"(not read: {note})" for note in rep.get("not_read") or []]
+    L += ["## Agents", "",
          "| Agent | OK | Failed | Fail rate | Median agent min | Longest | Timeout | Near timeout |",
          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for a in sorted(rep["agents"], key=lambda a: (-a["failed"], a["workflow"])):
@@ -345,11 +359,73 @@ def gh(path, raw=False, run=subprocess.run):
     return out.stdout if raw else json.loads(out.stdout)
 
 
-def fetch(repo, days, now, get=None):
+def momentary(err):
+    """Whether a refused request is worth asking again: an HTTP 5xx or 429, a secondary rate limit, a timeout
+    (gh's own, or the 120 s this script gives a call). Anything else is an answer and raises as `gh` did."""
+    return isinstance(err, subprocess.TimeoutExpired) or bool(MOMENTARY.search(str(err)))
+
+
+def retry_after(err):
+    """The seconds gh says to wait before the next try, at most RETRY_MAX; None when gh names none."""
+    m = RETRY_AFTER.search(str(err))
+    return min(int(m.group(1)), RETRY_MAX) if m else None
+
+
+def cause(err):
+    """Why a request failed, in a few words for the report's note: the rate limit, the HTTP status, the timeout,
+    else the start of gh's line."""
+    text = str(err)
+    if "secondary rate limit" in text.lower():
+        return "secondary rate limit"
+    m = re.search(r"HTTP [45]\d\d", text)
+    if m:
+        return m.group(0)
+    if momentary(err):
+        return "timeout"
+    return text[:80]
+
+
+def retrying(get, sleep=time.sleep):
+    """`get` (gh, or a stand-in in the tests) with a request that GitHub refused for a moment asked again,
+    RETRIES apart and the wait gh names instead; after three more tries, or on any other error, it raises
+    as `get` did. The step «Gather the agents' failures» of the process-doctor died four times from
+    2026-11-30 to 2026-12-03 (46418880313, 46462965843, 47163563867, 47190848744; ledger
+    `process/failure-patterns.md`): one refused call among about 700 raised from gh() and the script
+    exited before writing anything."""
+    def again(path, raw=False):
+        tries = 0
+        while True:
+            try:
+                return get(path, raw=raw)
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                if tries >= len(RETRIES) or not momentary(e):
+                    raise
+                sleep(retry_after(e) or RETRIES[tries])
+                tries += 1
+    return again
+
+
+def fetch(repo, days, now, get=None, sleep=time.sleep):
     """Every gh-aw workflow with its runs of the last N days and their jobs, and the open agent-tooling
-    issues. `get` is `gh`, or a stand-in in the tests."""
-    get = get or gh
+    issues; third, the notes of what GitHub did not answer, for lines under the report's title. `get` is
+    `gh`, or a stand-in in the tests; `sleep` waits between the tries of a refused request.
+
+    A listing that is still refused after its tries is left out (its workflow, run or issue) and named, so
+    the doctor works with the rest. Only the list of workflows itself still ends the run when GitHub does
+    not answer it: with no workflow there is no report, and one that said «No failed runs» because nothing
+    was read would be the worse answer."""
+    get = retrying(get or gh, sleep)
     since = (dt.datetime.fromisoformat(now.replace("Z", "+00:00")) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    notes = []
+
+    def listing(what, path):
+        """The answer, or None when GitHub refused it: the report then says `not read: <what>, <cause>`."""
+        try:
+            return get(path)
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            notes.append(f"{what}, {cause(e)}")
+            return None
+
     workflows = []
     for w in get(f"repos/{repo}/actions/workflows?per_page=100")["workflows"]:
         src = Path(w["path"].replace(".lock.yml", ".md"))
@@ -359,21 +435,34 @@ def fetch(repo, days, now, get=None):
     # Completed runs, and the ones still going: a run that is being re-run is in progress (or queued) on its
     # second attempt, and its failed first attempt is in neither list; it counts by that attempt.
     statuses = ("completed", "in_progress", "queued")
-    pages = list(pool.map(lambda t: get(f"repos/{repo}/actions/workflows/{t[0]['id']}/runs?status={t[1]}"
-                                        f"&per_page=100&created=%3E%3D{since}")["workflow_runs"],
+    named = {"completed": "the runs of", "in_progress": "the running runs of", "queued": "the queued runs of"}
+    pages = list(pool.map(lambda t: listing(f"{named[t[1]]} {t[0]['name']}",
+                                            f"repos/{repo}/actions/workflows/{t[0]['id']}/runs?status={t[1]}"
+                                            f"&per_page=100&created=%3E%3D{since}"),
                           [(w, s) for w in workflows for s in statuses]))
-    again = []
+    kept, again = [], []
     for w, (done, *going) in zip(workflows, [pages[i:i + len(statuses)] for i in range(0, len(pages), len(statuses))],
                                  strict=True):
-        w["runs"] = [r for r in done if r.get("conclusion") not in NEUTRAL]
-        again += [(w, r) for runs in going for r in runs if (r.get("run_attempt") or 1) > 1]
+        if done is None:
+            continue      # a workflow whose completed runs were not read is left out: its failures cannot be counted
+        w["runs"] = [r for r in done["workflow_runs"] if r.get("conclusion") not in NEUTRAL]
+        kept.append(w)
+        again += [(w, r) for runs in going if runs for r in runs["workflow_runs"] if (r.get("run_attempt") or 1) > 1]
+    workflows = kept
     every = [r for w in workflows for r in w["runs"]]
-    jobs = pool.map(lambda r: get(f"repos/{repo}/actions/runs/{r['id']}/attempts/{r.get('run_attempt') or 1}/jobs?per_page=100")["jobs"], every)
-    first = pool.map(lambda ar: get(f"repos/{repo}/actions/runs/{ar[1]['id']}/attempts/1/jobs?per_page=100")["jobs"], again)
+    jobs = pool.map(lambda r: listing(f"the jobs of run {r['id']}",
+                                      f"repos/{repo}/actions/runs/{r['id']}/attempts/{r.get('run_attempt') or 1}/jobs?per_page=100"), every)
+    first = pool.map(lambda ar: listing(f"the first attempt of run {ar[1]['id']}",
+                                        f"repos/{repo}/actions/runs/{ar[1]['id']}/attempts/1/jobs?per_page=100"), again)
     for r, j in zip(every, jobs, strict=True):
-        r["jobs"] = j
+        if j is not None:
+            r["jobs"] = j["jobs"]
     for (w, r), j in zip(again, first, strict=True):
-        w["runs"].append(first_attempt(r, j))
+        if j is not None:
+            w["runs"].append(first_attempt(r, j["jobs"]))
+    for w in workflows:
+        # a run whose jobs were not read is left out: with no job it would count as a success
+        w["runs"] = [r for r in w["runs"] if "jobs" in r]
     to_read = []
     for w in workflows:
         failed = [r for r in w["runs"] if r.get("conclusion") != "success" and failed_steps(r["jobs"], w["timeout"])]
@@ -393,13 +482,16 @@ def fetch(repo, days, now, get=None):
     for (r, _), sig in zip(to_read, pool.map(read, to_read), strict=True):
         r["signals"] = sig
 
-    issues = [i for i in get(f"repos/{repo}/issues?state=open&labels=agentic-workflows&per_page=100") if not i.get("pull_request")]
-    comments = pool.map(lambda i: get(f"repos/{repo}/issues/{i['number']}/comments?per_page=100") if i.get("comments") else [], issues)
+    issues = listing("the open agent-tooling issues", f"repos/{repo}/issues?state=open&labels=agentic-workflows&per_page=100") or []
+    issues = [i for i in issues if not i.get("pull_request")]
+    comments = pool.map(lambda i: listing(f"the comments of #{i['number']}", f"repos/{repo}/issues/{i['number']}/comments?per_page=100")
+                        if i.get("comments") else [], issues)
     out = [{"number": i["number"], "title": i["title"], "updated_at": i.get("updated_at"),
             "labels": [l["name"] for l in i.get("labels") or []],
-            "doctor_commented": any(DOCTOR.search(c.get("body") or "") for c in cs)} for i, cs in zip(issues, comments, strict=True)]
+            "doctor_commented": any(DOCTOR.search(c.get("body") or "") for c in cs)}
+           for i, cs in zip(issues, comments, strict=True) if cs is not None]    # an issue whose comments were not read is left out
     pool.shutdown()
-    return workflows, out
+    return workflows, out, sorted(notes)
 
 
 def main(argv=None):
@@ -412,8 +504,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     pat = Path(a.patterns)
-    workflows, issues = fetch(a.repo, a.days, now)
-    rep = summarize(workflows, issues, known_patterns(pat.read_text() if pat.exists() else ""), now, a.days)
+    workflows, issues, not_read = fetch(a.repo, a.days, now)
+    rep = summarize(workflows, issues, known_patterns(pat.read_text() if pat.exists() else ""), now, a.days, not_read)
     if a.out:
         Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1))
     md = markdown(rep)

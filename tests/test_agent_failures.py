@@ -1,4 +1,5 @@
 import datetime as dt
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -157,6 +158,17 @@ class Signals(unittest.TestCase):
         self.assertEqual(af.signal_lines(twice, pre_step=True), ["error: something broke", "Error: and then this",
                                                                  "Process completed with exit code 1."])
 
+    def test_pre_step_log_keeps_a_python_exception_line(self):
+        # the step «Gather the agents' failures» of the process-doctor is this script: when a refused `gh` call
+        # ended it (2026-11-30, 46418880313), the traceback's last line named the call, and nothing kept it
+        log = ("2026-11-30T12:27:04Z Traceback (most recent call last):\n"
+               "2026-11-30T12:27:05Z RuntimeError: gh api x: gh: HTTP 504: Gateway Timeout (https://api.github.com)\n"
+               "2026-11-30T12:27:05Z ##[error]Process completed with exit code 1.\n")
+        self.assertEqual(af.signal_lines(log, pre_step=True),
+                         ["RuntimeError: gh api x: gh: HTTP 504: Gateway Timeout (https://api.github.com)",
+                          "Process completed with exit code 1."])
+        self.assertEqual(af.signal_lines(log), ["Process completed with exit code 1."])
+
 
 class Steps(unittest.TestCase):
     def test_parser_crash_is_not_a_failure(self):
@@ -283,6 +295,20 @@ def fake_get(answers):
     return get
 
 
+def refusing(answers, refused, times):
+    """A stand-in for gh() that answers an HTTP 504 to the given paths `times` times over, then like fake_get."""
+    get = fake_get(answers)
+    left = {p: times for p in refused}
+    def ask(path, raw=False):
+        if left.get(path):
+            left[path] -= 1
+            get.paths.append(path)
+            raise RuntimeError(f"gh api {path}: gh: HTTP 504: Gateway Timeout (https://api.github.com)")
+        return get(path, raw=raw)
+    ask.paths = get.paths
+    return ask
+
+
 # 2026-11-25: the issue worker's run 45684338261 failed in its first attempt (CLI step 19:23 to 19:30 UTC)
 # and was in progress on attempt 2 since 20:07 UTC, so `status=completed` did not list it and the newest
 # completed run was the good one of 17:35, 45663764218.
@@ -292,13 +318,15 @@ FIRST_JOBS = [dict(job("agent", "failure", [("Execute Claude Code CLI", "failure
                          start="2026-11-25T19:22:50Z", end="2026-11-25T19:30:40Z"), id=502), job("conclusion", "success")]
 WF = "repos/o/r/actions/workflows/7/runs?status="
 PAGE = "&per_page=100&created=%3E%3D2026-11-24"
+NOW = "2026-11-25T20:08:00Z"
+ISSUES = "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100"
 
 
 class Fetch(unittest.TestCase):
     """fetch() through a stand-in for gh: the runs the report counts."""
 
-    def report(self, going):
-        get = fake_get({
+    def answers(self, going):
+        return {
             "repos/o/r/actions/workflows?per_page=100":
                 {"workflows": [{"id": 7, "name": "Issue worker", "path": ".github/workflows/issue-worker.lock.yml"}]},
             WF + "completed" + PAGE: {"workflow_runs": [GOOD]},
@@ -307,10 +335,14 @@ class Fetch(unittest.TestCase):
             "repos/o/r/actions/runs/45663764218/attempts/1/jobs?per_page=100": {"jobs": [dict(job("agent", "success"), id=501)]},
             "repos/o/r/actions/runs/45684338261/attempts/1/jobs?per_page=100": {"jobs": FIRST_JOBS},
             "repos/o/r/actions/jobs/502/logs": "2026-11-25T19:30:20Z ##[error]Agent execution exited with code 1\n",
-            "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100": [],
-        })
-        workflows, issues = af.fetch("o/r", 1, "2026-11-25T20:08:00Z", get=get)
-        return get, af.summarize(workflows, issues, set(), "2026-11-25T20:08:00Z", 1)
+            ISSUES: [],
+        }
+
+    def report(self, going, get=None, sleeps=None):
+        get = get or fake_get(self.answers(going))
+        waits = sleeps if sleeps is not None else []
+        workflows, issues, not_read = af.fetch("o/r", 1, NOW, get=get, sleep=waits.append)
+        return get, af.summarize(workflows, issues, set(), NOW, 1, not_read)
 
     def test_a_run_being_re_run_counts_by_its_first_attempt(self):
         get, rep = self.report([AGAIN])
@@ -333,6 +365,62 @@ class Fetch(unittest.TestCase):
         self.assertEqual([f["run"] for f in rep["failures"]], [45684338261])
         self.assertFalse(any("45690000000" in p for p in get.paths))
 
+    def test_a_listing_refused_once_is_asked_again_and_the_report_is_the_same(self):
+        # process-doctor 46418880313 (2026-11-30, 12:27 UTC): one 504 on a run list ended the step before
+        # anything was written. The same report as with a gh that never fails, five seconds later.
+        path = WF + "completed" + PAGE
+        _, steady = self.report([])
+        sleeps = []
+        get, rep = self.report([], get=refusing(self.answers([]), [path], 1), sleeps=sleeps)
+        self.assertEqual(rep, steady)
+        self.assertEqual(rep["not_read"], [])
+        self.assertEqual(get.paths.count(path), 2)
+        self.assertEqual(sleeps, [5])
+
+    def test_a_workflow_whose_runs_are_not_read_is_left_out_and_named(self):
+        # refused on every try: the workflow is missing from the tables and a line under the title says so,
+        # instead of the exit line the next doctor run could not read (46462965843, 47163563867, 47190848744)
+        pages = [WF + s + PAGE for s in ("completed", "in_progress", "queued")]
+        sleeps = []
+        _, rep = self.report([], get=refusing(self.answers([]), pages, 4), sleeps=sleeps)
+        self.assertEqual((rep["agents"], rep["failures"], rep["signatures"]), ([], [], []))
+        self.assertEqual(rep["not_read"], ["the queued runs of Issue worker, HTTP 504",
+                                           "the running runs of Issue worker, HTTP 504",
+                                           "the runs of Issue worker, HTTP 504"])
+        md = af.markdown(rep)
+        self.assertIn("(not read: the runs of Issue worker, HTTP 504)", md)
+        self.assertLess(md.index("(not read:"), md.index("## Agents"))      # under the title, before the tables
+        self.assertEqual(sorted(sleeps), sorted([5, 15, 30] * 3))
+        # refused three times and answered on the fourth call: read, and nothing is left out
+        sleeps = []
+        _, rep = self.report([], get=refusing(self.answers([]), [pages[0]], 3), sleeps=sleeps)
+        self.assertEqual((rep["not_read"], rep["agents"][0]["ok"]), ([], 1))
+        self.assertEqual(sleeps, [5, 15, 30])
+
+    def test_a_failed_run_whose_jobs_are_not_read_is_left_out_not_counted_as_a_success(self):
+        # a run with no job would read as a success (failed_steps of nothing): it is left out and named
+        path = "repos/o/r/actions/runs/45684338261/attempts/1/jobs?per_page=100"
+        _, rep = self.report([AGAIN], get=refusing(self.answers([AGAIN]), [path], 4), sleeps=[])
+        self.assertEqual((rep["failures"], rep["agents"][0]["failed"]), ([], 0))
+        self.assertEqual(rep["agents"][0]["ok"], 1)                        # the good run of 17:35 is still read
+        self.assertEqual(rep["not_read"], ["the first attempt of run 45684338261, HTTP 504"])
+
+    def test_an_issue_whose_comments_are_not_read_is_left_out_and_named(self):
+        issue = {"number": 96, "title": "[aw] Issue worker: 2 failed runs in a row", "comments": 3,
+                 "labels": [{"name": "agentic-workflows"}], "updated_at": "2026-11-25T19:40:00Z"}
+        answers = self.answers([])
+        answers[ISSUES] = [issue]
+        comments = "repos/o/r/issues/96/comments?per_page=100"
+        # the comments refused: whether the doctor commented is unknown, so the issue is not listed as uncommented
+        _, rep = self.report([], get=refusing(answers, [comments], 4), sleeps=[])
+        self.assertEqual((rep["open_issues"], rep["not_read"]), ([], ["the comments of #96, HTTP 504"]))
+        # the list of issues refused: no issue is listed, and the report says so above «None.»
+        answers[comments] = [{"body": "Process doctor: noted"}]
+        _, rep = self.report([], get=refusing(answers, [ISSUES], 4), sleeps=[])
+        self.assertEqual(rep["open_issues"], [])
+        self.assertEqual(rep["not_read"], ["the open agent-tooling issues, HTTP 504"])
+        self.assertIn("(not read: the open agent-tooling issues, HTTP 504)", af.markdown(rep))
+
     def test_a_run_that_died_before_the_cli_keeps_its_steps_error_line(self):
         # pr-reviewer 46266031199 (29.11.2026): the gh listing of the `pipeline` PRs was refused in the first step and
         # the CLI step never ran; the report names the refused call, which the doctor could not read from the log
@@ -349,8 +437,8 @@ class Fetch(unittest.TestCase):
             "repos/o/r/actions/jobs/601/logs": PRE_STEP_LOG,
             "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100": [],
         })
-        workflows, issues = af.fetch("o/r", 1, "2026-11-29T13:30:00Z", get=get)
-        rep = af.summarize(workflows, issues, set(), "2026-11-29T13:30:00Z", 1)
+        workflows, issues, not_read = af.fetch("o/r", 1, "2026-11-29T13:30:00Z", get=get)
+        rep = af.summarize(workflows, issues, set(), "2026-11-29T13:30:00Z", 1, not_read)
         f = rep["failures"][0]
         self.assertEqual(f["steps"], ["agent / Run gh pr list"])
         self.assertEqual(f["errors"], ["gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)",
@@ -362,6 +450,67 @@ class Fetch(unittest.TestCase):
         self.assertEqual((r["status"], r["conclusion"], r["run_attempt"], r["rerun"], r["id"]),
                          ("completed", "failure", 1, True, 45684338261))
         self.assertEqual(af.first_attempt(AGAIN, [job("agent", "success")])["conclusion"], "success")
+
+
+class Retry(unittest.TestCase):
+    """`retrying`: a request GitHub refused for a moment is asked again; any other answer raises at once."""
+
+    def flaky(self, errors, answer):
+        calls = []
+        def get(path, raw=False):
+            calls.append(path)
+            if errors:
+                raise errors.pop(0)
+            return answer
+        get.calls = calls
+        return get
+
+    def test_a_momentary_refusal_is_asked_again(self):
+        refused = RuntimeError("gh api x: gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)")
+        get = self.flaky([refused, refused], {"a": 1})
+        sleeps = []
+        self.assertEqual(af.retrying(get, sleep=sleeps.append)("x"), {"a": 1})
+        self.assertEqual((len(get.calls), sleeps), (3, [5, 15]))
+        # the wait gh names replaces the one of the table
+        limited = RuntimeError("gh api x: gh: API error (HTTP 403): You have exceeded a secondary rate limit. "
+                               "Please wait a few minutes before you try again. (retry after 42s)")
+        sleeps = []
+        af.retrying(self.flaky([limited], {}), sleep=sleeps.append)("x")
+        self.assertEqual(sleeps, [42])
+        sleeps = []
+        af.retrying(self.flaky([RuntimeError("gh api x: gh: API error (HTTP 429): Retry-After: 600")], {}), sleep=sleeps.append)("x")
+        self.assertEqual(sleeps, [af.RETRY_MAX])
+        # gh's own timeout, and the 120 s the script gives a call
+        for err in (RuntimeError("gh api x: gh: error connecting to api.github.com: dial tcp: i/o timeout"),
+                    subprocess.TimeoutExpired("gh", 120)):
+            sleeps = []
+            self.assertEqual(af.retrying(self.flaky([err], "log"), sleep=sleeps.append)("x", raw=True), "log")
+            self.assertEqual(sleeps, [5])
+
+    def test_the_fourth_refusal_raises(self):
+        get = self.flaky([subprocess.TimeoutExpired("gh", 120)] * 4, {})
+        sleeps = []
+        with self.assertRaises(subprocess.TimeoutExpired):
+            af.retrying(get, sleep=sleeps.append)("x")
+        self.assertEqual((len(get.calls), sleeps), (4, [5, 15, 30]))
+
+    def test_an_answer_that_is_no_momentary_refusal_raises_at_once(self):
+        for said in ("gh: API error (HTTP 404): Not Found (https://api.github.com/x)",
+                     "gh: API error (HTTP 401): Bad credentials",
+                     "gh: API error (HTTP 403): Resource not accessible by integration",
+                     "unknown flag: --allow-escape-sequences"):
+            get = self.flaky([RuntimeError(f"gh api x: {said}")], {})
+            sleeps = []
+            with self.assertRaises(RuntimeError):
+                af.retrying(get, sleep=sleeps.append)("x")
+            self.assertEqual((len(get.calls), sleeps), (1, []), said)
+
+    def test_cause_names_the_rate_limit_before_its_status(self):
+        limited = RuntimeError("gh api x: gh: API error (HTTP 403): You have exceeded a secondary rate limit. ...")
+        self.assertEqual(af.cause(limited), "secondary rate limit")
+        self.assertEqual(af.cause(RuntimeError("gh api x: gh: HTTP 504: Gateway Timeout (https://api.github.com)")), "HTTP 504")
+        self.assertEqual(af.cause(subprocess.TimeoutExpired("gh", 120)), "timeout")
+        self.assertEqual(af.cause(RuntimeError("gh api x: gh: something else")), "gh api x: gh: something else")
 
 
 class Gh(unittest.TestCase):
