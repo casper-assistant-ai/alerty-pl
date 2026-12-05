@@ -3,6 +3,64 @@
  "parser": 4,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
+   "date": "2026-12-05",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/brzozowski",
+       "podkarpackie/jasielski",
+       "podkarpackie/krosnienski",
+       "podkarpackie/krosno",
+       "podkarpackie/leski",
+       "podkarpackie/przemyski",
+       "podkarpackie/przemysl",
+       "podkarpackie/sanocki",
+       "podkarpackie/strzyzowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa podkarpackiego -powiaty: : jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "podkarpackie/bieszczadzki",
+     "podkarpackie/brzozowski",
+     "podkarpackie/jasielski",
+     "podkarpackie/krosnienski",
+     "podkarpackie/krosno",
+     "podkarpackie/leski",
+     "podkarpackie/przemyski",
+     "podkarpackie/przemysl",
+     "podkarpackie/sanocki",
+     "podkarpackie/strzyzowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "active",
+   "started_at": "2026-12-05T00:00:00+01:00",
+   "last_at": "2026-12-05T00:00:00+01:00",
+   "parser": 4
+  },
+  {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (04.12)",
    "date": "2026-12-04",
    "category": "air",
