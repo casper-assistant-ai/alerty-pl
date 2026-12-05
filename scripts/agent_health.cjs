@@ -265,6 +265,10 @@ const AGENTS = [
   ["site-fixer.lock.yml", 1560], ["test-improver.lock.yml", 10200],
 ];
 const WATCHED = [...PLAIN, ...AGENTS];
+// A start of an agent workflow is a model session, and a burst of sessions met 429 [1302] (2026-11-27 07:21 and
+// 07:35 UTC; AGENTS.md): as scripts/agent_retry.py re-runs one run per pass, stalled() starts at most one agent
+// per call and lists the others as waiting for the next run. The plain workflows start no session.
+const AGENT_FILE = /\.lock\.yml$/;
 // The states of the workflow list that mean its owner switched it off; a missing state is not one of them.
 const OFF = new Set(["disabled_manually", "disabled_inactivity", "disabled_fork"]);
 
@@ -273,10 +277,14 @@ const OFF = new Set(["disabled_manually", "disabled_inactivity", "disabled_fork"
  * is alive: nothing is started behind it. A run still queued for longer than the limit never got a runner
  * (four daily runs have been queued since 2026-12-02) and holds the workflow's concurrency group, so it is
  * cancelled before the start. A workflow switched off (`off`, by file name and state) is its owner's decision,
- * and a refused cancel or start is one line, so the other workflows are still handled. Returns what was done.
+ * and a refused cancel or start is one line, so the other workflows are still handled. At most one agent
+ * workflow (AGENT_FILE) is started per call, the first stalled one of the table; the others wait for the next
+ * run, which finds the started one young and starts the next. A refused start began no session, so it takes
+ * no slot: one refused for good (a 403, a 422) must not hold the others back. Returns what was done.
  */
 async function stalled({ github, owner, repo, core, ref = "main", now = Date.now(), table = WATCHED, off = new Map() }) {
   const done = [];
+  let started = false;
   for (const [workflow_id, limit] of table) {
     if (off.has(workflow_id)) { done.push(`${workflow_id}: not started (${off.get(workflow_id)})`); continue; }
     let runs;
@@ -289,9 +297,10 @@ async function stalled({ github, owner, repo, core, ref = "main", now = Date.now
     runs.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     if (runs.some((r) => r.status === "in_progress")) continue;
     if (runs.length && now - Date.parse(runs[0].created_at) < limit * 60000) continue;
-    const stuck = runs.filter((r) => BUSY.has(r.status));
     const mins = runs.length ? Math.round((now - Date.parse(runs[0].created_at)) / 60000) : null;
     const last = mins === null ? "no run" : `last run ${mins} min old`;
+    if (started && AGENT_FILE.test(workflow_id)) { done.push(`${workflow_id}: waits for the next run (${last})`); continue; }
+    const stuck = runs.filter((r) => BUSY.has(r.status));
     try {
       for (const run of stuck) await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
       await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref });
@@ -299,6 +308,7 @@ async function stalled({ github, owner, repo, core, ref = "main", now = Date.now
       done.push(`${workflow_id}: not started (${e.status || e.message}; ${last})`);
       continue;
     }
+    started = started || AGENT_FILE.test(workflow_id);
     core.info(`stalled: ${workflow_id} started again (${last}${stuck.length ? `; run ${stuck.map((r) => r.id).join(", ")} cancelled` : ""})`);
     done.push(`stalled: ${workflow_id} started again (${last})`);
   }

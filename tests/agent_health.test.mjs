@@ -285,18 +285,22 @@ test("a workflow_run event also rechecks workflows with an open issue", () => {
 // The plain workflows (Update data, the Agent PR gate) lose their slots when GitHub drops scheduled events
 // (daily status #336: 4 of 96 and 2 of 48 on 03.12-04.12); agent-health starts one whose last run is old.
 const plain = (id, status, at) => ({ id, status, conclusion: status === "completed" ? "success" : null, event: "schedule", created_at: at, updated_at: at });
+const NOW = "2026-12-04T11:17:00Z";
 function plainGithub(byWorkflow, refuse = {}) {
   const calls = [];
+  let made = 9000;
   const github = { rest: { actions: {
     listWorkflowRuns: async ({ workflow_id }) => ({ data: { workflow_runs: byWorkflow[workflow_id] || [] } }),
     cancelWorkflowRun: async (a) => { calls.push(["cancel", a.run_id]); return { data: {} }; },
     createWorkflowDispatch: async (a) => {
       calls.push(["dispatch", a.workflow_id]);
       if (refuse[a.workflow_id]) throw Object.assign(new Error("refused"), { status: refuse[a.workflow_id] });
+      // GitHub then lists the started run first: young, and queued until a runner takes it
+      (byWorkflow[a.workflow_id] ||= []).unshift(plain(++made, "queued", NOW));
       return { data: {} };
     },
   } } };
-  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse("2026-12-04T11:17:00Z"), table: H.PLAIN } };
+  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse(NOW), table: H.PLAIN } };
 }
 
 test("a plain workflow whose last run is older than its limit is started again; a younger one is left alone", async () => {
@@ -329,19 +333,49 @@ test("a run queued for longer than the limit never got a runner: cancelled befor
 
 test("a scheduled agent workflow is watched by its period: one queued past it is cancelled and started again; a younger and a weekly one are left alone", async () => {
   // Daily status #342: Daily status, Parser doctor, Process retro and Site designer queued since 2026-12-02.
+  // The refused one is first in the table: a refused start begins no session, so it takes no slot and the next one is started.
   const { calls, args } = plainGithub({
     "daily-status.lock.yml": [plain(46877940504, "queued", "2026-12-02T17:22:00Z"), plain(5, "completed", "2026-12-01T10:06:00Z")], // 2515 min: over the 1560 of a daily one
     "pr-reviewer.lock.yml": [plain(9, "completed", "2026-12-04T09:00:00Z")],   // 137 min: under the 300 of one every 3 h
     "site-designer.lock.yml": [plain(8, "completed", "2026-12-02T10:50:00Z")], // 2 days: under the 8 days of a weekly one
   }, { "process-retro.lock.yml": 502 });
-  args.table = [["daily-status.lock.yml", 1560], ["pr-reviewer.lock.yml", 300], ["site-designer.lock.yml", 10200], ["process-retro.lock.yml", 1560]];
+  args.table = [["process-retro.lock.yml", 1560], ["daily-status.lock.yml", 1560], ["pr-reviewer.lock.yml", 300], ["site-designer.lock.yml", 10200]];
   args.off = new Map([["site-designer.lock.yml", "disabled_manually"]]);
   assert.deepEqual(await H.stalled(args), [
+    "process-retro.lock.yml: not started (502; no run)",
     "stalled: daily-status.lock.yml started again (last run 2515 min old)",
     "site-designer.lock.yml: not started (disabled_manually)",
-    "process-retro.lock.yml: not started (502; no run)",
   ]);
-  assert.deepEqual(calls, [["cancel", 46877940504], ["dispatch", "daily-status.lock.yml"], ["dispatch", "process-retro.lock.yml"]]);
+  assert.deepEqual(calls, [["dispatch", "process-retro.lock.yml"], ["cancel", 46877940504], ["dispatch", "daily-status.lock.yml"]]);
+});
+
+test("stalled agents are started one per run, as agent-retry re-runs one run per pass: three give one start and two waiting lines, and each next call starts the next one", async () => {
+  // A start of an agent is a model session, and a burst of sessions met 429 [1302] (2026-11-27 07:21 and 07:35 UTC).
+  // The plain workflows start no session, so Update data does not count.
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(1, "completed", "2026-12-04T09:52:00Z")],             // 85 min: over its 65
+    "daily-status.lock.yml": [plain(2, "queued", "2026-12-02T17:22:00Z")],     // 2515 min: over its 1560, and it never got a runner
+    "process-retro.lock.yml": [plain(3, "completed", "2026-12-02T17:37:00Z")], // 2500 min
+    "site-designer.lock.yml": [],                                            // no run at all
+  });
+  args.table = [["update.yml", 65], ["daily-status.lock.yml", 1560], ["process-retro.lock.yml", 1560], ["site-designer.lock.yml", 10200]];
+  assert.deepEqual(await H.stalled(args), [
+    "stalled: update.yml started again (last run 85 min old)",
+    "stalled: daily-status.lock.yml started again (last run 2515 min old)",
+    "process-retro.lock.yml: waits for the next run (last run 2500 min old)",
+    "site-designer.lock.yml: waits for the next run (no run)",
+  ]);
+  assert.deepEqual(calls, [["dispatch", "update.yml"], ["cancel", 2], ["dispatch", "daily-status.lock.yml"]]);
+  // the next run: the two started have a young run and are left alone, and the first waiting one is started
+  calls.length = 0;
+  assert.deepEqual(await H.stalled(args), ["stalled: process-retro.lock.yml started again (last run 2500 min old)", "site-designer.lock.yml: waits for the next run (no run)"]);
+  assert.deepEqual(calls, [["dispatch", "process-retro.lock.yml"]]);
+  calls.length = 0;
+  assert.deepEqual(await H.stalled(args), ["stalled: site-designer.lock.yml started again (no run)"]);
+  assert.deepEqual(calls, [["dispatch", "site-designer.lock.yml"]]);
+  calls.length = 0;
+  assert.deepEqual(await H.stalled(args), []);
+  assert.deepEqual(calls, []);
 });
 
 // The minutes between two scheduled runs of a cron line of the lock files: a week when a weekday is named,
