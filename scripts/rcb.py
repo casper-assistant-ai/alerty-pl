@@ -64,9 +64,11 @@ CATEGORIES = [
     ("fire", r"pożar"),
     ("chemical", r"chemiczn|skażen|substancj"),
 ]
-# 'nadaje się do spożycia' ends a water alert unless 'nie' stands before it: «woda nie nadaje się do
-# spożycia» is the alert itself (17.10.2026), which ENDED ended on its own first message
-ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia|(?<!nie\s)nadaje się do spożycia"
+# 'nadaje się do spożycia' ends a water alert unless the word 'nie' stands before it: «woda nie
+# nadaje się do spożycia» is the alert itself (17.10.2026), which ENDED ended on its own first
+# message. The \b is part of the guard: a word that merely ends in «nie» (ponownie, w gminie) does
+# not hold an all-clear back
+ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia|(?<!\bnie\s)nadaje się do spożycia"
          r"|przywrócon\w*|zniesion\w*")
 # how long an alert counts as current after its last update, by category (hours)
 TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fire": 24,
