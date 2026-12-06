@@ -75,7 +75,7 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
-timeout-minutes: 20
+timeout-minutes: 30
 ---
 
 # Test improver
