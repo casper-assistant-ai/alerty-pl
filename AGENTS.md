@@ -323,5 +323,10 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   for its body and PR #228 at 14:23 UTC for a reworded rule: fixer runs 45830368629, 45832646262,
   45835195530; pr-reviewer 45739178322 timed out on the ledger diff of #199; stale base, the
   doctor runs 45921158980 and 45942255646 of 2026-11-27: issue #256, PR #267 left dirty; metadata,
-  PR #292 shut at 15:27 UTC on 2026-11-29: fixer runs 46272876242 and 46277764650].
+  PR #292 shut at 15:27 UTC on 2026-11-29: fixer runs 46272876242 and 46277764650]. A first step
+  that dies before the CLI gets one item for every script a first step runs, not for the one that
+  failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
+  built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
+  minute, before the CLI, the exit line as the only evidence) [engine-crash, recurring: doctor runs
+  46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621].
 <!-- reliability:end -->
