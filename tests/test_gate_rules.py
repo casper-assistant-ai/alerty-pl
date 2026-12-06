@@ -429,5 +429,243 @@ class GateToken(unittest.TestCase):
                                     "or drop it here"])
 
 
+def home_problems(gate):
+    """#331 (security audit #329, finding 1): the gate's git and gh read no HOME the PR's code ran in; [] when so.
+
+    The gate exports a HOME (with XDG_CONFIG_HOME) of its own under $RUNNER_TEMP after the step's last git config
+    and before the first `gh pr checkout`; in the block that runs the PR's code (token_problems) a second, different
+    one is exported for that code; and the gate's is exported again before the `export GH_TOKEN=` line that gives the
+    token back, by its own value or through a variable set from $HOME while that HOME was still the gate's.
+    Each problem names its line in the file.
+    """
+    lines = gate.splitlines()
+    text = [code(line) for line in lines]
+    what = "the gate's git and gh read the HOME the PR's code ran in"
+
+    def homes(i):
+        """(HOME's value, XDG_CONFIG_HOME's value or None) of line i, or None when it exports no HOME."""
+        m = re.search(r"(?<![\w-])export (?=[^\n]*?(?<![\w-])HOME=(\S+))", text[i])
+        if not m:
+            return None
+        xdg = re.search(r"XDG_CONFIG_HOME=(\S+)", text[i])
+        return m[1].rstrip(";"), (xdg[1].rstrip(";") if xdg else None)
+
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    config = max((i for i in range(co if co is not None else len(text)) if re.search(r"git config user\.\w+ ", text[i])), default=None)
+    if co is None or config is None:
+        return ["the gate no longer configures git before its first gh pr checkout: pin the lines that replaced them, "
+                "or drop this pin"]
+    drop = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])unset GH_TOKEN(?![\w-])", t)]
+    back = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])export GH_TOKEN=", t)]
+    own = next(((i, h) for i in range(config, co) if (h := homes(i)) and "RUNNER_TEMP" in h[0]), None)
+    problems = []
+    if own is None:
+        problems.append(f"line {config + 1}: {what}: no HOME of the gate's own under $RUNNER_TEMP is exported between "
+                        f"this git config and the first gh pr checkout (line {co + 1})")
+    if len(drop) != 1 or len(back) != 1 or not drop[0] < back[0]:
+        return problems
+    lo, hi = drop[0], back[0]
+    def from_gate_home(j, h):
+        """The HOME that line j exports is the gate's own: its value, or a variable set from $HOME before line j."""
+        if own and h[0] == own[1][0]:
+            return True
+        m = re.fullmatch(r'"\$(\w+)"|\$(\w+)', h[0])
+        if not m:
+            return False
+        for k in range(lo, j):  # the part of line k before its own export of a HOME
+            head = text[k][:re.search(r"(?<![\w-])HOME=", text[k]).start()] if homes(k) else text[k]
+            if re.search(rf"(?<![\w-]){m[1] or m[2]}=\$HOME(?![\w-])", head):
+                return True
+        return False
+
+    exports = [(j, h) for j in range(lo + 1, hi) if (h := homes(j))]
+    pr = next(((j, h) for j, h in exports if not from_gate_home(j, h)), None)
+    if pr is None:
+        if not problems:
+            problems.append(f"line {co + 1}: {what}: the PR's code runs in the gate's HOME; no other HOME is exported "
+                            f"in the block of lines {lo + 2} to {hi + 1}")
+        return problems
+    again = next(((j, h) for j, h in exports if j > pr[0] and from_gate_home(j, h)), None)
+    if again is None:
+        problems.append(f"line {hi + 1}: {what}: the gate's HOME is not exported again before the token returns")
+    for where, h in [x for x in (own, pr, again) if x]:
+        if h[1] is None:
+            problems.append(f"line {where + 1}: {what}: HOME is exported without XDG_CONFIG_HOME")
+    return problems
+
+
+def reset_problems(gate):
+    """#331 (security audit #329, finding 1): the tree the PR's tests left is main's before the gate's scripts run.
+
+    From the `git checkout -q main` that ends the PR's tree up to the first call of scripts/gate_rules.py,
+    scripts/pr_rules.py or scripts/changelog.py after it, a `git reset` with --hard and a `git clean` with -f and -x
+    run: a test may leave a modified or untracked file in the working tree, and the scripts of main then run there
+    with the token. Each problem names its line in the file.
+    """
+    text = [code(line) for line in gate.splitlines()]
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    end = next((i for i in range(co + 1 if co is not None else 0, len(text)) if re.search(r"git checkout -q main(?![\w-])", text[i])), None)
+    first = next((i for i in range(end + 1 if end is not None else 0, len(text))
+                  if re.search(r"scripts/(gate_rules|pr_rules|changelog)\.py", text[i])), None)
+    if co is None or end is None or first is None:
+        return ["the gate no longer runs its scripts after a git checkout -q main: pin the lines that replaced them, "
+                "or drop this pin"]
+    between = text[end + 1:first]
+    reset = [t for t in between if re.search(r"(?<![\w-])git reset(?![\w-])", t) and "--hard" in t]
+    clean = []
+    for t in between:
+        m = re.search(r"(?<![\w-])git clean((?:\s+-\S+)*)", t)
+        if m and {"x", "f"} <= set("".join(re.findall(r"-(\w+)", m[1]))):
+            clean.append(t)
+    missing = [name for name, ok in (("git reset --hard", reset), ("git clean -fdx", clean)) if not ok]
+    if not missing:
+        return []
+    return [f"line {end + 1}: the tree the PR's tests left is main's before the gate's scripts run, nowhere: "
+            f"no {' and no '.join(missing)} between this git checkout -q main and scripts/gate_rules.py (line {first + 1})"]
+
+
+def rename_problems(gate):
+    """#331 (security audit #329, finding 4): the file list gives both paths of a rename; [] when so.
+
+    The list the allowed paths are checked against (`files=$(...)`, its lines joined) comes from `git diff
+    --no-renames`: `gh pr diff --name-only` lists a renamed file by its new path alone, so `git mv server/app.py
+    scripts/x.py` passed the allowed paths, PROTECTED and live_check, and the squash merge deleted server/app.py.
+    Each problem names its line in the file.
+    """
+    lines = gate.splitlines()
+    text, starts, i = [], [], 0
+    while i < len(lines):  # a line that ends in a backslash continues on the next one, as bash reads it
+        joined, first = code(lines[i]), i
+        while joined.rstrip().endswith("\\") and i + 1 < len(lines):
+            i += 1
+            joined = joined.rstrip()[:-1] + " " + code(lines[i])
+        text.append(joined)
+        starts.append(first)
+        i += 1
+    problems = []
+    for j, t in enumerate(text):
+        m = re.search(r"(?<![\w-])files=\$\((.*)", t)
+        if m and "--no-renames" not in m[1]:
+            problems.append(f"line {starts[j] + 1}: the file list gives a rename by its new path only: {m[1].strip()!r} "
+                            "has no --no-renames; git diff --no-renames --name-only gives both paths of a rename")
+    return problems
+
+
+class GateOwnState(unittest.TestCase):
+    """#331 (security audit #329, findings 1 and 4): no file and no config a PR wrote decides what the gate merges.
+
+    The three pins on the gate of main are skipped while the patch of the workflow-change issue #330 is not on main
+    (it changes the gate's `run:` script, which only Casper or the owner lands): an expected failure would be an
+    unexpected success, so a red test run, the day that patch is applied, and scripts/workflow_change.py runs the
+    tests before it pushes. Each pin runs from the day its part of the patch is on main; nothing is left to do then.
+    The pins themselves are checked today, on `patched()`: the gate with the code lines of that patch.
+    """
+
+    GATE_HOME = 'mkdir -p "$RUNNER_TEMP/gate-home" && export HOME="$RUNNER_TEMP/gate-home" XDG_CONFIG_HOME="$RUNNER_TEMP/gate-home/.config"'
+    PR_HOME = 'gate_home=$HOME; mkdir -p "$RUNNER_TEMP/pr-home" && export HOME="$RUNNER_TEMP/pr-home" XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"'
+    BACK_HOME = 'export HOME="$gate_home" XDG_CONFIG_HOME="$gate_home/.config"; unset gate_home'
+    RESET = "git reset -q --hard && git clean -fdxq"
+    FILES = 'files=$(git diff --no-renames --name-only "origin/main...$sha" \\'
+
+    @unittest.skipUnless("export HOME=" in GATE, "waits for the patch of #330: the gate of main exports no HOME")
+    def test_the_gate_of_main_keeps_a_home_of_its_own(self):
+        self.assertEqual(home_problems(GATE), [])
+
+    @unittest.skipUnless("git reset" in GATE, "waits for the patch of #330: the gate of main resets no tree")
+    def test_the_gate_of_main_resets_the_tree_before_its_scripts_run(self):
+        self.assertEqual(reset_problems(GATE), [])
+
+    @unittest.skipUnless("--no-renames" in GATE, "waits for the patch of #330: the gate of main lists a rename by one path")
+    def test_the_gate_of_main_lists_both_paths_of_a_rename(self):
+        self.assertEqual(rename_problems(GATE), [])
+
+    @classmethod
+    def patched(cls):
+        """GATE with the code lines of the patch of #330 (its comments change nothing a pin reads)."""
+        lines = GATE.splitlines()
+
+        def at(needle):
+            return next(k for k, line in enumerate(lines) if needle in line)
+
+        lines[at("git config user.email") + 1:at("git config user.email") + 1] = [" " * 10 + cls.GATE_HOME]
+        lines[at("sha=$(gh pr view") + 1:at("sha=$(gh pr view") + 1] = [
+            " " * 12 + 'git fetch -q origin main && git fetch -q origin "refs/pull/$n/head" \\',
+            " " * 14 + '|| { echo "the head of #$n could not be fetched: the next round looks again"; echo "::endgroup::"; continue; }',
+        ]
+        files = at("files=$(gh pr diff")
+        lines[files:files + 1] = [
+            " " * 12 + cls.FILES,
+            " " * 14 + '|| { echo "the diff of #$n could not be read: the next round looks again"; echo "::endgroup::"; continue; }',
+        ]
+        lines[at("gate_token=$GH_TOKEN; unset GH_TOKEN") + 1:at("gate_token=$GH_TOKEN; unset GH_TOKEN") + 1] = [" " * 12 + cls.PR_HOME]
+        lines[at("grep -q '^FAILED: '") + 1:at("grep -q '^FAILED: '") + 1] = [" " * 12 + cls.BACK_HOME]
+        lines[at("git checkout -q main") + 1:at("git checkout -q main") + 1] = [" " * 12 + cls.RESET]
+        return cls.joined(lines)
+
+    @staticmethod
+    def joined(lines):
+        return "".join(line + "\n" for line in lines)
+
+    @staticmethod
+    def line_of(gate, needle):
+        return f"line {gate[:gate.index(needle)].count(chr(10)) + 1}"
+
+    @staticmethod
+    def without(gate, needle):
+        """`gate` minus the line that holds `needle`."""
+        return "".join(line + "\n" for line in gate.splitlines() if needle not in line)
+
+    def test_the_patch_of_the_workflow_change_issue_passes_the_three_pins(self):
+        gate = self.patched()
+        self.assertEqual([*home_problems(gate), *reset_problems(gate), *rename_problems(gate)], [])
+        self.assertEqual(token_problems(gate), [])  # the pin of #177 stays clean on the patched text
+
+    def test_a_gate_without_a_home_of_its_own_fails_and_names_its_line(self):
+        # the line gone, or its HOME under the runner's own HOME, which the PR's code runs in too
+        for gate in (self.without(self.patched(), self.GATE_HOME), self.patched().replace("$RUNNER_TEMP/gate-home", "$HOME/gate-home")):
+            problems = home_problems(gate)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertEqual(problems[0], f"{self.line_of(GATE, 'git config user.email')}: the gate's git and gh read the HOME "
+                                            "the PR's code ran in: no HOME of the gate's own under $RUNNER_TEMP is exported "
+                                            f"between this git config and the first gh pr checkout (line {self.line_of(gate, 'gh pr checkout ')[5:]})")
+
+    def test_pr_code_that_runs_in_the_gates_home_fails_and_names_the_checkout_line(self):
+        gate = self.patched().replace(' && export HOME="$RUNNER_TEMP/pr-home" XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"', "")
+        problems = home_problems(gate)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith(f"{self.line_of(gate, 'gh pr checkout ')}: the gate's git and gh "), problems[0])
+
+    def test_a_gate_not_back_in_its_home_before_the_token_returns_fails_and_names_that_line(self):
+        gate = self.without(self.patched(), self.BACK_HOME)
+        problems = home_problems(gate)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertEqual(problems[0], f"{self.line_of(gate, 'export GH_TOKEN=$gate_token')}: the gate's git and gh read the HOME "
+                         "the PR's code ran in: the gate's HOME is not exported again before the token returns")
+
+    def test_a_home_without_xdg_config_home_fails_and_names_its_line(self):
+        gate = self.patched().replace(' XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"', "")
+        self.assertEqual(home_problems(gate), [f"{self.line_of(gate, 'gate_home=$HOME')}: the gate's git and gh read the HOME "
+                                               "the PR's code ran in: HOME is exported without XDG_CONFIG_HOME"])
+
+    def test_a_tree_left_as_the_pr_left_it_fails_and_names_the_checkout_line(self):
+        for old, new, gone in ((self.RESET, "git reset -q && git clean -fdxq", "git reset --hard"),
+                               (self.RESET, "git clean -fdxq", "git reset --hard"),
+                               (self.RESET, "git reset -q --hard && git clean -fdq", "git clean -fdx"),
+                               (self.RESET, "git stash -q", "git reset --hard and no git clean -fdx")):
+            gate = self.patched().replace(old, new)
+            problems = reset_problems(gate)
+            self.assertEqual(len(problems), 1, (new, problems))
+            self.assertEqual(problems[0], f"{self.line_of(gate, 'git checkout -q main')}: the tree the PR's tests left is main's "
+                             f"before the gate's scripts run, nowhere: no {gone} between this git checkout -q main and "
+                             f"scripts/gate_rules.py ({self.line_of(gate, 'scripts/gate_rules.py verdict')})")
+
+    def test_a_file_list_that_loses_the_old_path_of_a_rename_fails_and_names_its_line(self):
+        gate = self.patched().replace(self.FILES, 'files=$(gh pr diff "$n" --name-only)')
+        problems = rename_problems(gate)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith(f"{self.line_of(gate, 'files=$(gh pr diff')}: the file list gives a rename by its "
+                                                "new path only: 'gh pr diff \"$n\" --name-only)' has no --no-renames"), problems[0])
+
+
 if __name__ == "__main__":
     unittest.main()
