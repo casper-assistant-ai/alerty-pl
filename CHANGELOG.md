@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** test-improver: send the PR by the clock, read nothing under process/ (prompt text) (#366) ([7fcbadc](https://github.com/casper-assistant-ai/alerty-pl/commit/7fcbadc))
+
+### chore
+
+- **process:** ledger of 2026-12-06 19:23 UTC: the silent row fixed, a recheck row opened (#371) ([f0c6ab0](https://github.com/casper-assistant-ai/alerty-pl/commit/f0c6ab0))
+
 ## 1.36.5 (2026-12-06)
 
 ### fix

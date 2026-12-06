@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-06",
+   "time": "2026-12-06T20:31:52Z",
+   "sha": "f0c6ab0",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-06 19:23 UTC: the silent row fixed, a recheck row opened (#371)",
+     "sha": "f0c6ab0",
+     "date": "2026-12-06",
+     "time": "2026-12-06T20:31:52Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "test-improver: send the PR by the clock, read nothing under process/ (prompt text) (#366)",
+     "sha": "7fcbadc",
+     "date": "2026-12-06",
+     "time": "2026-12-06T19:44:53Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.5",
    "date": "2026-12-06",
    "time": "2026-12-06T19:51:23Z",
