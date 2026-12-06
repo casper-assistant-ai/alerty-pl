@@ -530,7 +530,8 @@ def rename_problems(gate):
     The list the allowed paths are checked against (`files=$(...)`, its lines joined) comes from `git diff
     --no-renames`: `gh pr diff --name-only` lists a renamed file by its new path alone, so `git mv server/app.py
     scripts/x.py` passed the allowed paths, PROTECTED and live_check, and the squash merge deleted server/app.py.
-    Each problem names its line in the file.
+    Each problem names its line in the file; with no `files=$(...)` line left at all (the command replaced, or its
+    variable renamed) there is nothing to check for --no-renames, and the one problem says so, as the pins above do.
     """
     lines = gate.splitlines()
     text, starts, i = [], [], 0
@@ -542,20 +543,23 @@ def rename_problems(gate):
         text.append(joined)
         starts.append(first)
         i += 1
-    problems = []
-    for j, t in enumerate(text):
-        m = re.search(r"(?<![\w-])files=\$\((.*)", t)
-        if m and "--no-renames" not in m[1]:
-            problems.append(f"line {starts[j] + 1}: the file list gives a rename by its new path only: {m[1].strip()!r} "
-                            "has no --no-renames; git diff --no-renames --name-only gives both paths of a rename")
-    return problems
+    lists = [(starts[j], m[1]) for j, t in enumerate(text) if (m := re.search(r"(?<![\w-])files=\$\((.*)", t))]
+    if not lists:
+        return ["the gate no longer lists the files of a PR with `files=$(...)`: pin the command that replaced it, "
+                "or drop this pin"]
+    return [f"line {start + 1}: the file list gives a rename by its new path only: {cmd.strip()!r} "
+            "has no --no-renames; git diff --no-renames --name-only gives both paths of a rename"
+            for start, cmd in lists if "--no-renames" not in cmd]
 
 
 def with_diff(gate, diff):
     """`gate` with the unified diff `diff` applied to a copy of it, hunk by hunk with `git apply` outside a
     repository; the diff's target is the gate's own path. A hunk the gate carries already is left out, so it is
-    what the diff makes of the gate before, after and in the middle of its landing. A hunk that fits the gate
-    neither as it is nor as applied (the gate changed under it) fails here, saying which."""
+    what the diff makes of the gate before, after and in the middle of its landing: taken as applied when
+    `git apply --reverse --check` finds it whole, or when its added lines are in the gate and its removed ones
+    out and only the lines around them changed since (finding 5 of the audit edits the lines after hunk 2), since
+    the reverse check needs that context exact. A hunk that fits the gate neither as it is nor as applied (the
+    gate changed under it) fails here, saying which."""
     head, *hunks = re.split(r"(?m)^(?=@@ )", diff)
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp, ".github", "workflows", "agent-pr-gate.yml")
@@ -566,10 +570,19 @@ def with_diff(gate, diff):
         def apply(*args):
             return subprocess.run(["git", "apply", *args, str(patch)], cwd=tmp, capture_output=True).returncode
 
+        def carried(hunk):
+            """The gate holds the hunk's change already: every line it adds is in, every line it removes is out
+            (by what they say, not where they stand)."""
+            have = {line.strip() for line in target.read_text(encoding="utf-8").splitlines()}
+            added = [line[1:].strip() for line in hunk.splitlines()[1:] if line.startswith("+") and line[1:].strip()]
+            removed = [line[1:].strip() for line in hunk.splitlines()[1:] if line.startswith("-") and line[1:].strip()]
+            return all(line in have for line in added) and not any(line in have for line in removed)
+
         for i, hunk in enumerate(hunks, 1):
             patch.write_text(head + hunk, encoding="utf-8")
             if apply():  # refused: the gate carries it already, or it changed under it
-                assert apply("--reverse", "--check") == 0, f"hunk {i} of the diff fits the gate neither as it is nor as applied:\n{hunk}"
+                assert apply("--reverse", "--check") == 0 or carried(hunk), \
+                    f"hunk {i} of the diff fits the gate neither as it is nor as applied:\n{hunk}"
         return target.read_text(encoding="utf-8")
 
 
@@ -668,6 +681,25 @@ class GateOwnState(unittest.TestCase):
         # patched() is that diff without its comments: what the tests below check on it holds for the patch
         self.assertEqual(codes(gate), codes(self.patched()))
 
+    def test_with_diff_leaves_out_a_carried_hunk_whose_context_changed_and_fails_on_one_that_fits_neither_way(self):
+        diff = self.DIFF_330.read_text(encoding="utf-8")
+
+        def reworded(gate):  # a later change to the last context line of hunk 2 (finding 5 of the audit edits there)
+            lines = gate.splitlines()
+            k = next(i for i, line in enumerate(lines) if "requests and fixer answers for this exact head" in line)
+            lines[k] = lines[k].replace("fixer answers", "fixer replies")
+            return self.joined(lines)
+
+        # the diff applied, then a context line of a hunk changed: the gate carries every hunk, one under a
+        # context that moved since, so nothing is applied and nothing fails (the reverse check alone refuses hunk 2)
+        applied = reworded(with_diff(GATE, diff))
+        self.assertEqual(with_diff(applied, diff).splitlines(), applied.splitlines())
+        # the same changed line on the gate that lacks the hunk: it fits neither as it is nor as applied
+        with self.assertRaises(AssertionError) as refused:
+            with_diff(reworded(GATE), diff)
+        self.assertTrue(str(refused.exception).startswith("hunk 2 of the diff fits the gate neither as it is nor as applied"),
+                        refused.exception)
+
     def test_a_gate_without_a_home_of_its_own_fails_and_names_its_line(self):
         # the line gone, or its HOME under the runner's own HOME, which the PR's code runs in too
         for gate in (self.without(self.patched(), self.GATE_HOME), self.patched().replace("$RUNNER_TEMP/gate-home", "$HOME/gate-home")):
@@ -713,6 +745,12 @@ class GateOwnState(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertTrue(problems[0].startswith(f"{self.line_of(gate, 'files=$(gh pr diff')}: the file list gives a rename by its "
                                                 "new path only: 'gh pr diff \"$n\" --name-only)' has no --no-renames"), problems[0])
+
+    def test_a_gate_that_no_longer_lists_the_files_with_files_fails_and_says_so(self):
+        # the line gone, or its variable renamed: no `files=$(...)` is left to check for --no-renames
+        for gate in (self.without(self.patched(), self.FILES), self.patched().replace("files=$(git diff", "changed=$(git diff")):
+            self.assertEqual(rename_problems(gate), ["the gate no longer lists the files of a PR with `files=$(...)`: "
+                                                     "pin the command that replaced it, or drop this pin"])
 
 
 if __name__ == "__main__":
