@@ -97,6 +97,42 @@ test("a good run older than a failure the issue names closes nothing", async () 
   assert.equal(await H.reconcile(args), "closed #158");
 });
 
+// A run the quota gate skipped (scripts/zai_gate.py): `success` in ten seconds, its agent job `skipped`.
+const gateSkip = [job("pre_activation", "success"), job("agent", "skipped"), job("conclusion", "skipped")];
+
+test("a run the quota gate skipped is no recovery", async () => {
+  // 2026-11-30: the skip of 46486835035 (18:40 UTC) shut the process-doctor's #316 over two failed runs.
+  const f1 = run("failure", "2026-11-30T09:00:00Z"), f2 = run("failure", "2026-11-30T14:00:00Z");
+  const skipped = run("success", "2026-11-30T18:40:00Z"), good = run("success", "2026-11-30T21:26:00Z");
+  const jobs = { [f1.id]: crashed, [f2.id]: crashed, [skipped.id]: gateSkip, [good.id]: [job("agent", "success")] };
+  const jobsOf = async (r) => jobs[r.id];
+  // alone it recovers nothing
+  assert.deepEqual(await H.streakOf([skipped], jobsOf), { streak: [], recovered: null });
+  // over the two failures it is passed over: the streak stands
+  const over = await H.streakOf([skipped, f2, f1], jobsOf);
+  assert.equal(over.recovered, null);
+  assert.deepEqual(over.streak.map((f) => f.run.id), [f2.id, f1.id]);
+  // the next run whose agent ran is the recovery (it ends the streak, as any success does)
+  const after = await H.streakOf([good, skipped, f2, f1], jobsOf);
+  assert.equal(after.recovered.id, good.id);
+  assert.deepEqual(after.streak, []);
+  // so the issue of the two failures is rewritten and stays open
+  const open = [{ number: 316, title: "x", body: H.marker(WF.path) }];
+  let { calls, args } = fakeGithub([skipped, f2, f1], jobs, open);
+  assert.equal(await H.reconcile(args), "updated #316");
+  assert.deepEqual(calls.map((c) => c[0]), ["update"]);
+  assert.equal(calls[0][1].state, undefined);
+  assert.match(calls[0][1].title, /2 failed runs in a row/);
+  // while agent-retry re-runs that skip (attempt 2), its first attempt is the same skip: still no recovery
+  ({ calls, args } = fakeGithub([f2, f1], { ...jobs, "46486835035/1": gateSkip }, open, [listed(46486835035, "in_progress", null, 2, "2026-11-30T18:40:00Z")]));
+  assert.equal(await H.reconcile(args), "updated #316");
+  assert.equal(calls[0][1].state, undefined);
+  // a `success` run whose agent job ran closes it, as before
+  ({ calls, args } = fakeGithub([good, skipped, f2, f1], jobs, open));
+  assert.equal(await H.reconcile(args), "closed #316");
+  assert.equal(calls.at(-1)[1].state, "closed");
+});
+
 test("a failed run opens one issue with the marker and both labels", async () => {
   const r = run("failure");
   const { calls, args } = fakeGithub([r, run("success", "2026-11-24T09:00:00Z")], { [r.id]: crashed });
