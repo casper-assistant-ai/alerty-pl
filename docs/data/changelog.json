@@ -15,11 +15,38 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.36.5",
    "date": "2026-12-06",
-   "time": "2026-12-06T18:43:47Z",
-   "sha": "cf1ca08",
+   "time": "2026-12-06T19:51:23Z",
+   "sha": "fe0021b",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-06 17:49 UTC: the test improver (#364)",
+     "sha": "fe0021b",
+     "date": "2026-12-06",
+     "time": "2026-12-06T19:51:23Z"
+    },
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "split the «Aktualizacja!» headings and date a drill's window to its named day (#367)",
+     "sha": "364f0ea",
+     "date": "2026-12-06",
+     "time": "2026-12-06T19:50:49Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-06: the issue-worker's first step on a refused API call (#362)",
+     "sha": "f484c30",
+     "date": "2026-12-06",
+     "time": "2026-12-06T19:18:31Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",

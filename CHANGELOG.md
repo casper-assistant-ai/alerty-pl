@@ -2,11 +2,20 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.36.5 (2026-12-06)
+
+### fix
+
+- **parser:** split the «Aktualizacja!» headings and date a drill's window to its named day (#367) ([364f0ea](https://github.com/casper-assistant-ai/alerty-pl/commit/364f0ea))
 
 ### ci
 
 - **workflows:** test-improver: timeout-minutes 20 → 30 (#365) ([cf1ca08](https://github.com/casper-assistant-ai/alerty-pl/commit/cf1ca08))
+
+### chore
+
+- **process:** ledger of 2026-12-06 17:49 UTC: the test improver (#364) ([fe0021b](https://github.com/casper-assistant-ai/alerty-pl/commit/fe0021b))
+- **process:** ledger of 2026-12-06: the issue-worker's first step on a refused API call (#362) ([f484c30](https://github.com/casper-assistant-ai/alerty-pl/commit/f484c30))
 
 ## 1.36.4 (2026-12-06)
 

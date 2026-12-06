@@ -1,6 +1,6 @@
 {
  "source": "https://www.gov.pl/web/rcb/komunikaty",
- "parser": 6,
+ "parser": 7,
  "alerts": [
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
@@ -8,66 +8,8 @@
    "category": "air",
    "updates": [
     {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
-     "ended": true,
-     "regions": {
-      "voivodeships": [
-       "podkarpackie"
-      ],
-      "powiaty": [
-       "podkarpackie/bieszczadzki",
-       "podkarpackie/brzozowski",
-       "podkarpackie/jasielski",
-       "podkarpackie/krosnienski",
-       "podkarpackie/krosno",
-       "podkarpackie/leski",
-       "podkarpackie/przemyski",
-       "podkarpackie/przemysl",
-       "podkarpackie/sanocki",
-       "podkarpackie/strzyzowski"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "został wysłany do odbiorców na terenie części województwa podkarpackiego -powiaty: : jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "podkarpackie"
-    ],
-    "powiaty": [
-     "podkarpackie/bieszczadzki",
-     "podkarpackie/brzozowski",
-     "podkarpackie/jasielski",
-     "podkarpackie/krosnienski",
-     "podkarpackie/krosno",
-     "podkarpackie/leski",
-     "podkarpackie/przemyski",
-     "podkarpackie/przemysl",
-     "podkarpackie/sanocki",
-     "podkarpackie/strzyzowski"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
-   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "ended",
-   "started_at": "2026-12-05T00:00:00+01:00",
-   "last_at": "2026-12-05T00:00:00+01:00",
-   "parser": 6
-  },
-  {
-   "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
-   "date": "2026-12-05",
-   "category": "air",
-   "updates": [
-    {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "time": "23:23",
+     "message": "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski.",
      "ended": true,
      "regions": {
       "voivodeships": [
@@ -89,7 +31,123 @@
       "whole": [],
       "gminy": []
      },
-     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski.\n został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski.\n został wysłany do odbiorców na terenie części województwa: - lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomasz"
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "23:08",
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "23:04",
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa: - lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "21:41",
+     "message": "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "21:12",
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa: - lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”"
     }
    ],
    "regions": {
@@ -116,9 +174,79 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0513",
    "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
    "status": "ended",
-   "started_at": "2026-12-05T00:00:00+01:00",
-   "last_at": "2026-12-05T00:00:00+01:00",
-   "parser": 6
+   "started_at": "2026-12-05T21:12:00+01:00",
+   "last_at": "2026-12-05T23:23:00+01:00",
+   "parser": 7
+  },
+  {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
+   "date": "2026-12-05",
+   "category": "air",
+   "updates": [
+    {
+     "time": "08:33",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/brzozowski",
+       "podkarpackie/jasielski",
+       "podkarpackie/krosnienski",
+       "podkarpackie/krosno",
+       "podkarpackie/leski",
+       "podkarpackie/przemyski",
+       "podkarpackie/przemysl",
+       "podkarpackie/sanocki",
+       "podkarpackie/strzyzowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa podkarpackiego -powiaty: : jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”"
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "podkarpackie/bieszczadzki",
+     "podkarpackie/brzozowski",
+     "podkarpackie/jasielski",
+     "podkarpackie/krosnienski",
+     "podkarpackie/krosno",
+     "podkarpackie/leski",
+     "podkarpackie/przemyski",
+     "podkarpackie/przemysl",
+     "podkarpackie/sanocki",
+     "podkarpackie/strzyzowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0512",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-05T08:33:00+01:00",
+   "last_at": "2026-12-05T08:33:00+01:00",
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (04.12)",
@@ -216,7 +344,7 @@
    "status": "ended",
    "started_at": "2026-12-04T21:11:00+01:00",
    "last_at": "2026-12-04T21:30:00+01:00",
-   "parser": 4
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
@@ -260,7 +388,7 @@
    "status": "ended",
    "started_at": "2026-12-04T12:30:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
@@ -304,7 +432,7 @@
    "status": "ended",
    "started_at": "2026-12-04T10:00:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zła jakość powietrza (03.12)",
@@ -344,7 +472,7 @@
    "status": "expired",
    "started_at": "2026-12-03T00:00:00+01:00",
    "last_at": "2026-12-03T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (02.12)",
@@ -382,9 +510,9 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0212",
    "intro": "\"ĆWICZENIA: Jutro (03.12) w godz. 08:00-15:00 na terenie powiatu strzeleckiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
    "status": "ended",
-   "started_at": "2026-12-02T08:00:00+01:00",
+   "started_at": "2026-12-03T08:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Komunikat - Zła jakość powietrza (02.12)",
@@ -440,7 +568,7 @@
    "status": "expired",
    "started_at": "2026-12-02T00:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemów alarmowania m. Gliwice (02.12)",
@@ -480,7 +608,7 @@
    "status": "ended",
    "started_at": "2026-12-02T09:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (30.11)",
@@ -625,7 +753,7 @@
    "status": "ended",
    "started_at": "2026-11-30T05:00:00+01:00",
    "last_at": "2026-11-30T05:13:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (29.11)",
@@ -780,7 +908,7 @@
    "status": "ended",
    "started_at": "2026-11-29T18:59:00+01:00",
    "last_at": "2026-11-29T19:29:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (28.11)",
@@ -904,7 +1032,7 @@
    "status": "ended",
    "started_at": "2026-11-28T21:02:00+01:00",
    "last_at": "2026-11-28T22:33:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening syren w powiecie nidzickim (27.11)",
@@ -944,7 +1072,7 @@
    "status": "ended",
    "started_at": "2026-11-27T11:30:00+01:00",
    "last_at": "2026-11-27T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - Trening systemu alarmowania (powiat piski) - 25.11",
@@ -984,7 +1112,7 @@
    "status": "ended",
    "started_at": "2026-11-25T09:00:00+01:00",
    "last_at": "2026-11-25T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (24.11)",
@@ -992,8 +1120,8 @@
    "category": "air",
    "updates": [
     {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "time": "19:20",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
      "ended": true,
      "regions": {
       "voivodeships": [
@@ -1015,7 +1143,71 @@
       "whole": [],
       "gminy": []
      },
-     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski. został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski. został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski"
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "19:10",
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": "16:18",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "\"UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.\""
     }
    ],
    "regions": {
@@ -1042,9 +1234,9 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-2411",
    "intro": "\"UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.\"",
    "status": "ended",
-   "started_at": "2026-11-24T00:00:00+01:00",
-   "last_at": "2026-11-24T00:00:00+01:00",
-   "parser": 6
+   "started_at": "2026-11-24T16:18:00+01:00",
+   "last_at": "2026-11-24T19:20:00+01:00",
+   "parser": 7
   },
   {
    "title": "Alert RCB - atak z powietrza (23.11)",
@@ -1126,7 +1318,7 @@
    "status": "ended",
    "started_at": "2026-11-23T22:56:00+01:00",
    "last_at": "2026-11-23T23:54:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - pożar złomu w Porcie Gdańsk (23.11)",
@@ -1166,7 +1358,7 @@
    "status": "expired",
    "started_at": "2026-11-23T00:00:00+01:00",
    "last_at": "2026-11-23T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (23.11)",
@@ -1210,7 +1402,7 @@
    "status": "ended",
    "started_at": "2026-11-23T10:00:00+01:00",
    "last_at": "2026-11-23T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (21.11)",
@@ -1254,7 +1446,7 @@
    "status": "ended",
    "started_at": "2026-11-21T08:00:00+01:00",
    "last_at": "2026-11-21T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - atak z powietrza (20.11)",
@@ -1516,7 +1708,7 @@
    "status": "ended",
    "started_at": "2026-11-20T06:30:00+01:00",
    "last_at": "2026-11-20T09:48:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (20.11)",
@@ -1560,7 +1752,7 @@
    "status": "ended",
    "started_at": "2026-11-20T10:00:00+01:00",
    "last_at": "2026-11-20T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (19.11)",
@@ -1600,7 +1792,7 @@
    "status": "ended",
    "started_at": "2026-11-19T09:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - woda niezdatna do spożycia, pow. zgorzelecki (19.11)",
@@ -1644,7 +1836,7 @@
    "status": "expired",
    "started_at": "2026-11-19T00:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - woda niezdatna do spożycia, pow. ząbkowicki (19.11)",
@@ -1688,7 +1880,7 @@
    "status": "expired",
    "started_at": "2026-11-19T00:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Komunikat (18.11)",
@@ -1732,7 +1924,7 @@
    "status": "expired",
    "started_at": "2026-11-18T00:00:00+01:00",
    "last_at": "2026-11-18T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (10.11)",
@@ -1836,7 +2028,7 @@
    "status": "ended",
    "started_at": "2026-11-10T10:20:00+01:00",
    "last_at": "2026-11-10T10:55:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (09.11)",
@@ -1844,8 +2036,8 @@
    "category": "air",
    "updates": [
     {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "time": "22:41",
+     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
      "ended": true,
      "regions": {
       "voivodeships": [
@@ -1883,6 +2075,18 @@
       "gminy": []
      },
      "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, łukowski, Biała Podlaska, bialski, rycki, radzyński, parczewski, lubartowski\n- podlaskiego- powiaty: Suwałki, suwalski, augustowski, sejneński, sokólski, Białystok, białostocki, zambrowski, wysokomazowiecki, bielski, hajnowski, siemiatycki"
+    },
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "\"UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”"
     }
    ],
    "regions": {
@@ -1924,9 +2128,9 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-0911",
    "intro": "\"UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
    "status": "ended",
-   "started_at": "2026-11-09T00:00:00+01:00",
-   "last_at": "2026-11-09T00:00:00+01:00",
-   "parser": 6
+   "started_at": "2026-11-09T22:41:00+01:00",
+   "last_at": "2026-11-09T22:41:00+01:00",
+   "parser": 7
   },
   {
    "title": "Alert RCB - zła jakość powietrza (07.11)",
@@ -1968,7 +2172,7 @@
    "status": "expired",
    "started_at": "2026-11-07T00:00:00+01:00",
    "last_at": "2026-11-07T00:00:00+01:00",
-   "parser": 6
+   "parser": 7
   },
   {
    "title": "Alert RCB - neutralizacja niewybuchu (07.11)",
@@ -2096,7 +2300,7 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0511",
    "intro": "\"ĆWICZENIA: Jutro (06.11) w godz. 09:00-13:00 na terenie Gminy Bogatynia odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
    "status": "ended",
-   "started_at": "2026-11-05T09:00:00+01:00",
+   "started_at": "2026-11-06T09:00:00+01:00",
    "last_at": "2026-11-05T00:00:00+01:00",
    "parser": 2
   },
@@ -2974,7 +3178,7 @@
    "url": "https://www.gov.pl/web/rcb/alert-rcb---cwiczenia-w-powiecie-kamiennogorskim-2010",
    "intro": "",
    "status": "ended",
-   "started_at": "2026-10-20T09:00:00+02:00",
+   "started_at": "2026-10-22T09:00:00+02:00",
    "last_at": "2026-10-20T00:00:00+02:00",
    "parser": 2
   },
