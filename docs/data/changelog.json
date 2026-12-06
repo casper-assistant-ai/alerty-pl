@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.36.3",
+   "date": "2026-12-06",
+   "time": "2026-12-06T11:11:46Z",
+   "sha": "3c237d0",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "security",
+     "breaking": false,
+     "text": "the security-fixer's PRs are known by their footer and author, never by title (#354)",
+     "sha": "3c237d0",
+     "date": "2026-12-06",
+     "time": "2026-12-06T11:11:46Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.2",
    "date": "2026-12-06",
    "time": "2026-12-06T03:21:10Z",

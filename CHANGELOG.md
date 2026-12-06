@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.3 (2026-12-06)
+
+### fix
+
+- **security:** the security-fixer's PRs are known by their footer and author, never by title (#354) ([3c237d0](https://github.com/casper-assistant-ai/alerty-pl/commit/3c237d0))
+
 ## 1.36.2 (2026-12-06)
 
 ### fix
