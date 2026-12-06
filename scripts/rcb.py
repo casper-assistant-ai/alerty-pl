@@ -166,6 +166,31 @@ def quotes(chunk):
 GMINA_WORD = re.compile(r"(?<![\w-])(?:gm\.|gmin(?:a|y|ie|ę|ą|ach|ami|om)?)(?![\w-])\s*:?\s*", re.I)
 # where the list of gmina names after "gminy ..." ends
 GMINA_END = re.compile(r"[.;()\n„\"”]|(?<![\w-])(?:pow|powiat\w*|woj|wojew\w*|miejscowoś\w*|w miejsc\w*)(?![\w])", re.I)
+# the words that introduce a powiat and a voivodeship: a powiat's adjective in a case that is the
+# voivodeship's too ("lubelskiego", "lubuskim") is the powiat's only inside a powiat list (Gazetteer.regions)
+POWIAT_WORD = re.compile(NOT_WORD_BEFORE + r"pow(?:iat\w*|iecie\w*|\.)?(?![\w-])", re.I)
+VOIV_WORD = re.compile(r"województw\w*|woj\.", re.I)
+# a street, an avenue, a square or a housing estate right before a name (ul., ulicy, ulicą, al., alei,
+# aleją, pl., placu, os., osiedlu): the oblique case of a city after one of them is the street's name
+# ("ul. Gdańska" in Szczecin, 02.09.2026; "ul. Płocka w Warszawie"), not the city (Gazetteer.regions)
+PLACE_WORD = re.compile(NOT_WORD_BEFORE + r"(?:ul|ulic\w*|al|ale[ij]\w*|pl|plac\w*|os|osiedl\w*)\.?\s*$", re.I)
+
+
+def last_end(rx, s):
+    """Where the last match of `rx` in `s` ends, or -1 when there is none."""
+    end = -1
+    for m in rx.finditer(s):
+        end = m.end()
+    return end
+
+
+def in_powiat_list(s, pos):
+    """Whether the adjective at `pos` stands in a powiat list, not in a voivodeship's name: the last
+    powiat word before it ("powiatu", "powiaty", "pow.", "powiecie") is nearer than the last voivodeship
+    word ("województwa", "woj."). The "lubelskiego" of "województwa lubelskiego - powiaty: ..." is the
+    voivodeship, although a powiat word stands in the copy of the sentence before it."""
+    p = last_end(POWIAT_WORD, s[:pos])
+    return p >= 0 and p > last_end(VOIV_WORD, s[:pos])
 
 
 class Gazetteer:
@@ -180,10 +205,17 @@ class Gazetteer:
         for p in self.powiaty:
             self.by_v.setdefault(p["voivodeship"], []).append(p)
         self.patterns = {}
+        self.city_cases = {}  # a city powiat's oblique cases, read unless a place word stands before them
         for p in self.powiaty:
             n = p["name"]
             if p["city"]:
+                # the city in the cases that keep its stem: "na terenie Gdańska (woj. pomorskie)"
+                # (23.11.2026), "w Gdańsku"; a name whose stem changes ("Katowic", "w Krakowie")
+                # is still known by its nominative alone. The nominative is read anywhere, the
+                # oblique cases not right after a place word, where "Gdańska" is a street of Szczecin
                 rx = re.escape(n)
+                self.city_cases[p["id"]] = re.compile(
+                    NOT_WORD_BEFORE + re.escape(n) + r"(?:a|u|owi|em|iem)" + NOT_WORD_AFTER)
             else:  # "ząbkowicki" matches ząbkowicki/ząbkowickiego/ząbkowickim; "-y" names too
                 stem = re.sub(r"(ki|ski|cki|dzki|ny|ty|wy)$", lambda m: m.group(0)[:-1], n)
                 rx = re.escape(stem) + r"(?:i|iego|im|y|ego|ym)"
@@ -192,7 +224,8 @@ class Gazetteer:
     def voivodeships(self, s):
         hits = []
         for vid, stem in VOIVODESHIPS.items():
-            for m in re.finditer(CITY_GUARD + NOT_WORD_BEFORE + re.escape(stem) + ENDINGS + NOT_WORD_AFTER, s, re.I):
+            # a hyphen may follow the name ("- podlaskiego- powiaty: Suwałki, ...", 09.11.2026)
+            for m in re.finditer(CITY_GUARD + NOT_WORD_BEFORE + re.escape(stem) + ENDINGS + r"(?!\w)", s, re.I):
                 hits.append((m.start(), vid))
         return sorted(hits)
 
@@ -204,9 +237,22 @@ class Gazetteer:
         cands = [p for v in dict.fromkeys(vids) for p in self.by_v[v]] if vids else self.powiaty
         found = {}
         for p in cands:
-            for m in self.patterns[p["id"]].finditer(s):
+            hits = list(self.patterns[p["id"]].finditer(s))
+            if p["city"]:
+                # "ul. Gdańska" in Szczecin (02.09.2026), "ul. Płocka w Warszawie", "ul. Słupska w
+                # Gdyni": the genitive of a city is a street's name right after a place word
+                cases = self.city_cases[p["id"]]
+                hits += [m for m in cases.finditer(s) if not PLACE_WORD.search(s[:m.start()])]
+            for m in hits:
                 if not p["city"] and not re.search(r"pow|powiat", s[max(0, m.start() - 400):m.start()], re.I):
                     continue  # an adjective outside a powiat list ("opolski" in a street name)
+                # "województwa lubelskiego - powiaty: ..." (three times on the page of 24.11.2026) names
+                # the voivodeship, not powiat lubelski: an adjective that the voivodeship pattern matched
+                # too counts only inside a powiat list, where the nearest word before it is "powiatu",
+                # "pow.", "powiecie" ("powiatu lubelskiego", "pow. chełmskiego i opolskiego"), not a
+                # voivodeship's name
+                if any(pos == m.start() for pos, _ in vh) and not in_powiat_list(s, m.start()):
+                    continue
                 prev = [pos for pos, v in vh if v == p["voivodeship"] and pos <= m.start()]
                 nxt = [pos for pos, v in vh if v == p["voivodeship"] and pos > m.start()]
                 dist = (m.start() - prev[-1]) if prev else ((nxt[0] - m.start()) + 10_000 if nxt else 20_000)
@@ -478,9 +524,10 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 4  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 3: the regions of #309 (#313);
-# 4: «zła jakość powietrza» is weather (#339) — re-parse cached alerts. Two parser changes open at once
-# take different numbers: the one that lands second conflicts here and keeps the higher, to re-parse too
+PARSER_VERSION = 5  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
+# (#339); 5: a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat
+# (#309) — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
+# second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
 
 
