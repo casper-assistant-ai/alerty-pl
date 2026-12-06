@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** test-improver: timeout-minutes 20 → 30 (#365) ([cf1ca08](https://github.com/casper-assistant-ai/alerty-pl/commit/cf1ca08))
+
 ## 1.36.4 (2026-12-06)
 
 ### fix

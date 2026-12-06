@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-06",
+   "time": "2026-12-06T18:43:47Z",
+   "sha": "cf1ca08",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "test-improver: timeout-minutes 20 → 30 (#365)",
+     "sha": "cf1ca08",
+     "date": "2026-12-06",
+     "time": "2026-12-06T18:43:47Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.4",
    "date": "2026-12-06",
    "time": "2026-12-06T13:51:52Z",
