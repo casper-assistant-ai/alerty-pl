@@ -87,3 +87,9 @@ gov.pl page into `tests/fixtures/` and add a test that checks category, regions,
 status. Do not change `scripts/`; if a test shows a parser bug, keep the test, mark it
 `@unittest.expectedFailure` and describe the bug in the PR body for the parser doctor.
 Run the tests, then open one PR, or call `noop` when coverage is already good.
+
+The step ends at the `timeout-minutes` of this file, and a session that sent nothing is lost
+(run 47642352381: killed at 20 minutes with no PR). Write the clock file at the first turn, as
+the Reliability rules of `AGENTS.md` say (your bash has no `date`: `python3` gives the time).
+Read nothing under `process/`. By 80% of the limit open the PR with the alert kinds that are
+done, one is a good run; the rest wait for the next week.
