@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.36.4",
+   "date": "2026-12-06",
+   "time": "2026-12-06T13:51:52Z",
+   "sha": "8dab6ee",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "a negated «nadaje się do spożycia» no longer ends a water alert (#355)",
+     "sha": "8dab6ee",
+     "date": "2026-12-06",
+     "time": "2026-12-06T13:51:52Z"
+    },
+    {
+     "type": "docs",
+     "scope": "agents",
+     "breaking": false,
+     "text": "two learned rules for builders: a merge the policy refuses, a PR that edits AGENTS.md (#358)",
+     "sha": "349eba3",
+     "date": "2026-12-06",
+     "time": "2026-12-06T13:51:16Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.3",
    "date": "2026-12-06",
    "time": "2026-12-06T11:11:46Z",

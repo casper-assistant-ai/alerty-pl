@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.4 (2026-12-06)
+
+### fix
+
+- **parser:** a negated «nadaje się do spożycia» no longer ends a water alert (#355) ([8dab6ee](https://github.com/casper-assistant-ai/alerty-pl/commit/8dab6ee))
+
+### docs
+
+- **agents:** two learned rules for builders: a merge the policy refuses, a PR that edits AGENTS.md (#358) ([349eba3](https://github.com/casper-assistant-ai/alerty-pl/commit/349eba3))
+
 ## 1.36.3 (2026-12-06)
 
 ### fix
