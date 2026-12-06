@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.36.2",
+   "date": "2026-12-06",
+   "time": "2026-12-06T03:21:10Z",
+   "sha": "e98a8c4",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "agents",
+     "breaking": false,
+     "text": "a run the quota gate skipped does not recover a health issue (#353)",
+     "sha": "e98a8c4",
+     "date": "2026-12-06",
+     "time": "2026-12-06T03:21:10Z"
+    },
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat (#351)",
+     "sha": "d616fca",
+     "date": "2026-12-06",
+     "time": "2026-12-06T03:08:55Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.1",
    "date": "2026-12-05",
    "time": "2026-12-05T07:58:51Z",

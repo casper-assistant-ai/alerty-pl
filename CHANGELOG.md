@@ -2,6 +2,13 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.2 (2026-12-06)
+
+### fix
+
+- **agents:** a run the quota gate skipped does not recover a health issue (#353) ([e98a8c4](https://github.com/casper-assistant-ai/alerty-pl/commit/e98a8c4))
+- **parser:** a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat (#351) ([d616fca](https://github.com/casper-assistant-ai/alerty-pl/commit/d616fca))
+
 ## 1.36.1 (2026-12-05)
 
 ### fix
