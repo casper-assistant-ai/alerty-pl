@@ -80,15 +80,29 @@ function minutes(a, b) {
 }
 
 /**
+ * Whether the quota gate (scripts/zai_gate.py) skipped a `success` run: its `agent` job is `skipped`. Such a run is
+ * green in ten seconds and says nothing about the agent (on 2026-11-30 the skip of 46486835035, 18:40 UTC, shut
+ * the process-doctor's #316 over two failed runs; the re-run of 21:26 UTC was the run that did the work).
+ */
+function gateSkipped(jobs) {
+  const agent = (jobs || []).find((j) => j.name === "agent");
+  return !!agent && agent.conclusion === "skipped";
+}
+
+/**
  * The failure streak of one workflow: runs newest first (those of countedRuns), jobsOf(run) gives its jobs.
- * Returns {streak: [{run, steps, mins}], recovered: run|null}; recovered is the newest good run.
+ * Returns {streak: [{run, steps, mins}], recovered: run|null}; recovered is the newest good run. A `success` run
+ * that the quota gate skipped (gateSkipped) is passed over like a NEUTRAL one: it recovers nothing.
  */
 async function streakOf(runs, jobsOf) {
   const streak = [];
   for (const run of runs) {
     if (run.status !== "completed" || NEUTRAL.has(run.conclusion)) continue;
-    if (run.conclusion === "success") return { streak, recovered: run };
     const jobs = await jobsOf(run);
+    if (run.conclusion === "success") {
+      if (gateSkipped(jobs)) continue; // the agent never ran: neither a recovery nor a failure
+      return { streak, recovered: run };
+    }
     const steps = failedSteps(jobs);
     if (!steps.length) return { streak, recovered: run }; // only an ignored step failed: the agent did its work
     const agent = (jobs || []).find((j) => j.name === "agent");
