@@ -155,8 +155,11 @@ def category(title, body):
 
 def split_updates(body):
     """[(time 'HH:MM' or None, chunk)] in page order. The page starts with the first message,
-    then 'Aktualizacja - g. HH:MM' blocks, usually newest first."""
-    parts = re.split(r"(?:Aktualizacja\s*[-–—]?\s*(?:g(?:odz)?\.?\s*)?|^|\n|-{3,}\s*)(\d{1,2}[:.]\d{2})(?=\s*(?:\n|„|\"|$))",
+    then 'Aktualizacja - g. HH:MM' blocks, usually newest first. The heading also comes as
+    'Aktualizacja! - g.19:20' and 'Aktualizacja! - godzina: 16:18' (the air alerts of 10.11 to 24.11.2026):
+    with those three kept in the first chunk the alert read as one update, ended, at midnight."""
+    parts = re.split(r"(?:Aktualizacja\s*!?\s*[-–—]?\s*(?:godzina\s*:|g(?:odz)?\.?)?\s*|^|\n|-{3,}\s*)"
+                     r"(\d{1,2}[:.]\d{2})(?=\s*(?:\n|„|\"|$))",
                      body)
     out = [(None, parts[0])]
     for i in range(1, len(parts) - 1, 2):
@@ -345,6 +348,10 @@ def parse_detail(page_html, gaz, title="", date=None):
             "regions": {k: sorted(v) for k, v in all_regions.items()}}
 
 
+# the window of a drill in its message, «w godz. 7.00-19.00», with the day the message names before it
+WINDOW = re.compile(r"(?:(\d{1,2})\.(\d{2})\)?\s*)?w godz\.?\s*(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})")
+
+
 def status(alert, now):
     """active / ended / expired, with started_at and last_at in ISO time (Warsaw)."""
     day = dt.date.fromisoformat(alert["date"])
@@ -356,11 +363,19 @@ def status(alert, now):
 
     start = at(times[0]) if times else dt.datetime.combine(day, dt.time(0, 0), TZ)
     last = at(times[-1]) if times else start
-    m = re.search(r"w godz\.?\s*(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})", json.dumps(alert, ensure_ascii=False))
+    m = WINDOW.search(json.dumps(alert, ensure_ascii=False))
     end_planned = None
     if m and alert["category"] == "drill":
-        start = dt.datetime.combine(day, dt.time(int(m.group(1)), int(m.group(2))), TZ)
-        end_planned = dt.datetime.combine(day, dt.time(int(m.group(3)), int(m.group(4))), TZ)
+        wday = day
+        if m.group(1):  # the message names the day of the window: «Jutro (21.07) w godz. 7.00-19.00» (20.07.2026)
+            try:
+                wday = dt.date(day.year, int(m.group(2)), int(m.group(1)))
+            except ValueError:  # no such day in that year
+                wday = day
+            if wday < day - dt.timedelta(days=300):  # announced at the end of a year, held in the next
+                wday = dt.date(day.year + 1, int(m.group(2)), int(m.group(1)))
+        start = dt.datetime.combine(wday, dt.time(int(m.group(3)), int(m.group(4))), TZ)
+        end_planned = dt.datetime.combine(wday, dt.time(int(m.group(5)), int(m.group(6))), TZ)
     latest = alert["updates"][0] if alert["updates"] else {"ended": False}
     if latest["ended"]:
         st = "ended"
@@ -529,9 +544,11 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 6  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
+PARSER_VERSION = 7  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
 # (#339); 5: a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat
-# (#309); 6: «nie nadaje się do spożycia» does not end a water alert (the pinned case of PR #287)
+# (#309); 6: «nie nadaje się do spożycia» does not end a water alert (the pinned case of PR #287);
+# 7: «Aktualizacja! - g.19:20» and «godzina: 16:18» split the updates (the air alerts of 10.11 to 24.11.2026)
+# and the day before «w godz.» is the day of a drill's window
 # — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
 # second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
