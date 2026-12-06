@@ -444,9 +444,9 @@ class StreetNamedLikeACity(unittest.TestCase):
 
 
 class WaterAlertWithNegatedAllClear(unittest.TestCase):
-    """Water alert of 17.10 for five villages of pow. polkowicki: 'nie nadaje się do spożycia'. The
-    ENDED pattern 'nadaje się do spożycia' has no guard against 'nie', so the parser ends the alert
-    on its own first message and the map never showed it as active."""
+    """Water alert of 17.10 for five villages of pow. polkowicki: 'nie nadaje się do spożycia'. ENDED
+    has a guard against 'nie' before 'nadaje się do spożycia' (without it the parser ended the alert
+    on its own first message and the map never showed it as active)."""
     def setUp(self):
         self.a = rcb.parse_detail(page("alert-rcb---niezdatna-woda-1710.html"), GAZ,
                                   title="Alert RCB - niezdatna woda (17.10)", date="2026-10-17")
@@ -463,19 +463,31 @@ class WaterAlertWithNegatedAllClear(unittest.TestCase):
         self.assertIsNone(self.a["updates"][0]["time"])
         self.assertIn("nie nadaje się do spożycia", self.a["updates"][0]["message"])
 
-    @unittest.expectedFailure
     def test_the_message_does_not_end_the_alert(self):
-        # BUG: ENDED matches 'nadaje się do spożycia' inside 'nie nadaje się do spożycia'.
+        # ENDED used to match 'nadaje się do spożycia' inside 'nie nadaje się do spożycia'.
         self.assertFalse(self.a["updates"][0]["ended"])
 
-    @unittest.expectedFailure
     def test_status_lasts_the_seven_days_of_the_water_ttl(self):
-        # BUG: ended at once, started and last at midnight; the 168 h water TTL keeps it active
+        # no time on the page: started and last at midnight; the 168 h water TTL keeps it active
         # to 24.10.
         at = lambda d, h: dt.datetime(2026, 10, d, h, tzinfo=rcb.TZ)
         self.assertEqual(rcb.status(self.a, at(17, 10))[0], "active")
         self.assertEqual(rcb.status(self.a, at(23, 10))[0], "active")
         self.assertEqual(rcb.status(self.a, at(25, 10))[0], "expired")
+
+    def test_an_all_clear_still_ends_the_alert(self):
+        # the guard is 'nie' right before the words, in any case and over any space: the all-clear
+        # «Woda nadaje się do spożycia tylko po przegotowaniu» (22.09 and 05.08.2026) ends as before,
+        # and so does a «nie» that belongs to another sentence
+        for unfit in ("Woda nie nadaje się do spożycia i celów higienicznych.",
+                      "Uwaga! Nie nadaje się do spożycia ani do celów sanitarnych.",
+                      "Woda\nnie nadaje się do spożycia."):
+            with self.subTest(unfit=unfit):
+                self.assertIsNone(re.search(rcb.ENDED, unfit, re.I))
+        for fit in ("Woda w Chocianowie nadaje się do spożycia tylko po przegotowaniu.",
+                    "Woda jest już zdatna. Nie trzeba jej gotować: nadaje się do spożycia."):
+            with self.subTest(fit=fit):
+                self.assertIsNotNone(re.search(rcb.ENDED, fit, re.I))
 
 
 class VoivodeshipBeforeAHyphen(unittest.TestCase):
