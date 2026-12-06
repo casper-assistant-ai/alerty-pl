@@ -317,28 +317,57 @@ class NationwideDrillAlert(unittest.TestCase):
         self.assertFalse(self.a["updates"][0]["ended"])
 
     def test_status_window_from_dotted_times(self):
+        # The window is on the day the message names, «Jutro (21.07)», not on the publication day
+        # (20.07): anchored to 20.07 the drill read as ended while it ran (21.07, 7.00 to 19.00).
         st, started, last = rcb.status(self.a, dt.datetime(2026, 7, 20, 8, 0, tzinfo=rcb.TZ))
-        self.assertEqual(st, "active")  # inside 7.00-19.00 on the publication day
-        self.assertEqual(started, "2026-07-20T07:00:00+02:00")
-        self.assertEqual(rcb.status(self.a, dt.datetime(2026, 7, 20, 6, 0, tzinfo=rcb.TZ))[0],
-                         "planned")
+        self.assertEqual((st, started), ("planned", "2026-07-21T07:00:00+02:00"))
+        self.assertEqual(rcb.status(self.a, dt.datetime(2026, 7, 21, 6, 0, tzinfo=rcb.TZ))[0], "planned")
+        self.assertEqual(rcb.status(self.a, dt.datetime(2026, 7, 21, 20, 0, tzinfo=rcb.TZ))[0], "ended")
 
-    @unittest.expectedFailure
     def test_status_jutro_shifts_window_to_next_day(self):
-        # BUG: the message says 'Jutro (21.07) w godz. 7.00-19.00' but status() anchors the
-        # window to the publication date (20.07), so during the real drill (21.07 morning)
-        # the map already shows the alert as ended. See the PR body.
         now = dt.datetime(2026, 7, 21, 8, 0, tzinfo=rcb.TZ)
         self.assertEqual(rcb.status(self.a, now)[0], "active")
+        self.assertEqual(rcb.status(self.a, now)[1], "2026-07-21T07:00:00+02:00")
+
+    def test_window_day_of_another_year_or_no_such_day(self):
+        def drill(date, message):
+            return {"date": date, "category": "drill", "updates": [{"time": None, "message": message, "ended": False}]}
+        at = lambda y, mo, d, h: dt.datetime(y, mo, d, h, 0, tzinfo=rcb.TZ)
+        # announced on 31.12 for the next day: 2.01 is in the next year
+        new_year = drill("2026-12-31", "Uwaga! Jutro (2.01) w godz. 7.00-19.00 na terenie całego kraju.")
+        self.assertEqual(rcb.status(new_year, at(2026, 12, 31, 8))[0], "planned")
+        self.assertEqual(rcb.status(new_year, at(2027, 1, 2, 8)), ("active", "2027-01-02T07:00:00+01:00",
+                                                                  "2026-12-31T00:00:00+01:00"))
+        # a day the calendar has not: the window stays on the day of the alert, as without a date
+        no_day = drill("2026-07-20", "Uwaga! Jutro (31.02) w godz. 7.00-19.00 na terenie całego kraju.")
+        self.assertEqual(rcb.status(no_day, at(2026, 7, 20, 8))[:2], ("active", "2026-07-20T07:00:00+02:00"))
+
+
+class UpdateHeadings(unittest.TestCase):
+    """Every heading split_updates() reads, with the time that follows it: the plain forms and the
+    two that kept the air alerts of 2026 from splitting ('Aktualizacja! - g.19:20' and
+    'Aktualizacja! - godzina: 16:18', the saved page of 24.11)."""
+
+    def test_every_form_of_the_heading_splits(self):
+        for heading, time in (("Aktualizacja - g. 19:20", "19:20"), ("Aktualizacja - g.19:20", "19:20"),
+                              ("Aktualizacja g. 19:20", "19:20"), ("Aktualizacja godz. 19:20", "19:20"),
+                              ("Aktualizacja – 19:20", "19:20"), ("Aktualizacja! - g.19:20", "19:20"),
+                              ("Aktualizacja! - godzina: 16:18", "16:18"), ("Aktualizacja - godzina: 16:18", "16:18")):
+            with self.subTest(heading=heading):
+                body = '"UWAGA! Alert."\n' + heading + '\n„UWAGA! Zakończył się atak. Brak zagrożenia.”\n'
+                self.assertEqual(rcb.split_updates(body),
+                                 [(None, '"UWAGA! Alert."'), (time, "„UWAGA! Zakończył się atak. Brak zagrożenia.”")])
 
 
 class AirAlertUpdatesUnderAktualizacjaWithBang(unittest.TestCase):
     """Air alert of 24.11 with three updates under 'Aktualizacja! - g.19:20', 'Aktualizacja! - g.19:10'
-    and 'Aktualizacja! - godzina: 16:18'. split_updates() reads 'Aktualizacja - g. HH:MM' only, so
-    those headings stay in the first chunk: the page becomes one update whose message is the alert,
-    whose ended flag comes from the two all-clear quotes and whose times are midnight. The same
-    one-update, ended record is in alerts.json for the air alerts of 09.11, 23.10, 21.10, 20.10,
-    19.10, 18.10, 16.10, 15.10, 13.10, 11.10 and 10.10."""
+    and 'Aktualizacja! - godzina: 16:18'. Until parser 7 split_updates() read 'Aktualizacja - g. HH:MM'
+    only, so those headings stayed in the first chunk: the page became one update whose message was
+    the alert, whose ended flag came from the two all-clear quotes and whose times were midnight. On
+    6.12.2026 the committed alerts.json (parser 6) held that one-update, ended record for 17 air
+    alerts: the next Update data run re-parses the four on its three pages (both of 05.12, 24.11 and
+    09.11; parser 7 re-parses every alert it lists), and 03.12 and the twelve of 23.10 to 10.10 keep
+    theirs until a backfill reads their pages."""
     ELEVEN = ["lubelskie/bilgorajski", "lubelskie/chelm", "lubelskie/chelmski",
               "lubelskie/hrubieszowski", "lubelskie/krasnostawski", "lubelskie/leczynski",
               "lubelskie/swidnicki", "lubelskie/tomaszowski", "lubelskie/wlodawski",
@@ -360,14 +389,12 @@ class AirAlertUpdatesUnderAktualizacjaWithBang(unittest.TestCase):
         self.assertEqual(self.a["regions"]["voivodeships"], ["lubelskie"])
         self.assertEqual(self.a["regions"]["whole"], [])
 
-    @unittest.expectedFailure
     def test_updates_newest_first(self):
-        # BUG: the '!' after 'Aktualizacja' and the 'godzina:' for 'g.' keep the three headings from
-        # splitting the page: one update, ended, started and last at midnight. See the PR body.
+        # 'Aktualizacja! - g.19:20' and 'Aktualizacja! - godzina: 16:18' split the page: before, the three
+        # headings stayed in the first chunk and the alert read as one update, ended, at midnight.
         self.assertEqual([(u["time"], u["ended"]) for u in self.a["updates"]],
                          [("19:20", True), ("19:10", False), ("16:18", True), (None, False)])
 
-    @unittest.expectedFailure
     def test_status_has_the_times_of_the_updates(self):
         st, started, last = rcb.status(self.a, dt.datetime(2026, 11, 24, 20, 0, tzinfo=rcb.TZ))
         self.assertEqual((st, started, last),
