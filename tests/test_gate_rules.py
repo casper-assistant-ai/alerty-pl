@@ -683,6 +683,7 @@ class GateOwnState(unittest.TestCase):
 
     def test_with_diff_leaves_out_a_carried_hunk_whose_context_changed_and_fails_on_one_that_fits_neither_way(self):
         diff = self.DIFF_330.read_text(encoding="utf-8")
+        patched = with_diff(GATE, diff)  # the gate with every hunk of the diff, before and after #330 is on main
 
         def reworded(gate):  # a later change to the last context line of hunk 2 (finding 5 of the audit edits there)
             lines = gate.splitlines()
@@ -692,11 +693,16 @@ class GateOwnState(unittest.TestCase):
 
         # the diff applied, then a context line of a hunk changed: the gate carries every hunk, one under a
         # context that moved since, so nothing is applied and nothing fails (the reverse check alone refuses hunk 2)
-        applied = reworded(with_diff(GATE, diff))
+        applied = reworded(patched)
         self.assertEqual(with_diff(applied, diff).splitlines(), applied.splitlines())
-        # the same changed line on the gate that lacks the hunk: it fits neither as it is nor as applied
+        # the same changed line on a gate that lacks the two lines hunk 2 adds: it fits neither as it is nor as
+        # applied. That gate is cut from the patched one, never from GATE: the gate of main carries hunk 2 from the
+        # day #330 is on it, and a gate that lacks nothing would not be refused. (The needle keeps the gate's other
+        # `git fetch ... "refs/pull/$n/head"` line, which ends in `&&`, not in a backslash.)
+        lacks = self.without(self.without(applied, 'refs/pull/$n/head" \\'), "the head of #$n could not be fetched")
+        self.assertEqual(len(lacks.splitlines()), len(applied.splitlines()) - 2)  # exactly hunk 2's two lines are gone
         with self.assertRaises(AssertionError) as refused:
-            with_diff(reworded(GATE), diff)
+            with_diff(lacks, diff)
         self.assertTrue(str(refused.exception).startswith("hunk 2 of the diff fits the gate neither as it is nor as applied"),
                         refused.exception)
 
