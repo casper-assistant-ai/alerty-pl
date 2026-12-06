@@ -64,7 +64,12 @@ CATEGORIES = [
     ("fire", r"pożar"),
     ("chemical", r"chemiczn|skażen|substancj"),
 ]
-ENDED = r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia|nadaje się do spożycia|przywrócon\w*|zniesion\w*"
+# 'nadaje się do spożycia' ends a water alert unless the word 'nie' stands before it: «woda nie
+# nadaje się do spożycia» is the alert itself (17.10.2026), which ENDED ended on its own first
+# message. The \b is part of the guard: a word that merely ends in «nie» (ponownie, w gminie) does
+# not hold an all-clear back
+ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia|(?<!\bnie\s)nadaje się do spożycia"
+         r"|przywrócon\w*|zniesion\w*")
 # how long an alert counts as current after its last update, by category (hours)
 TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fire": 24,
        "chemical": 48, "other": 24}
@@ -524,9 +529,10 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 5  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
+PARSER_VERSION = 6  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
 # (#339); 5: a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat
-# (#309) — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
+# (#309); 6: «nie nadaje się do spożycia» does not end a water alert (the pinned case of PR #287)
+# — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
 # second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
 
