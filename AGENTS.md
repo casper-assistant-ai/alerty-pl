@@ -237,7 +237,10 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   An item of `process/improvements.md` marked **Take this first** is your next improvement PR, before
   a product item of the Process block, whatever its section [engine-crash: doctor runs 46418880313,
   46462965843, 47163563867 and 47190848744 died in the step that runs `scripts/agent_failures.py`,
-  whose retry item waited unbuilt from 11-30 to 12-05].
+  whose retry item waited unbuilt from 11-30 to 12-05]. A `dev-task` whose file is not in your
+  `allowed-files` (the ledger `process/failure-patterns.md`, `AGENTS.md`) is the builder its «Who»
+  names: say so in one comment and leave it open, never a PR [safe-outputs, run 47697748075: 21
+  minutes on #373, then `create_pull_request` refused the patch].
 - every agent: the step limit (`timeout-minutes`) ends the CLI step as a failure and the whole
   session is lost, so by 80% of the limit send what is done — the PR, the issue or `noop` — and
   stop; the issue-worker's minute 35 is this rule at 50 [timeout, site-fixer runs 45248741714 and
@@ -328,5 +331,6 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
   minute, before the CLI, the exit line as the only evidence) [engine-crash, recurring: doctor runs
-  46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621].
+  46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621]. A `dev-task`
+  whose file is this ledger is yours: its row goes into your next ledger PR.
 <!-- reliability:end -->
