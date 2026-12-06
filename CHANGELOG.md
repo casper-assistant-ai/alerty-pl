@@ -10,6 +10,8 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-06, dev share 30% (#370) ([27db55a](https://github.com/casper-assistant-ai/alerty-pl/commit/27db55a))
+- **process:** ledger of 2026-12-06 22:56 UTC, a refused PR for the ledger and a rule for the issue-worker (#376) ([c48eddb](https://github.com/casper-assistant-ai/alerty-pl/commit/c48eddb))
 - **process:** ledger of 2026-12-06 19:23 UTC: the silent row fixed, a recheck row opened (#371) ([f0c6ab0](https://github.com/casper-assistant-ai/alerty-pl/commit/f0c6ab0))
 
 ## 1.36.5 (2026-12-06)

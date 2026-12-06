@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2026-12-06",
-   "time": "2026-12-06T20:31:52Z",
-   "sha": "f0c6ab0",
+   "time": "2026-12-06T23:32:07Z",
+   "sha": "27db55a",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-06, dev share 30% (#370)",
+     "sha": "27db55a",
+     "date": "2026-12-06",
+     "time": "2026-12-06T23:32:07Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-06 22:56 UTC, a refused PR for the ledger and a rule for the issue-worker (#376)",
+     "sha": "c48eddb",
+     "date": "2026-12-06",
+     "time": "2026-12-06T23:31:32Z"
+    },
     {
      "type": "chore",
      "scope": "process",
