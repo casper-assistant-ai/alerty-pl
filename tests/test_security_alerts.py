@@ -31,6 +31,29 @@ class SecurityAlertsTest(unittest.TestCase):
         alerts = [{"kind": "code-scanning", "number": 1}, {"kind": "code-scanning", "number": 9}]
         self.assertEqual([a["number"] for a in sa.mark_pending(alerts, refs)], [9])
 
+    def test_the_fixer_pr_is_known_by_its_footer_and_author_not_by_its_title(self):
+        # security audit #329, finding 3: any account could title a PR `[security-fixer] ...` and, with an
+        # `Alerts:` line, keep the fixer from an alert; the gate's rule since #164 is the footer and the author
+        bot, stranger = {"login": "github-actions[bot]"}, {"login": "someone"}
+        footer = ("Fix.\n\nAlerts: code-scanning#40\n\n<!-- gh-aw-workflow-id: security-fixer -->\n"
+                  "<!-- gh-aw-agentic-workflow: Security fixer, engine: claude, model: glm-5.4, id: 1, "
+                  "workflow_id: security-fixer, run: https://example.invalid/a/actions/runs/1 -->\n"
+                  "<!-- gh-aw-execution: {} -->\n")
+        fixer = {"number": 50, "user": bot, "title": "any title", "body": footer}
+        titled = {"number": 51, "user": stranger, "title": "[security-fixer] tidy", "body": "Alerts: code-scanning#40"}
+        self.assertEqual([p["number"] for p in sa.fixer_prs([fixer, titled])], [50])
+        self.assertTrue(sa.fixer_prs([fixer])[0]["is_pr"])
+        for bad in (titled,
+                    {**titled, "user": bot},                                              # the bot, no footer
+                    {**fixer, "body": footer.replace("security-fixer", "issue-worker")},   # another agent's footer
+                    {**fixer, "body": footer + "text after the footer"},                   # the footer must end the body
+                    {**fixer, "body": footer.replace("<!-- gh-aw-workflow-id: security-fixer -->",
+                                                      "<!-- gh-aw-workflow-id: security-fixer -->\n<!-- gh-aw-workflow-id: issue-worker -->")}):
+            self.assertFalse(sa.is_security_fixer_pr(bad), bad["number"])
+        # so only the fixer's PR covers an alert; the titled one hides nothing
+        refs = sa.covered_refs(sa.fixer_prs([fixer, titled]) + [{"number": 60, "body": "Alerts: dependabot#7"}])
+        self.assertEqual(refs, {"code-scanning#40": "PR #50", "dependabot#7": "issue #60"})
+
     def test_dismissal_reasons(self):
         self.assertEqual(sa.check_dismissal("code-scanning", "false_positive", "x" * 30)[0], "false positive")
         self.assertEqual(sa.check_dismissal("dependabot", "not_used", "x" * 30)[0], "not_used")

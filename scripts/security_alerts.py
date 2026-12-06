@@ -8,7 +8,10 @@
 `collect` reads every open alert: code scanning (CodeQL, with the data flow of each result from the
 latest SARIF on the default branch), code quality findings, Dependabot and secret scanning. Secret
 values are never kept. It marks the alerts that an open security-fixer PR or an open security issue
-already names in a line `Alert: <kind>#<number>`. A kind the token cannot read is listed under
+already names in a line `Alert: <kind>#<number>`. A PR is the security-fixer's by the footer gh-aw
+appends to its body and by its author, github-actions[bot], never by its title, which any account can
+write (security audit #329, finding 3; the gate's rule since #164, `scripts/gate_rules.py`); an open
+security issue carries the label `security`. A kind the token cannot read is listed under
 `unreadable` with the reason (the workflow's GITHUB_TOKEN reads code scanning only; the repository
 secret SECURITY_ALERTS_TOKEN, a fine-grained token for this repository with Code scanning, Dependabot
 and Secret scanning alerts, read and write, reads all of them).
@@ -29,6 +32,11 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+# the one footer rule of the repository (python3 -I puts no script directory on the path)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gate_rules import BOT, SECURITY_FIXER, workflow_of
 
 API = "https://api.github.com"
 KINDS = ("code-scanning", "code-quality", "dependabot", "secret-scanning")
@@ -134,6 +142,19 @@ def from_secret_scanning(a):
             "created_at": a.get("created_at")}
 
 
+def is_security_fixer_pr(pr):
+    """Pure: whether an open PR (the `pulls` list's item) is the security-fixer's: by the footer gh-aw
+    appends to its body and by its author, never by its title (any account can title a PR
+    `[security-fixer] ...` and hide an alert from the fixer with an `Alerts:` line)."""
+    return ((pr.get("user") or {}).get("login") == BOT
+            and workflow_of(pr.get("body")) == SECURITY_FIXER)
+
+
+def fixer_prs(prs):
+    """Pure: the security-fixer's PRs among the open PRs, each marked as a PR for covered_refs."""
+    return [{**p, "is_pr": True} for p in prs if is_security_fixer_pr(p)]
+
+
 def covered_refs(items):
     """Pure: {"kind#n": "PR #12" | "issue #13"} from open PRs and issues that name alerts."""
     refs = {}
@@ -225,9 +246,7 @@ def collect(repo):
             report["unreadable"]["code-scanning data flows"] = str(e)
     refs = {}
     try:
-        prs = [p for p in paged(f"{base}/pulls?state=open") if (p.get("title") or "").startswith("[security-fixer] ")]
-        for p in prs:
-            p["is_pr"] = True
+        prs = fixer_prs(paged(f"{base}/pulls?state=open"))
         issues = paged(f"{base}/issues?state=open&labels=security")
         refs = covered_refs(prs + [i for i in issues if not i.get("pull_request")])
     except ApiError as e:
