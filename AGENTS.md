@@ -200,6 +200,19 @@ The agent-coach workflow keeps this block (bounded edits, each with its evidence
 - Run the checks on the exact tree you push (unittest with the node suite, the one-page live
   parse, `node --check` on every `docs/*.js`, html-validate on `docs/*.html`, `ruff check --ignore-noqa .`, `npx eslint .`) and quote their real output in the PR body; a
   green claim the CI contradicts costs a fixer round [PR #22, CI run 44997317672].
+- Builders: an agent PR that is approved and green and still refused by the base branch policy
+  (its code scanning check went `neutral` or ended `action_required`) does not merge by waiting:
+  the gate logs the refused merge every round and says nothing on the PR. Open the change anew
+  from current main, byte for byte, and shut the waiting PR with the reason
+  [PR #333: approved 2026-12-03, refused to 2026-12-06, its replacement #354 merged in 3 hours,
+  issue-worker run 47622564086; PR #313: opened 2026-11-30, its CodeQL run ended
+  `action_required`, shut unmerged 2026-12-05, the same change anew as #351 merged in 19 hours].
+- Builders: a PR that edits `AGENTS.md` gets no repair round: the fixer's push refuses that
+  file, so a `changes` verdict on a rule's wording, a title or a body shuts the PR with nothing
+  landed. Write the title, the body and each rule from the diff you push, each claim no wider
+  than its evidence, and keep the test in the same PR so that it can land alone
+  [PR #294, the coach's: shut 2026-11-29 on the rewording of one rule, its test landed apart as
+  #308; PRs #292 and #228, shut on their own words].
 <!-- learned:end -->
 
 ## Reliability rules
