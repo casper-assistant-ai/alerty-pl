@@ -445,8 +445,8 @@ class StreetNamedLikeACity(unittest.TestCase):
 
 class WaterAlertWithNegatedAllClear(unittest.TestCase):
     """Water alert of 17.10 for five villages of pow. polkowicki: 'nie nadaje się do spożycia'. ENDED
-    has a guard against 'nie' before 'nadaje się do spożycia' (without it the parser ended the alert
-    on its own first message and the map never showed it as active)."""
+    has a guard against the word 'nie' before 'nadaje się do spożycia' (without it the parser ended
+    the alert on its own first message and the map never showed it as active)."""
     def setUp(self):
         self.a = rcb.parse_detail(page("alert-rcb---niezdatna-woda-1710.html"), GAZ,
                                   title="Alert RCB - niezdatna woda (17.10)", date="2026-10-17")
@@ -476,15 +476,21 @@ class WaterAlertWithNegatedAllClear(unittest.TestCase):
         self.assertEqual(rcb.status(self.a, at(25, 10))[0], "expired")
 
     def test_an_all_clear_still_ends_the_alert(self):
-        # the guard is 'nie' right before the words, in any case and over any space: the all-clear
-        # «Woda nadaje się do spożycia tylko po przegotowaniu» (22.09 and 05.08.2026) ends as before,
-        # and so does a «nie» that belongs to another sentence
+        # the guard is the word 'nie' right before the words, in any case and over any space: an
+        # all-clear ends the alert as before, also one whose last word before ends in 'nie' (the
+        # guard without \b ate «ponownie nadaje się» and «w gminie nadaje się»), and so does a «nie»
+        # that belongs to another sentence. Open case, not an all-clear: «Woda nadaje się do spożycia
+        # tylko po przegotowaniu» (24.09.2024, 23.10.2025, 05.08 and 22.09.2026: 4 archived alerts) is
+        # a boil-water notice that ENDED still ends at once; the parser stays as it is for it and it
+        # takes its own saved page
         for unfit in ("Woda nie nadaje się do spożycia i celów higienicznych.",
                       "Uwaga! Nie nadaje się do spożycia ani do celów sanitarnych.",
                       "Woda\nnie nadaje się do spożycia."):
             with self.subTest(unfit=unfit):
                 self.assertIsNone(re.search(rcb.ENDED, unfit, re.I))
-        for fit in ("Woda w Chocianowie nadaje się do spożycia tylko po przegotowaniu.",
+        for fit in ("Woda już nadaje się do spożycia.",
+                    "Woda ponownie nadaje się do spożycia.",
+                    "Woda w całej gminie nadaje się do spożycia.",
                     "Woda jest już zdatna. Nie trzeba jej gotować: nadaje się do spożycia."):
             with self.subTest(fit=fit):
                 self.assertIsNotNone(re.search(rcb.ENDED, fit, re.I))
