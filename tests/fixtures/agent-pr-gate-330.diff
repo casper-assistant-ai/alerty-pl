@@ -1,0 +1,59 @@
+--- a/.github/workflows/agent-pr-gate.yml
++++ b/.github/workflows/agent-pr-gate.yml
+@@ -69,6 +69,9 @@
+           set -u
+           git config user.name "alerty-pl bot"
+           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
++          # The gate's own git and gh read no file a PR wrote (security audit #329, finding 1): its HOME is a
++          # directory the PR's code never runs in; the PR's checks get another one below
++          mkdir -p "$RUNNER_TEMP/gate-home" && export HOME="$RUNNER_TEMP/gate-home" XDG_CONFIG_HOME="$RUNNER_TEMP/gate-home/.config"
+           MAX_FIX=3
+           busy() { gh run list --workflow "$1" --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length'; }
+           # A provider outage (z.ai 529, or 429 [1308] «Usage limit reached») ends a run at its first turns: on
+@@ -160,6 +163,11 @@
+             [ "$kind" = agent ] && { gh pr ready "$n" 2>/dev/null || true; }
+             # CI on a PR by github-actions[bot] waits for an approval; nobody else gives it
+             sha=$(gh pr view "$n" --json headRefOid --jq .headRefOid)
++            # Both paths of a rename count (security audit #329, finding 4): `gh pr diff --name-only` lists a
++            # renamed file by its new path alone, so `git mv server/app.py scripts/x.py` passed the allow-list,
++            # PROTECTED and live_check, and the squash merge deleted server/app.py from main
++            git fetch -q origin main && git fetch -q origin "refs/pull/$n/head" \
++              || { echo "the head of #$n could not be fetched: the next round looks again"; echo "::endgroup::"; continue; }
+             gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" --paginate > "/tmp/comments-$n.json"
+             # fix attempts so far (after the last stop, when an owner handed the PR back), and the
+             # requests and fixer answers for this exact head
+@@ -184,7 +192,8 @@
+             for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&status=action_required" --jq '.workflow_runs[].id'); do
+               gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$r/approve" >/dev/null && echo "approved CI run $r"
+             done
+-            files=$(gh pr diff "$n" --name-only)
++            files=$(git diff --no-renames --name-only "origin/main...$sha" \
++              || { echo "the diff of #$n could not be read: the next round looks again"; echo "::endgroup::"; continue; }
+             case "$kind" in
+               agent)
+                 # the security-fixer also fixes CodeQL alerts in the vendored gh-cao dashboard: known by
+@@ -247,6 +256,9 @@
+             # from here to the export below the tree is the PR's code and it runs without the gate's write
+             # token (security audit #173): GH_TOKEN leaves the environment until the checks are over
+             gate_token=$GH_TOKEN; unset GH_TOKEN
++            # the PR's code may write its own HOME and XDG config (git's core.fsmonitor, an alias, gh's), so it
++            # gets a fresh one that no git or gh of the gate reads (security audit #329, finding 1)
++            gate_home=$HOME; mkdir -p "$RUNNER_TEMP/pr-home" && export HOME="$RUNNER_TEMP/pr-home" XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"
+             ok=1; log="/tmp/gate-log-$n.txt"; : > "$log"
+             # local only, never pushed; it cannot conflict (merge-tree said so above)
+             git merge -q --no-edit origin/main >/dev/null 2>&1 || { ok=0; echo "FAILED: merge of origin/main" | tee -a "$log"; git merge --abort 2>/dev/null; }
+@@ -261,8 +273,14 @@
+               { live_check 2>&1 || { ok=0; echo "FAILED: live service start (server/)"; }; } | tee -a "$log"
+             fi
+             grep -q '^FAILED: ' "$log" && ok=0
++            # back in the gate's HOME before its token returns, so no git or gh of the gate reads a config the
++            # PR's code wrote (security audit #329, finding 1)
++            export HOME="$gate_home" XDG_CONFIG_HOME="$gate_home/.config"; unset gate_home
+             export GH_TOKEN=$gate_token; unset gate_token
+             git checkout -q main
++            # a file the PR's tests left modified (gate_rules.py among them) or untracked is gone before any
++            # script of main runs with the token (security audit #329, finding 1)
++            git reset -q --hard && git clean -fdxq
+             if [ "$ok" != 1 ]; then
+               request_fix "$(grep '^FAILED: ' "$log" | sed 's/^FAILED: //' | paste -sd, - | sed 's/,/, /g') failed on $sha (gate run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." "$log"
+               echo "::endgroup::"; continue

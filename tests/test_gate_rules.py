@@ -551,14 +551,38 @@ def rename_problems(gate):
     return problems
 
 
+def with_diff(gate, diff):
+    """`gate` with the unified diff `diff` applied to a copy of it, hunk by hunk with `git apply` outside a
+    repository; the diff's target is the gate's own path. A hunk the gate carries already is left out, so it is
+    what the diff makes of the gate before, after and in the middle of its landing. A hunk that fits the gate
+    neither as it is nor as applied (the gate changed under it) fails here, saying which."""
+    head, *hunks = re.split(r"(?m)^(?=@@ )", diff)
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp, ".github", "workflows", "agent-pr-gate.yml")
+        target.parent.mkdir(parents=True)
+        target.write_text(gate, encoding="utf-8")
+        patch = Path(tmp, "hunk.diff")
+
+        def apply(*args):
+            return subprocess.run(["git", "apply", *args, str(patch)], cwd=tmp, capture_output=True).returncode
+
+        for i, hunk in enumerate(hunks, 1):
+            patch.write_text(head + hunk, encoding="utf-8")
+            if apply():  # refused: the gate carries it already, or it changed under it
+                assert apply("--reverse", "--check") == 0, f"hunk {i} of the diff fits the gate neither as it is nor as applied:\n{hunk}"
+        return target.read_text(encoding="utf-8")
+
+
 class GateOwnState(unittest.TestCase):
     """#331 (security audit #329, findings 1 and 4): no file and no config a PR wrote decides what the gate merges.
 
     The three pins on the gate of main are skipped while the patch of the workflow-change issue #330 is not on main
     (it changes the gate's `run:` script, which only Casper or the owner lands): an expected failure would be an
     unexpected success, so a red test run, the day that patch is applied, and scripts/workflow_change.py runs the
-    tests before it pushes. Each pin runs from the day its part of the patch is on main; nothing is left to do then.
-    The pins themselves are checked today, on `patched()`: the gate with the code lines of that patch.
+    tests before it pushes. Each pin runs from the day its part of the patch is on main.
+    The pins themselves are checked on `patched()`: the gate with the code lines of that patch, each only where the
+    gate lacks it, so on the gate of main itself from the day that patch is on it; and once on the gate with the
+    real diff applied (`tests/fixtures/agent-pr-gate-330.diff`), the tree this suite must pass on the day it lands.
     """
 
     GATE_HOME = 'mkdir -p "$RUNNER_TEMP/gate-home" && export HOME="$RUNNER_TEMP/gate-home" XDG_CONFIG_HOME="$RUNNER_TEMP/gate-home/.config"'
@@ -566,6 +590,7 @@ class GateOwnState(unittest.TestCase):
     BACK_HOME = 'export HOME="$gate_home" XDG_CONFIG_HOME="$gate_home/.config"; unset gate_home'
     RESET = "git reset -q --hard && git clean -fdxq"
     FILES = 'files=$(git diff --no-renames --name-only "origin/main...$sha" \\'
+    DIFF_330 = ROOT / "tests" / "fixtures" / "agent-pr-gate-330.diff"  # the patch itself, as issue #330 gives it
 
     @unittest.skipUnless("export HOME=" in GATE, "waits for the patch of #330: the gate of main exports no HOME")
     def test_the_gate_of_main_keeps_a_home_of_its_own(self):
@@ -580,26 +605,35 @@ class GateOwnState(unittest.TestCase):
         self.assertEqual(rename_problems(GATE), [])
 
     @classmethod
-    def patched(cls):
-        """GATE with the code lines of the patch of #330 (its comments change nothing a pin reads)."""
-        lines = GATE.splitlines()
+    def patched(cls, gate=GATE):
+        """`gate` with the code lines of the patch of #330, each only where the gate lacks it (its comments change
+        nothing a pin reads): a gate that carries that patch already, the gate of main from the day it is on it,
+        is returned as it is."""
+        lines = gate.splitlines()
 
         def at(needle):
-            return next(k for k, line in enumerate(lines) if needle in line)
+            return next((k for k, line in enumerate(lines) if needle in line), None)
 
-        lines[at("git config user.email") + 1:at("git config user.email") + 1] = [" " * 10 + cls.GATE_HOME]
-        lines[at("sha=$(gh pr view") + 1:at("sha=$(gh pr view") + 1] = [
+        def add(after, new):
+            """`new` after the line that holds `after`, when the gate holds none of its lines."""
+            k = at(after)
+            if k is not None and not any(n.strip() in gate for n in new):
+                lines[k + 1:k + 1] = new
+
+        add("git config user.email", [" " * 10 + cls.GATE_HOME])
+        add("sha=$(gh pr view", [
             " " * 12 + 'git fetch -q origin main && git fetch -q origin "refs/pull/$n/head" \\',
             " " * 14 + '|| { echo "the head of #$n could not be fetched: the next round looks again"; echo "::endgroup::"; continue; }',
-        ]
-        files = at("files=$(gh pr diff")
-        lines[files:files + 1] = [
-            " " * 12 + cls.FILES,
-            " " * 14 + '|| { echo "the diff of #$n could not be read: the next round looks again"; echo "::endgroup::"; continue; }',
-        ]
-        lines[at("gate_token=$GH_TOKEN; unset GH_TOKEN") + 1:at("gate_token=$GH_TOKEN; unset GH_TOKEN") + 1] = [" " * 12 + cls.PR_HOME]
-        lines[at("grep -q '^FAILED: '") + 1:at("grep -q '^FAILED: '") + 1] = [" " * 12 + cls.BACK_HOME]
-        lines[at("git checkout -q main") + 1:at("git checkout -q main") + 1] = [" " * 12 + cls.RESET]
+        ])
+        files = at("files=$(gh pr diff")  # gone: the list already comes from git diff --no-renames
+        if files is not None:
+            lines[files:files + 1] = [
+                " " * 12 + cls.FILES,
+                " " * 14 + '|| { echo "the diff of #$n could not be read: the next round looks again"; echo "::endgroup::"; continue; }',
+            ]
+        add("gate_token=$GH_TOKEN; unset GH_TOKEN", [" " * 12 + cls.PR_HOME])
+        add("grep -q '^FAILED: '", [" " * 12 + cls.BACK_HOME])
+        add("git checkout -q main", [" " * 12 + cls.RESET])
         return cls.joined(lines)
 
     @staticmethod
@@ -619,6 +653,20 @@ class GateOwnState(unittest.TestCase):
         gate = self.patched()
         self.assertEqual([*home_problems(gate), *reset_problems(gate), *rename_problems(gate)], [])
         self.assertEqual(token_problems(gate), [])  # the pin of #177 stays clean on the patched text
+
+    def test_the_gate_with_the_diff_of_330_applied_passes_the_pins_and_takes_nothing_more(self):
+        # the patch itself, as issue #330 gives it, not the code lines of patched(): the tree this suite must pass
+        # on the day it lands, and from that day the gate of main itself
+        gate = with_diff(GATE, self.DIFF_330.read_text(encoding="utf-8"))
+        self.assertEqual([*home_problems(gate), *reset_problems(gate), *rename_problems(gate)], [])
+        self.assertEqual(token_problems(gate), [])  # the pin of #177 stays clean on the real patch
+        self.assertEqual(self.patched(gate).splitlines(), gate.splitlines())  # nothing is left for patched() to add
+
+        def codes(text):  # its lines without comments and indent
+            return [c.strip() for c in map(code, text.splitlines()) if c.strip()]
+
+        # patched() is that diff without its comments: what the tests below check on it holds for the patch
+        self.assertEqual(codes(gate), codes(self.patched()))
 
     def test_a_gate_without_a_home_of_its_own_fails_and_names_its_line(self):
         # the line gone, or its HOME under the runner's own HOME, which the PR's code runs in too
