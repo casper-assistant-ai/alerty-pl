@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.36.6 (2026-12-07)
+
+### fix
+
+- **process:** retro asks a refused read again, and the report keeps a script's own error line (#378) ([157d222](https://github.com/casper-assistant-ai/alerty-pl/commit/157d222))
 
 ### ci
 

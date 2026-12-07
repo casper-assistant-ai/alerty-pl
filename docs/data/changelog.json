@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-06",
-   "time": "2026-12-06T23:32:07Z",
-   "sha": "27db55a",
+   "version": "1.36.6",
+   "date": "2026-12-07",
+   "time": "2026-12-07T04:58:05Z",
+   "sha": "157d222",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro asks a refused read again, and the report keeps a script's own error line (#378)",
+     "sha": "157d222",
+     "date": "2026-12-07",
+     "time": "2026-12-07T04:58:05Z"
+    },
     {
      "type": "chore",
      "scope": "process",
