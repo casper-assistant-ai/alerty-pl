@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.36.7",
+   "date": "2026-12-07",
+   "time": "2026-12-07T16:33:10Z",
+   "sha": "fbb4149",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "ask the Pages copy together with the live service, so a first view of an outage paints in 400 ms (#381)",
+     "sha": "fbb4149",
+     "date": "2026-12-07",
+     "time": "2026-12-07T16:33:10Z"
+    },
+    {
+     "type": "test",
+     "scope": "gate",
+     "breaking": false,
+     "text": "pin the gate's own HOME, the reset tree and the rename-safe file list (#377)",
+     "sha": "1299746",
+     "date": "2026-12-07",
+     "time": "2026-12-07T14:24:31Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.6",
    "date": "2026-12-07",
    "time": "2026-12-07T04:58:05Z",

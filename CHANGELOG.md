@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.36.7 (2026-12-07)
+
+### fix
+
+- **site:** ask the Pages copy together with the live service, so a first view of an outage paints in 400 ms (#381) ([fbb4149](https://github.com/casper-assistant-ai/alerty-pl/commit/fbb4149))
+
+### test
+
+- **gate:** pin the gate's own HOME, the reset tree and the rename-safe file list (#377) ([1299746](https://github.com/casper-assistant-ai/alerty-pl/commit/1299746))
+
 ## 1.36.6 (2026-12-07)
 
 ### fix
