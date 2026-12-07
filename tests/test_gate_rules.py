@@ -439,7 +439,9 @@ def home_problems(gate):
     user.*` and before its first `gh pr checkout`. In the block that runs the PR's code (the one token_problems reads,
     from `unset GH_TOKEN` to `export GH_TOKEN=`) another HOME is exported for that code, and the last HOME exported
     in the block is the gate's own again, by its value or through a variable set from $HOME while the gate's was
-    still exported. Each problem names its line in the file.
+    still exported. The PR's code runs between those two exports only: from the `unset GH_TOKEN` line to the PR's
+    HOME, and from the gate's return to the `export GH_TOKEN=` line, a line that is not a comment runs in the gate's
+    HOME. Each problem names its line in the file.
     """
     lines = gate.splitlines()
     text = [code(line) for line in lines]
@@ -493,6 +495,21 @@ def home_problems(gate):
     elif not from_gate_home(*last):
         problems.append(f"line {last[0] + 1}: {what}: the PR's HOME is exported again after the gate's and is the last "
                         "one before the token returns")
+
+    def first_code(start, end):
+        """The first line of code between lines `start` and `end`, or None when only comments and blanks lie there."""
+        return next((i for i in range(start + 1, end) if text[i].strip()), None)
+
+    if pr is not None:
+        first = first_code(lo, pr[0])  # from the unset GH_TOKEN line to the PR's HOME
+        if first is not None:
+            problems.append(f"line {first + 1}: {what}: the PR's code runs in the gate's HOME, before the PR's is "
+                            f"exported (line {pr[0] + 1}): {lines[first].strip()!r}")
+        if last[0] != pr[0] and from_gate_home(*last):
+            first = first_code(last[0], hi)  # from the gate's return to the export GH_TOKEN= line
+            if first is not None:
+                problems.append(f"line {first + 1}: {what}: the PR's code runs in the gate's HOME, after it is exported "
+                                f"again (line {last[0] + 1}): {lines[first].strip()!r}")
     for where, h in dict.fromkeys(x for x in (own, pr, last) if x):
         if h[1] is None:
             problems.append(f"line {where + 1}: {what}: HOME is exported without XDG_CONFIG_HOME")
@@ -640,6 +657,15 @@ class GateOwnState(unittest.TestCase):
         """`gate` minus the lines that hold a needle."""
         return "".join(line + "\n" for line in gate.splitlines() if not any(n in line for n in needles))
 
+    @classmethod
+    def moved(cls, gate, needle, before):
+        """`gate` with the line that holds `needle` cut out and pasted just before the line that holds `before`."""
+        lines = gate.splitlines()
+        cut = next(line for line in lines if needle in line)
+        lines.remove(cut)
+        lines.insert(next(i for i, line in enumerate(lines) if before in line), cut)
+        return cls.joined(lines)
+
     @unittest.skipUnless("export HOME=" in GATE, "waits for the patch of #330: the gate of main exports no HOME")
     def test_the_gate_of_main_keeps_a_home_of_its_own(self):
         self.assertEqual(home_problems(GATE), [])
@@ -701,6 +727,26 @@ class GateOwnState(unittest.TestCase):
         self.assertEqual(home_problems(gate), [f"line {returned + 1}: the gate's git and gh read the HOME the PR's code ran in: "
                                                "the PR's HOME is exported again after the gate's and is the last one before "
                                                "the token returns"])
+
+    def test_the_gates_return_moved_up_above_the_prs_code_fails_and_names_that_line(self):
+        # the gate's return right after the PR's HOME line: the PR's code then runs in the gate's HOME, though the
+        # exports keep the order the cases above read; only a line of code between the return and the token tells it
+        gate = self.moved(self.patched(), self.BACK_HOME, "ok=1; log=")
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        self.assertLess(gate.index(self.BACK_HOME), gate.index("unittest discover -s tests"))
+        self.assertEqual(home_problems(gate), [f"{self.line_of(gate, 'ok=1; log=')}: the gate's git and gh read the HOME the "
+                         "PR's code ran in: the PR's code runs in the gate's HOME, after it is exported again "
+                         f"({self.line_of(gate, self.BACK_HOME)}): 'ok=1; log=\"/tmp/gate-log-$n.txt\"; : > \"$log\"'"])
+
+    def test_the_prs_home_moved_down_below_the_prs_code_fails_and_names_that_line(self):
+        # the PR's HOME line right before the gate's return: the PR's code ran in the gate's HOME before it; only a
+        # line of code between the unset GH_TOKEN line and the PR's HOME tells it
+        gate = self.moved(self.patched(), self.PR_HOME, self.BACK_HOME)
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        self.assertGreater(gate.index(self.PR_HOME), gate.index("unittest discover -s tests"))
+        self.assertEqual(home_problems(gate), [f"{self.line_of(gate, 'ok=1; log=')}: the gate's git and gh read the HOME the "
+                         "PR's code ran in: the PR's code runs in the gate's HOME, before the PR's is exported "
+                         f"({self.line_of(gate, self.PR_HOME)}): 'ok=1; log=\"/tmp/gate-log-$n.txt\"; : > \"$log\"'"])
 
     def test_a_home_without_xdg_config_home_fails_and_names_its_line(self):
         gate = self.patched().replace(' XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"', "")
