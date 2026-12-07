@@ -169,6 +169,33 @@ class Signals(unittest.TestCase):
                           "Process completed with exit code 1."])
         self.assertEqual(af.signal_lines(log), ["Process completed with exit code 1."])
 
+    def test_pre_step_log_keeps_a_scripts_own_line_and_a_dotted_exception(self):
+        # the issue-worker's first step runs `scripts/retro.py queue` (run 47656656621, 2026-12-06): its main() exits
+        # with one line of its own (`retro: GitHub API <code> (…) on GET …`), and a traceback ends in an exception
+        # qualified by its module (`urllib.error.URLError:`). PRE_STEP matched `HTTP 5xx` and a bare `Error:` at the
+        # start of a line, so the report showed the exit line alone
+        own = "retro: GitHub API 502 (Bad Gateway) on GET https://api.github.com/repos/o/r/pulls"
+        log = f"2026-12-06T13:43:12.1Z {own}\n2026-12-06T13:43:12.2Z ##[error]Process completed with exit code 1.\n"
+        self.assertEqual(af.signal_lines(log, pre_step=True), [own, "Process completed with exit code 1."])
+        # the line api() of scripts/retro.py ends with since its tries: no status in it
+        never = "retro: GitHub API GET https://api.github.com/repos/o/r/pulls failed (timed out); asked again after 5, 15 and 30 s, and it failed each time"
+        self.assertEqual(af.signal_lines(f"2026-12-06T13:43:12.1Z {never}\n##[error]Process completed with exit code 1.\n",
+                                         pre_step=True), [never, "Process completed with exit code 1."])
+        for last in ("urllib.error.URLError: <urlopen error timed out>",
+                     "json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)"):
+            log = ("2026-12-06T13:43:12.1Z Traceback (most recent call last):\n"
+                   f"2026-12-06T13:43:12.2Z   File \"/home/runner/work/x/scripts/retro.py\", line 240, in api\n"
+                   f"2026-12-06T13:43:12.3Z {last}\n"
+                   "2026-12-06T13:43:12.3Z ##[error]Process completed with exit code 1.\n")
+            with self.subTest(last=last):
+                self.assertEqual(af.signal_lines(log, pre_step=True), [last, "Process completed with exit code 1."])
+                self.assertEqual(af.signal_lines(log), ["Process completed with exit code 1."])
+        # a script's name before GitHub's refusal only: an ordinary line with a colon is no error line
+        talk = "2026-12-06T13:43:12.1Z note: GitHub is asked next\n##[error]Process completed with exit code 1.\n"
+        self.assertEqual(af.signal_lines(talk, pre_step=True), ["Process completed with exit code 1."])
+        path = "2026-12-06T13:43:12.1Z scripts/retro.py:240: in api\n##[error]Process completed with exit code 1.\n"
+        self.assertEqual(af.signal_lines(path, pre_step=True), ["Process completed with exit code 1."])
+
 
 class Steps(unittest.TestCase):
     def test_parser_crash_is_not_a_failure(self):

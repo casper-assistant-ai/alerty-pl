@@ -200,6 +200,20 @@ def markdown(m):
 RATE_LIMIT = {403, 429}
 MAX_WAIT = 60
 DEFAULT_WAIT = 2  # a 403 or 429 that names no wait (no rate limit: a missing permission) gets its second try after this
+# An HTTP 5xx, a timeout or a lost connection is momentary as well: a read is asked again, three times, these
+# seconds apart (the RETRIES of scripts/agent_failures.py, which `python3 -I` cannot import from here). Before, the
+# first of them ended the step: a 5xx in an ApiError, a timeout or a lost connection in a traceback. A refused call
+# so ended the first step of the issue-worker on 2026-12-06 (run 47656656621, `retro.py queue`; its job log is
+# refused, so the report cannot say which it was), as refused calls had ended the doctor's own step four times
+# before scripts/agent_failures.py got its second try (process/failure-patterns.md). A write is not asked again:
+# the POSTs here dispatch a workflow, GitHub may have done that when its answer was lost, and a second dispatch
+# starts the agent twice.
+RETRIES = (5, 15, 30)
+NOT_AGAIN = "; not asked again: GitHub may have done it"
+# What makes a request fail for a moment with no status to read: in the reason of a URLError, or raised by the
+# request or its read itself. socket.timeout is TimeoutError, and http.client.RemoteDisconnected (the server closed
+# the connection) is a ConnectionResetError. Another OSError (a certificate that does not verify) is an answer.
+MOMENTARY = (TimeoutError, ConnectionError)
 
 
 class ApiError(Exception):
@@ -224,13 +238,27 @@ def rate_wait(headers, now=None):
     return (None if asked > MAX_WAIT else max(asked, 0)), asked
 
 
+def momentary(err):
+    """Whether a request failed for a moment with no status to read: a timeout or a lost connection, in the reason
+    of a URLError or raised by the request or its read itself (MOMENTARY). Another OSError is an answer."""
+    return isinstance(err.reason if isinstance(err, urllib.error.URLError) else err, MOMENTARY)
+
+
+def waits(again):
+    """The seconds between the tries of a momentary refusal, for the end of a line: `5`, `5 and 15`, `5, 15 and 30`."""
+    so_far = [f"{w:g}" for w in RETRIES[:again]]
+    return " and ".join([", ".join(so_far[:-1]), so_far[-1]]) if len(so_far) > 1 else so_far[0]
+
+
 def api(path, token, method="GET", body=None):
     """One request: (the JSON, or None for an empty body; the URL of the next page, or None).
-    A 403 or 429 gets one more try after the wait it names (rate_wait); what is still refused, and
-    any other error status, ends in an ApiError of one line, which main() prints before it exits."""
+    A 403 or 429 gets one more try after the wait it names (rate_wait). A read (GET) that fails with an HTTP 5xx,
+    a timeout or a lost connection is asked again RETRIES apart; a write (a POST) is not, since GitHub may have
+    done it when its answer was lost. What is still refused, and any other error status, ends in an ApiError of
+    one line, which main() prints before it exits; so does a service that never answered."""
     url = path if path.startswith("http") else "https://api.github.com" + path
-    slept = 0
-    for tries in (1, 2):
+    limited, again, slept = 0, 0, 0  # the tries spent on a 403 or 429 (one), on a momentary refusal (len(RETRIES))
+    while True:
         req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
                                      headers={"Accept": "application/vnd.github+json",
                                               "Authorization": f"Bearer {token}",
@@ -248,17 +276,40 @@ def api(path, token, method="GET", body=None):
                 said = e.reason
             e.close()
             wait, asked = rate_wait(e.headers) if e.code in RATE_LIMIT else (None, None)
-            if tries == 1 and wait is not None:
-                print(f"::warning::GitHub API {e.code} on {method} {url}: trying once more in {wait:g} s", file=sys.stderr)
-                slept = wait
-                time.sleep(wait)
-                continue
-            err = f"GitHub API {e.code} ({str(said)[:120]}) on {method} {url}"
-            if tries == 2:
-                err += f"; the second try, after {slept:g} s, was refused as well"
-            if asked is not None:
-                err += f"; GitHub asks to wait {asked:g} s more"
-            raise ApiError(err) from None
+            if limited == 0 and wait is not None:
+                limited, slept = 1, wait
+                more = f"trying once more in {wait:g} s"
+            elif method == "GET" and e.code >= 500 and again < len(RETRIES):
+                wait = RETRIES[again]
+                again += 1
+                more = f"trying again in {wait} s ({again} of {len(RETRIES)})"
+            else:
+                err = f"GitHub API {e.code} ({str(said)[:120]}) on {method} {url}"
+                if limited:
+                    err += f"; the second try, after {slept:g} s, was refused as well"
+                if again:
+                    err += f"; asked again after {waits(again)} s, and refused each time"
+                if asked is not None:
+                    err += f"; GitHub asks to wait {asked:g} s more"
+                if e.code >= 500 and method != "GET":
+                    err += NOT_AGAIN
+                raise ApiError(err) from None
+            print(f"::warning::GitHub API {e.code} on {method} {url}: {more}", file=sys.stderr)
+            time.sleep(wait)
+        except OSError as e:
+            if not momentary(e):
+                raise
+            what = str(e.reason if isinstance(e, urllib.error.URLError) else e) or type(e).__name__
+            if method != "GET":
+                raise ApiError(f"GitHub API {method} {url} failed ({what}){NOT_AGAIN}") from None
+            if again == len(RETRIES):
+                raise ApiError(f"GitHub API {method} {url} failed ({what}); asked again after {waits(again)} s, "
+                               f"and it failed each time") from None
+            wait = RETRIES[again]
+            again += 1
+            print(f"::warning::GitHub API {method} {url}: {what}, trying again in {wait} s ({again} of {len(RETRIES)})",
+                  file=sys.stderr)
+            time.sleep(wait)
 
 
 def pages(path, token, key=None, stop=None, limit=10):
