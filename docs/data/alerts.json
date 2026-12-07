@@ -3,6 +3,90 @@
  "parser": 7,
  "alerts": [
   {
+   "title": "Alert RCB - trening systemu alarmowania (07.12)",
+   "date": "2026-12-07",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (07.12) w godz. 10:00-12:00 na terenie gminy Krzeszowice odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokoj",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie"
+      ],
+      "powiaty": [
+       "malopolskie/krakowski"
+      ],
+      "whole": [],
+      "gminy": [
+       "Krzeszowice"
+      ]
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu krakowskiego (woj. małopolskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie"
+    ],
+    "powiaty": [
+     "malopolskie/krakowski"
+    ],
+    "whole": [],
+    "gminy": [
+     "Krzeszowice"
+    ]
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-0712",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0712",
+   "intro": "„ĆWICZENIA: Dziś (07.12) w godz. 10:00-12:00 na terenie gminy Krzeszowice odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokoj”.",
+   "status": "planned",
+   "started_at": "2026-12-07T10:00:00+01:00",
+   "last_at": "2026-12-07T00:00:00+01:00",
+   "parser": 7
+  },
+  {
+   "title": "Alert RCB - trening systemu alarmowania (07.12)",
+   "date": "2026-12-07",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": ". ĆWICZENIE: Dziś (07. 12) w godz. 12:00-13:00 na terenie powiatu ostródzkiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "warminsko-mazurskie"
+      ],
+      "powiaty": [
+       "warminsko-mazurskie/ostrodzki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu ostródzkiego (woj. warmińsko-mazurskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "warminsko-mazurskie"
+    ],
+    "powiaty": [
+     "warminsko-mazurskie/ostrodzki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-0713",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0713",
+   "intro": "ĆWICZENIE: Dziś (07. 12) w godz. 12:00-13:00 na terenie powiatu ostródzkiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
+   "status": "planned",
+   "started_at": "2026-12-07T12:00:00+01:00",
+   "last_at": "2026-12-07T00:00:00+01:00",
+   "parser": 7
+  },
+  {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
    "date": "2026-12-05",
    "category": "air",
