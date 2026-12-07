@@ -1,7 +1,9 @@
 import contextlib
+import http.client
 import io
 import json
 import os
+import ssl
 import sys
 import unittest
 import urllib.error
@@ -16,9 +18,13 @@ SINCE = "2026-11-14T00:00:00Z"
 
 class Api(unittest.TestCase):
     """api() against a GitHub that refuses. A rate limit (403 or 429) gets one more try after the
-    wait GitHub names; what is still refused ends in one clear line (ApiError), which main() prints.
-    Before, the queue of the issue-worker, the retro's numbers and the daily status died on a
-    traceback (`HTTPError: HTTP Error 403: rate limit exceeded`) in their first step."""
+    wait GitHub names; a 5xx, a timeout or a lost connection is asked again three times (a read: a write
+    may have been done when its answer was lost); what is still refused ends in one clear line (ApiError),
+    which main() prints. Before, the queue of the
+    issue-worker, the retro's numbers and the daily status died on a traceback
+    (`HTTPError: HTTP Error 403: rate limit exceeded`) in their first step; and a 5xx, a timeout or a lost
+    connection ended the step on its first answer (the issue-worker's run 47656656621, 2026-12-06, whose report
+    keeps the exit line alone: its job log is refused, so the refused call is not named)."""
 
     PATH = "/repos/o/r/issues?per_page=100"
     URL = "https://api.github.com/repos/o/r/issues?per_page=100"
@@ -92,11 +98,15 @@ class Api(unittest.TestCase):
                          f"on GET {self.URL}; the second try, after 60 s, was refused as well; GitHub asks to wait 60 s more")
 
     def test_a_long_message_is_cut_so_the_line_stays_readable(self):
-        once = mock.Mock(side_effect=self.refused(500, "x", {}, b'{"message": "' + b"x" * 300 + b'"}'))
-        with mock.patch.object(retro.urllib.request, "urlopen", once):
+        # a 5xx is asked again (sleep is a mock here): four answers, each with its own body, and the line tells it
+        long = b'{"message": "' + b"x" * 300 + b'"}'
+        four = mock.Mock(side_effect=[self.refused(500, "x", {}, long) for _ in range(4)])
+        with mock.patch.object(retro.urllib.request, "urlopen", four):
             with self.assertRaises(retro.ApiError) as c:
                 retro.api(self.PATH, "t")
-        self.assertEqual(str(c.exception), f"GitHub API 500 ({'x' * 120}) on GET {self.URL}")
+        self.assertEqual(str(c.exception), f"GitHub API 500 ({'x' * 120}) on GET {self.URL}; "
+                                           "asked again after 5, 15 and 30 s, and refused each time")
+        self.assertEqual(four.call_count, 4)
 
     def test_a_wait_over_a_minute_is_not_waited_out(self):
         once = mock.Mock(side_effect=self.refused(429, "Too Many Requests", {"Retry-After": "1500"}, b'{"message": "slow down"}'))
@@ -120,9 +130,8 @@ class Api(unittest.TestCase):
 
     def test_another_status_is_not_tried_again_and_reads_the_same(self):
         # the message of the JSON body, else the reason phrase: a body that is not JSON, or none to read
-        for reason, body in [("Not Found", b'{"message": "Not Found"}'), ("Internal Server Error", b"<html>oops</html>"),
-                             ("Service Unavailable", None)]:
-            code = 404 if reason == "Not Found" else 503
+        for code, reason, body in [(404, "Not Found", b'{"message": "Not Found"}'), (405, "Method Not Allowed", b"<html>oops</html>"),
+                                   (422, "Unprocessable Entity", None)]:
             once = mock.Mock(side_effect=self.refused(code, reason, {}, body))
             with mock.patch.object(retro.urllib.request, "urlopen", once):
                 with self.assertRaises(retro.ApiError) as c:
@@ -130,6 +139,126 @@ class Api(unittest.TestCase):
             self.assertEqual(str(c.exception), f"GitHub API {code} ({reason}) on GET {self.URL}")
             self.assertEqual(once.call_count, 1, reason)
         retro.time.sleep.assert_not_called()
+
+    def test_a_5xx_is_asked_again_until_the_third_try_answers(self):
+        # a 502 on the first answer used to end the step (`retro.py queue`, the first step of the issue-worker:
+        # run 47656656621, 2026-12-06); the third answer here is the data
+        refused = [self.refused(502, "Bad Gateway", {}, b'{"message": "Bad gateway"}') for _ in (1, 2)]
+        answers = refused + [self.answered(b'[{"number": 7}]', '<https://api.github.com/next>; rel="next"')]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=answers) as opened:
+            self.assertEqual(retro.api(self.PATH, "t"), ([{"number": 7}], "https://api.github.com/next"))
+        self.assertEqual(opened.call_count, 3)
+        self.assertEqual([c.args[0] for c in retro.time.sleep.call_args_list], [5, 15])  # the RETRIES of agent_failures.py
+        self.assertEqual(self.log.getvalue(),
+                         f"::warning::GitHub API 502 on GET {self.URL}: trying again in 5 s (1 of 3)\n"
+                         f"::warning::GitHub API 502 on GET {self.URL}: trying again in 15 s (2 of 3)\n")
+        self.assertEqual([retro.waits(n) for n in (1, 2, 3)], ["5", "5 and 15", "5, 15 and 30"])
+
+    def test_a_5xx_refused_four_times_is_one_line_that_names_the_status(self):
+        # each answer is read before the next try (a body can be read once): the line says what the last one
+        # said, else the reason phrase (a body that is not JSON, none to read, or empty)
+        def unavailable(body):
+            return self.refused(503, "Service Unavailable", {}, body)
+        answers = [unavailable(b"<html>oops</html>"), unavailable(b'{"message": "slow down"}'), unavailable(None), unavailable(b"")]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=answers) as four:
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(self.PATH, "t")
+        self.assertEqual(str(c.exception), f"GitHub API 503 (Service Unavailable) on GET {self.URL}; "
+                                           "asked again after 5, 15 and 30 s, and refused each time")
+        self.assertEqual(four.call_count, 4)
+        self.assertEqual([c.args[0] for c in retro.time.sleep.call_args_list], [5, 15, 30])
+        # the same 503 with the message of its body on the last answer
+        with mock.patch.object(retro.urllib.request, "urlopen",
+                               side_effect=[unavailable(b'{"message": "slow down"}') for _ in range(4)]):
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(self.PATH, "t")
+        self.assertEqual(str(c.exception), f"GitHub API 503 (slow down) on GET {self.URL}; "
+                                           "asked again after 5, 15 and 30 s, and refused each time")
+
+    def test_a_5xx_and_a_rate_limit_each_get_their_tries(self):
+        answers = [self.refused(502, "Bad Gateway", {}, b""), self.refused(429, "Too Many Requests", {"Retry-After": "1"}),
+                   self.answered(b"[]")]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=answers) as opened:
+            self.assertEqual(retro.api(self.PATH, "t"), ([], None))
+        self.assertEqual(opened.call_count, 3)
+        self.assertEqual([c.args[0] for c in retro.time.sleep.call_args_list], [5, 1])
+        # refused to the end, the line tells both (a 403 or 429 keeps its one extra try)
+        def one_of_each():
+            return [self.refused(502, "Bad Gateway", {}, b""), self.refused(403, "rate limit exceeded", self.LIMITED, self.BODY)]
+        with mock.patch.object(retro.urllib.request, "urlopen", mock.Mock(side_effect=one_of_each() + one_of_each())) as four:
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(self.PATH, "t")
+        self.assertEqual(four.call_count, 4)
+        self.assertEqual(str(c.exception), f"GitHub API 403 (API rate limit exceeded for installation ID 1.) on GET {self.URL}; "
+                                           "the second try, after 60 s, was refused as well; asked again after 5 and 15 s, and refused each time; "
+                                           "GitHub asks to wait 60 s more")
+
+    def test_a_timeout_or_a_lost_connection_is_asked_again(self):
+        # no status to read: urlopen wraps a connect timeout in a URLError, a read timeout and a connection the
+        # server closed (http.client.RemoteDisconnected is a ConnectionResetError) come up as they are
+        lost = urllib.error.URLError(TimeoutError("timed out"))
+        answers = [lost, ConnectionResetError(104, "Connection reset by peer"), self.answered(b"[]")]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=answers) as opened:
+            self.assertEqual(retro.api(self.PATH, "t"), ([], None))
+        self.assertEqual(opened.call_count, 3)
+        self.assertEqual([c.args[0] for c in retro.time.sleep.call_args_list], [5, 15])
+        self.assertEqual(self.log.getvalue(),
+                         f"::warning::GitHub API GET {self.URL}: timed out, trying again in 5 s (1 of 3)\n"
+                         f"::warning::GitHub API GET {self.URL}: [Errno 104] Connection reset by peer, trying again in 15 s (2 of 3)\n")
+
+    def test_a_service_that_never_answers_is_one_line_that_names_the_error(self):
+        lost = urllib.error.URLError(TimeoutError("timed out"))
+        with mock.patch.object(retro.urllib.request, "urlopen", mock.Mock(side_effect=[lost] * 4)) as four:
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(self.PATH, "t")
+        self.assertEqual(str(c.exception), f"GitHub API GET {self.URL} failed (timed out); asked again after 5, 15 and 30 s, "
+                                           "and it failed each time")
+        self.assertEqual(four.call_count, 4)
+        self.assertEqual([c.args[0] for c in retro.time.sleep.call_args_list], [5, 15, 30])
+        # a 5xx, then the connection broke each time: the line names the error of the last try
+        cut = http.client.RemoteDisconnected("Remote end closed connection without response")
+        answers = [self.refused(502, "Bad Gateway", {}, b"")] + [urllib.error.URLError(cut)] * 3
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=answers):
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(self.PATH, "t")
+        self.assertEqual(str(c.exception), f"GitHub API GET {self.URL} failed (Remote end closed connection without response); "
+                                           "asked again after 5, 15 and 30 s, and it failed each time")
+
+    def test_another_network_error_is_not_asked_again(self):
+        # a certificate that does not verify is an answer, not a moment: it raises as before
+        cert = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed"))
+        with mock.patch.object(retro.urllib.request, "urlopen", mock.Mock(side_effect=cert)) as once:
+            with self.assertRaises(urllib.error.URLError):
+                retro.api(self.PATH, "t")
+        self.assertEqual(once.call_count, 1)
+        retro.time.sleep.assert_not_called()
+
+    def test_a_write_is_not_asked_again(self):
+        # a POST dispatches a workflow: GitHub may have done it when its answer was lost, and a second dispatch
+        # would start the agent twice. A 5xx or a lost connection ends in one line that says so, after one call;
+        # a rate limit refused the write, so it keeps its one try
+        dispatch = "/repos/o/r/actions/workflows/issue-worker.lock.yml/dispatches"
+        url = "https://api.github.com" + dispatch
+        refused = [self.refused(502, "Bad Gateway", {}, b'{"message": "Bad gateway"}'), self.answered()]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=refused) as twice:
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(dispatch, "t", method="POST", body={"ref": "main"})
+        self.assertEqual(str(c.exception), f"GitHub API 502 (Bad gateway) on POST {url}; not asked again: GitHub may have done it")
+        self.assertEqual(twice.call_count, 1)
+        lost = [urllib.error.URLError(TimeoutError("timed out")), self.answered()]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=lost) as twice:
+            with self.assertRaises(retro.ApiError) as c:
+                retro.api(dispatch, "t", method="POST", body={"ref": "main"})
+        self.assertEqual(str(c.exception), f"GitHub API POST {url} failed (timed out); not asked again: GitHub may have done it")
+        self.assertEqual(twice.call_count, 1)
+        retro.time.sleep.assert_not_called()
+        self.assertEqual(self.log.getvalue(), "")  # no try was announced
+        # a dispatch answers 204 with no body (the empty body reads as None)
+        limited = [self.refused(429, "Too Many Requests", {"Retry-After": "7"}), self.answered(b"")]
+        with mock.patch.object(retro.urllib.request, "urlopen", side_effect=limited) as twice:
+            self.assertEqual(retro.api(dispatch, "t", method="POST", body={"ref": "main"}), (None, None))
+        self.assertEqual(twice.call_count, 2)
+        retro.time.sleep.assert_called_once_with(7)
 
     def test_a_dispatch_refused_with_429_is_sent_once_more_body_and_all(self):
         answers = [self.refused(429, "Too Many Requests", {"Retry-After": "1"}), self.answered(b"")]

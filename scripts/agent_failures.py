@@ -80,8 +80,12 @@ PARSER_CRASH = re.compile(r"Maximum call stack size exceeded")
 # a tool's `Error:` or `error:`, a Python exception (`RuntimeError: gh api …`, how this script itself ended the
 # step «Gather the agents' failures» of the process-doctor on 2026-11-30), and GitHub's secondary rate limit,
 # which gh words as `gh: API error (HTTP 403): You have exceeded a secondary rate limit`. Matched at the start of
-# a line, so the chatter of an agent session never counts.
-PRE_STEP = re.compile(r"^(?:gh: )?(?:HTTP [45]\d\d|\w*[Ee]rror:)|secondary rate limit")
+# a line, so the chatter of an agent session never counts. Two more since the issue-worker's run 47656656621
+# (2026-12-06) showed its exit line alone: the last line of a traceback whose exception is qualified by its module
+# (`urllib.error.URLError:`, `json.decoder.JSONDecodeError:`), and the line a script prints with its own name when
+# GitHub refused its request, as `scripts/retro.py` does (`retro: GitHub API 502 (Bad Gateway) on GET …`, the
+# `ApiError` main() exits with).
+PRE_STEP = re.compile(r"^(?:gh: )?(?:HTTP [45]\d\d|[\w.]*[Ee]rror:)|^[a-z][\w-]*: GitHub API|secondary rate limit")
 # A request to ask again: what gh says of an HTTP 5xx or 429, a secondary rate limit, a timeout or a connection
 # that did not establish. A 404 or a 401 is an answer. RETRIES are the seconds between the tries, the wait gh
 # names (`retry after 60s`, `Retry-After: 60`) instead, at most RETRY_MAX.
