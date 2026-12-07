@@ -41,7 +41,7 @@
    "id": "alert-rcb---trening-systemu-alarmowania-0712",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0712",
    "intro": "„ĆWICZENIA: Dziś (07.12) w godz. 10:00-12:00 na terenie gminy Krzeszowice odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokoj”.",
-   "status": "active",
+   "status": "ended",
    "started_at": "2026-12-07T10:00:00+01:00",
    "last_at": "2026-12-07T00:00:00+01:00",
    "parser": 7
@@ -81,7 +81,7 @@
    "id": "alert-rcb---trening-systemu-alarmowania-0713",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0713",
    "intro": "ĆWICZENIE: Dziś (07. 12) w godz. 12:00-13:00 na terenie powiatu ostródzkiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
-   "status": "planned",
+   "status": "ended",
    "started_at": "2026-12-07T12:00:00+01:00",
    "last_at": "2026-12-07T00:00:00+01:00",
    "parser": 7
