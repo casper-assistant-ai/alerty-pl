@@ -429,5 +429,334 @@ class GateToken(unittest.TestCase):
                                     "or drop it here"])
 
 
+DIFF_330 = ROOT / "tests" / "fixtures" / "agent-pr-gate-330.diff"  # the patch of workflow-change issue #330, word for word
+
+
+def home_problems(gate):
+    """#331 (security audit #329, finding 1): the gate's git and gh read no HOME the PR's code ran in; [] when so.
+
+    The gate exports a HOME (with XDG_CONFIG_HOME) of its own under $RUNNER_TEMP after the step's last `git config
+    user.*` and before its first `gh pr checkout`. In the block that runs the PR's code (the one token_problems reads,
+    from `unset GH_TOKEN` to `export GH_TOKEN=`) another HOME is exported for that code, and the last HOME exported
+    in the block is the gate's own again, by its value or through a variable set from $HOME while the gate's was
+    still exported. Each problem names its line in the file.
+    """
+    lines = gate.splitlines()
+    text = [code(line) for line in lines]
+    what = "the gate's git and gh read the HOME the PR's code ran in"
+
+    def homes(i):
+        """(HOME's value, XDG_CONFIG_HOME's value or None) of line i, or None when it exports no HOME."""
+        m = re.search(r"(?<![\w-])export (?=[^\n]*?(?<![\w-])HOME=(\S+))", text[i])
+        if not m:
+            return None
+        xdg = re.search(r"XDG_CONFIG_HOME=(\S+)", text[i])
+        return m[1].rstrip(";"), (xdg[1].rstrip(";") if xdg else None)
+
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    config = max((i for i in range(co if co is not None else len(text)) if re.search(r"git config user\.\w+ ", text[i])), default=None)
+    if co is None or config is None:
+        return ["the gate no longer configures git before its first gh pr checkout: pin the lines that replaced them, "
+                "or drop this pin"]
+    drop = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])unset GH_TOKEN(?![\w-])", t)]
+    back = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])export GH_TOKEN=", t)]
+    own = next(((i, h) for i in range(config, co) if (h := homes(i)) and "RUNNER_TEMP" in h[0]), None)
+    problems = []
+    if own is None:
+        problems.append(f"line {config + 1}: {what}: no HOME of the gate's own under $RUNNER_TEMP is exported between "
+                        f"this git config and the first gh pr checkout (line {co + 1})")
+    if len(drop) != 1 or len(back) != 1 or not drop[0] < back[0]:
+        return problems  # token_problems names the block
+    lo, hi = drop[0], back[0]
+
+    def from_gate_home(j, h):
+        """The HOME that line j exports is the gate's own: its value, or a variable set from $HOME before line j."""
+        if own and h[0] == own[1][0]:
+            return True
+        m = re.fullmatch(r'"\$(\w+)"|\$(\w+)', h[0])
+        if not m:
+            return False
+        for k in range(lo, j):  # the part of line k before its own export of a HOME
+            head = text[k][:re.search(r"(?<![\w-])HOME=", text[k]).start()] if homes(k) else text[k]
+            if re.search(rf"(?<![\w-]){m[1] or m[2]}=\$HOME(?![\w-])", head):
+                return True
+        return False
+
+    exports = [(j, h) for j in range(lo + 1, hi) if (h := homes(j))]
+    pr = next(((j, h) for j, h in exports if not from_gate_home(j, h)), None)
+    last = exports[-1] if exports else None
+    if pr is None:
+        problems.append(f"line {co + 1}: {what}: the PR's code runs in the gate's HOME; no other HOME is exported "
+                        f"in the block of lines {lo + 2} to {hi + 1}")
+    elif last[0] == pr[0]:
+        problems.append(f"line {hi + 1}: {what}: the gate's HOME is not exported again before the token returns")
+    elif not from_gate_home(*last):
+        problems.append(f"line {last[0] + 1}: {what}: the PR's HOME is exported again after the gate's and is the last "
+                        "one before the token returns")
+    for where, h in dict.fromkeys(x for x in (own, pr, last) if x):
+        if h[1] is None:
+            problems.append(f"line {where + 1}: {what}: HOME is exported without XDG_CONFIG_HOME")
+    return problems
+
+
+def reset_problems(gate):
+    """#331 (security audit #329, finding 1): the tree the PR's tests left is main's before the gate's scripts run.
+
+    From the `git checkout -q main` that ends the PR's tree up to the first call of scripts/gate_rules.py,
+    scripts/pr_rules.py or scripts/changelog.py after it, a `git reset` with --hard and a `git clean` with -f and -x
+    run: a test may leave a modified or untracked file in the working tree, and the scripts of main then run there
+    with the token. Each problem names its line in the file.
+    """
+    text = [code(line) for line in gate.splitlines()]
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    end = next((i for i in range(co + 1 if co is not None else 0, len(text)) if re.search(r"git checkout -q main(?![\w-])", text[i])), None)
+    first = next((i for i in range(end + 1 if end is not None else 0, len(text))
+                  if re.search(r"scripts/(gate_rules|pr_rules|changelog)\.py", text[i])), None)
+    if co is None or end is None or first is None:
+        return ["the gate no longer runs its scripts after a git checkout -q main: pin the lines that replaced them, "
+                "or drop this pin"]
+    between = text[end + 1:first]
+    reset = [t for t in between if re.search(r"(?<![\w-])git reset(?![\w-])", t) and "--hard" in t]
+    clean = []
+    for t in between:
+        m = re.search(r"(?<![\w-])git clean((?:\s+-\S+)*)", t)
+        if m and {"x", "f"} <= set("".join(re.findall(r"-(\w+)", m[1]))):
+            clean.append(t)
+    missing = [name for name, ok in (("git reset --hard", reset), ("git clean -fdx", clean)) if not ok]
+    if not missing:
+        return []
+    return [f"line {end + 1}: the tree the PR's tests left is main's before the gate's scripts run, nowhere: "
+            f"no {' and no '.join(missing)} between this git checkout -q main and scripts/gate_rules.py (line {first + 1})"]
+
+
+def rename_problems(gate):
+    """#331 (security audit #329, finding 4): the file list gives both paths of a rename; [] when so.
+
+    The list the allowed paths are checked against (`files=$(...)`, its lines joined) comes from `git diff
+    --no-renames`: `gh pr diff --name-only` lists a renamed file by its new path alone, so `git mv server/app.py
+    scripts/x.py` passed the allowed paths, PROTECTED and live_check, and the squash merge deleted server/app.py.
+    Each problem names its line in the file; with no `files=$(...)` line left at all (the command replaced, or its
+    variable renamed) there is nothing to check for --no-renames, and the one problem says so, as the pins above do.
+    """
+    lines = gate.splitlines()
+    text, starts, i = [], [], 0
+    while i < len(lines):  # a line that ends in a backslash continues on the next one, as bash reads it
+        joined, first = code(lines[i]), i
+        while joined.rstrip().endswith("\\") and i + 1 < len(lines):
+            i += 1
+            joined = joined.rstrip()[:-1].rstrip() + " " + code(lines[i]).lstrip()
+        text.append(joined)
+        starts.append(first)
+        i += 1
+    lists = [(starts[j], m[1]) for j, t in enumerate(text) if (m := re.search(r"(?<![\w-])files=\$\((.*)", t))]
+    if not lists:
+        return ["the gate no longer lists the files of a PR with `files=$(...)`: pin the command that replaced it, "
+                "or drop this pin"]
+    return [f"line {start + 1}: the file list gives a rename by its new path only: {cmd.strip()!r} "
+            "has no --no-renames; git diff --no-renames --name-only gives both paths of a rename"
+            for start, cmd in lists if "--no-renames" not in cmd]
+
+
+def with_diff(gate, diff):
+    """`gate` with the unified diff `diff` applied to a copy of it, hunk by hunk with `git apply` outside a
+    repository (the diff's target is the gate's own path). A hunk the gate carries already is left out, so the
+    result is the gate with the diff's change before the diff lands, after it and in the middle of its landing:
+    taken as applied when `git apply --reverse --check` finds it whole, or when its added lines are in the gate and
+    its removed ones out and only the lines around them changed since (finding 5 of the audit edits the lines after
+    hunk 2), since the reverse check needs that context exact. A hunk that fits the gate neither as it is nor as
+    applied (the gate changed under it) fails here, saying which."""
+    head, *hunks = re.split(r"(?m)^(?=@@ )", diff)
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp, ".github", "workflows", "agent-pr-gate.yml")
+        target.parent.mkdir(parents=True)
+        target.write_text(gate, encoding="utf-8")
+        patch = Path(tmp, "hunk.diff")
+
+        def apply(*args):
+            return subprocess.run(["git", "apply", *args, str(patch)], cwd=tmp, capture_output=True).returncode
+
+        def carried(hunk):
+            """The gate holds the hunk's change already: every line it adds is in, every line it removes is out
+            (by what they say, not where they stand)."""
+            have = {line.strip() for line in target.read_text(encoding="utf-8").splitlines()}
+            added = [line[1:].strip() for line in hunk.splitlines()[1:] if line.startswith("+") and line[1:].strip()]
+            removed = [line[1:].strip() for line in hunk.splitlines()[1:] if line.startswith("-") and line[1:].strip()]
+            return all(line in have for line in added) and not any(line in have for line in removed)
+
+        for i, hunk in enumerate(hunks, 1):
+            patch.write_text(head + hunk, encoding="utf-8")
+            if apply():  # refused: the gate carries it already, or it changed under it
+                assert apply("--reverse", "--check") == 0 or carried(hunk), \
+                    f"hunk {i} of the diff fits the gate neither as it is nor as applied:\n{hunk}"
+        return target.read_text(encoding="utf-8")
+
+
+def run_script(gate):
+    """The script of the gate's one `run: |` step, without the indent of its block."""
+    blocks = re.findall(r"(?m)^ {8}run: \|[+-]?\n((?: {10}[^\n]*\n|\n)*)", gate)
+    assert len(blocks) == 1, f"the gate has {len(blocks)} `run: |` steps: pin the one that runs the PR's code"
+    return "".join(line[10:] for line in blocks[0].splitlines(keepends=True))
+
+
+def bash_problem(script):
+    """What `bash -n` refuses in `script` (its stderr); '' when the script parses."""
+    return subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True).stderr.strip()
+
+
+class GateOwnState(unittest.TestCase):
+    """#331 (security audit #329, findings 1 and 4): no file and no config a PR wrote decides what the gate merges.
+
+    The three pins on the gate of main are skipped while the patch of the workflow-change issue #330 is not on main
+    (it changes the gate's `run:` script, which only Casper or the owner lands): an expected failure would be an
+    unexpected success, so a red test run, the day that patch is applied, and scripts/workflow_change.py runs the
+    tests before it pushes. Each pin runs from the day its part of the patch is on main.
+    The pins themselves are checked on `patched()`: the gate of main with that patch applied hunk by hunk from
+    `DIFF_330`; from the day the patch is on main that is the gate itself, and the cases below run on it.
+    """
+
+    # the patch's code lines, as needles
+    GATE_HOME = 'export HOME="$RUNNER_TEMP/gate-home"'
+    PR_HOME = ' && export HOME="$RUNNER_TEMP/pr-home" XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"'
+    BACK_HOME = 'export HOME="$gate_home"'
+    RESET = "git reset -q --hard && git clean -fdxq"
+    FILES = 'files=$(git diff --no-renames --name-only "origin/main...$sha")'
+
+    line_of = staticmethod(GateToken.line_of)
+    _patched = None
+
+    @classmethod
+    def patched(cls):
+        """The gate of main with the patch of #330: on the gate itself, a hunk it carries already left out."""
+        if cls._patched is None:
+            cls._patched = with_diff(GATE, DIFF_330.read_text(encoding="utf-8"))
+        return cls._patched
+
+    @staticmethod
+    def joined(lines):
+        return "".join(line + "\n" for line in lines)
+
+    @staticmethod
+    def without(gate, *needles):
+        """`gate` minus the lines that hold a needle."""
+        return "".join(line + "\n" for line in gate.splitlines() if not any(n in line for n in needles))
+
+    @unittest.skipUnless("export HOME=" in GATE, "waits for the patch of #330: the gate of main exports no HOME")
+    def test_the_gate_of_main_keeps_a_home_of_its_own(self):
+        self.assertEqual(home_problems(GATE), [])
+
+    @unittest.skipUnless("git reset" in GATE, "waits for the patch of #330: the gate of main resets no tree")
+    def test_the_gate_of_main_resets_the_tree_before_its_scripts_run(self):
+        self.assertEqual(reset_problems(GATE), [])
+
+    @unittest.skipUnless("--no-renames" in GATE, "waits for the patch of #330: the gate of main lists a rename by one path")
+    def test_the_gate_of_main_lists_both_paths_of_a_rename(self):
+        self.assertEqual(rename_problems(GATE), [])
+
+    def test_the_gate_with_the_patch_of_330_passes_the_pins(self):
+        gate = self.patched()  # before the patch lands; the gate of main itself from the day it is on it
+        self.assertEqual([*home_problems(gate), *reset_problems(gate), *rename_problems(gate)], [])
+        self.assertEqual(token_problems(gate), [])  # the pin of #177 stays clean
+
+    def test_the_run_script_of_the_gate_parses_before_and_after_the_patch(self):
+        for gate in (GATE, self.patched()):
+            self.assertEqual(bash_problem(run_script(gate)), "")
+        # the pin reads: with the file list's `$(...)` left unclosed (the `)` lost in transcription, as in the
+        # fixture of PR #359) bash reads on to the next `)` and refuses the script
+        unclosed = self.FILES.replace(")", "")
+        broken = self.patched().replace(self.FILES, unclosed)
+        self.assertIn(unclosed, broken)
+        self.assertIn("syntax error", bash_problem(run_script(broken)))
+
+    def test_a_gate_without_a_home_of_its_own_fails_and_names_its_line(self):
+        gate = self.patched()
+        # the line gone, or its HOME under the runner's own HOME, which the PR's code runs in too
+        for wrong in (self.without(gate, self.GATE_HOME), gate.replace("$RUNNER_TEMP/gate-home", "$HOME/gate-home")):
+            problems = home_problems(wrong)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertEqual(problems[0], f"{self.line_of(wrong, 'git config user.email')}: the gate's git and gh read the HOME "
+                            "the PR's code ran in: no HOME of the gate's own under $RUNNER_TEMP is exported between this "
+                            f"git config and the first gh pr checkout (line {self.line_of(wrong, 'gh pr checkout ')[5:]})")
+
+    def test_pr_code_that_runs_in_the_gates_home_fails_and_names_the_checkout_line(self):
+        gate = self.patched().replace(self.PR_HOME, "")
+        problems = home_problems(gate)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith(f"{self.line_of(gate, 'gh pr checkout ')}: the gate's git and gh "), problems[0])
+
+    def test_a_gate_not_back_in_its_home_before_the_token_returns_fails_and_names_that_line(self):
+        gate = self.without(self.patched(), self.BACK_HOME)
+        problems = home_problems(gate)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertEqual(problems[0], f"{self.line_of(gate, 'export GH_TOKEN=$gate_token')}: the gate's git and gh read the HOME "
+                         "the PR's code ran in: the gate's HOME is not exported again before the token returns")
+
+    def test_the_prs_home_exported_again_after_the_gates_fails_and_names_that_line(self):
+        lines = self.patched().splitlines()
+        pr = next(i for i, line in enumerate(lines) if self.PR_HOME in line)
+        back = next(i for i, line in enumerate(lines) if self.BACK_HOME in line)
+        lines.insert(back + 1, lines[pr].replace("gate_home=$HOME; ", ""))  # the PR's HOME, exported as its own line does
+        gate = self.joined(lines)
+        self.assertIn(self.PR_HOME, gate[gate.index(self.BACK_HOME):])  # after the gate's return, not before
+        returned = int(self.line_of(gate, self.BACK_HOME)[5:])  # the line of the gate's return ("line N" gives N)
+        self.assertEqual(home_problems(gate), [f"line {returned + 1}: the gate's git and gh read the HOME the PR's code ran in: "
+                                               "the PR's HOME is exported again after the gate's and is the last one before "
+                                               "the token returns"])
+
+    def test_a_home_without_xdg_config_home_fails_and_names_its_line(self):
+        gate = self.patched().replace(' XDG_CONFIG_HOME="$RUNNER_TEMP/pr-home/.config"', "")
+        self.assertEqual(home_problems(gate), [f"{self.line_of(gate, 'gate_home=$HOME')}: the gate's git and gh read the HOME "
+                                               "the PR's code ran in: HOME is exported without XDG_CONFIG_HOME"])
+
+    def test_a_tree_left_as_the_pr_left_it_fails_and_names_the_checkout_line(self):
+        for new, gone in (("git reset -q && git clean -fdxq", "git reset --hard"),
+                          ("git clean -fdxq", "git reset --hard"),
+                          ("git reset -q --hard && git clean -fdq", "git clean -fdx"),
+                          ("git stash -q", "git reset --hard and no git clean -fdx")):
+            gate = self.patched().replace(self.RESET, new)
+            self.assertNotEqual(gate, self.patched(), new)  # the line was there to change
+            problems = reset_problems(gate)
+            self.assertEqual(len(problems), 1, (new, problems))
+            self.assertEqual(problems[0], f"{self.line_of(gate, 'git checkout -q main')}: the tree the PR's tests left is main's "
+                             f"before the gate's scripts run, nowhere: no {gone} between this git checkout -q main and "
+                             f"scripts/gate_rules.py ({self.line_of(gate, 'scripts/gate_rules.py verdict')})", new)
+
+    def test_a_file_list_that_loses_the_old_path_of_a_rename_fails_and_names_its_line(self):
+        gate = self.patched().replace(self.FILES, 'files=$(gh pr diff "$n" --name-only)')  # the old command, the new fallback kept
+        self.assertEqual(rename_problems(gate), [f"{self.line_of(gate, 'files=$(gh pr diff')}: the file list gives a rename by its "
+                         "new path only: 'gh pr diff \"$n\" --name-only) || { echo \"the diff of #$n could not be read: the next "
+                         "round looks again\"; echo \"::endgroup::\"; continue; }' has no --no-renames; git diff --no-renames "
+                         "--name-only gives both paths of a rename"])
+
+    def test_a_gate_that_no_longer_lists_the_files_with_files_fails_and_says_so(self):
+        # the line gone, or its variable renamed: no `files=$(...)` is left to check for --no-renames
+        for gate in (self.without(self.patched(), self.FILES), self.patched().replace("files=$(git diff", "changed=$(git diff")):
+            self.assertEqual(rename_problems(gate), ["the gate no longer lists the files of a PR with `files=$(...)`: "
+                                                     "pin the command that replaced it, or drop this pin"])
+
+    def test_with_diff_leaves_out_a_carried_hunk_whose_context_changed_and_fails_on_one_that_fits_neither_way(self):
+        diff = DIFF_330.read_text(encoding="utf-8")
+        context = next(line[1:] for line in re.split(r"(?m)^(?=@@ )", diff)[2].splitlines() if line.startswith(" "))
+        changed = context.replace("gh pr ready", "gh pr prepare")  # a later change to that line of the gate
+        self.assertNotEqual(changed, context)
+
+        def reworded(gate):  # the gate with that context line of hunk 2 changed; one that carries such a change already is its own case
+            return gate.replace(context, changed) if context in gate else gate
+
+        # the diff applied, then a context line of a hunk changed: the gate carries every hunk, one under a
+        # context that moved since, so nothing is applied and nothing fails (the reverse check alone refuses hunk 2)
+        applied = reworded(self.patched())
+        self.assertEqual(with_diff(applied, diff).splitlines(), applied.splitlines())
+        # the same changed line on a gate that lacks the two lines hunk 2 adds: it fits neither as it is nor as
+        # applied. That gate is cut from the patched one, never from GATE: the gate of main carries hunk 2 from the
+        # day #330 is on it, and a gate that lacks nothing would not be refused. (The needle keeps the gate's other
+        # `git fetch ... "refs/pull/$n/head"` line, which ends in `&&`, not in a backslash.)
+        lacks = self.without(self.without(applied, 'refs/pull/$n/head" \\'), "the head of #$n could not be fetched")
+        self.assertEqual(len(lacks.splitlines()), len(applied.splitlines()) - 2)  # exactly hunk 2's two lines are gone
+        with self.assertRaises(AssertionError) as refused:
+            with_diff(lacks, diff)
+        self.assertTrue(str(refused.exception).startswith("hunk 2 of the diff fits the gate neither as it is nor as applied"),
+                        refused.exception)
+
+
 if __name__ == "__main__":
     unittest.main()
