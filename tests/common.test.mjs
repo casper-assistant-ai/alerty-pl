@@ -260,14 +260,15 @@ test("the strip gives up on a live service that does not answer within its wait,
 // data/alerts.json on Pages either. The copy had no wait, so the strip stayed at «Ładowanie…» for as long as the
 // tab was open. The copy is asked with a wait of its own and again once when that ends; a second silence is the
 // strip's error. The page's waits are cut to 20 ms here; like fetch, the stub gives up when the page's signal does.
-async function stripWith(fetchStub) {
+// `cut` is the longest wait the page is given: 20 ms, or its own with `Infinity` (the head start below is real).
+async function stripWith(fetchStub, cut = 20) {
   const part = () => ({ textContent: "", classList: { toggle() {}, add() {}, remove() {} } });
   const parts = { ".state": part(), ".others": part(), ".checked": part() };
   const strip = Object.assign(part(), { querySelector: (x) => parts[x] || null });
   const doc = { title: "Alerty", querySelectorAll: () => [], querySelector: (s) => (s === "#strip" ? strip : null) };
   const real = { fetch: globalThis.fetch, timeout: globalThis.AbortSignal.timeout };
   globalThis.fetch = fetchStub;
-  globalThis.AbortSignal.timeout = (ms) => real.timeout(Math.min(ms, 20));
+  globalThis.AbortSignal.timeout = (ms) => real.timeout(Math.min(ms, cut));
   try {
     const read = (p) => readFileSync(new URL("../docs/" + p, import.meta.url), "utf8");
     const page = new Function("document", "window", `${read("i18n.js")}\n${read("common.js")}\n;return RCB;`)(doc, {});
@@ -418,5 +419,59 @@ test("a copy that stays silent twice ends in the strip's error, not in «Ładowa
   assert.equal(res, null);
   assert.equal(parts[".state"].textContent, "Nie udało się pobrać danych");
   assert.match(parts[".checked"].textContent, /data\/alerts\.json: timeout/);
+});
+
+// #271: the service was silent from 30.11 to 06.12.2026, and each first view of the outage waited the 2.5 s out before
+// the copy on Pages was even asked. The copy is now asked together with the service and paints when it has answered and
+// the service has not within the page's head start of 400 ms; the service's answer within its own wait repaints the
+// strip with the data in hand. The waits are the page's own here (Infinity): the head start must pass for real, and
+// the copy's ten seconds show that its requests are ended by the page when they are, not by a wait running out.
+const copyAnswering = (alerts, meta) => (url) => answer(String(url).startsWith("data/meta.json") ? meta : alerts)();
+// the copy answers at once and the service `ms` later with `live`; `count.asked` counts the requests to the service
+const theServiceAnswersIn = (ms, live, count) => (url) => {
+  if (!String(url).startsWith(RCB.API)) return copyAnswering({ alerts: [] }, { checked_at: "2026-12-06T18:00:00Z" })(url);
+  if (count) count.asked++;
+  return new Promise((done) => setTimeout(() => done({ ok: true, json: async () => live }), ms));
+};
+
+test("a first view of an outage paints from the copy once the head start is over, not after the service's whole wait", async () => {
+  const alerts = { alerts: [] }, meta = { checked_at: "2026-12-06T18:00:00Z" };
+  const t0 = Date.now();
+  const { res, parts } = await stripWith((url, init) => (String(url).startsWith(RCB.API) ? silent(init) : copyAnswering(alerts, meta)(url)), Infinity);
+  const waited = Date.now() - t0;
+  assert.ok(waited >= 300 && waited < 2000, `${waited} ms: the copy's time after the head start of 400 ms, well before the service gives up at 2500 ms`);
+  assert.equal(res.meta, meta, "the copy on Pages painted the strip");
+  assert.equal(res.data, alerts);
+  assert.doesNotMatch(parts[".state"].textContent, /Ładowanie/);
+});
+
+test("a service that answers within the head start paints the strip once and ends the copy's requests", async () => {
+  const live = { alerts: [], meta: { checked_at: new Date().toISOString(), live: true } };
+  const signals = [];
+  // like fetch: a request whose signal is aborted already is refused at once
+  const quiet = (init) => (init.signal.aborted ? Promise.reject(init.signal.reason)
+    : new Promise((_, bad) => init.signal.addEventListener("abort", () => bad(init.signal.reason))));
+  const { res, parts } = await stripWith((url, init) => (String(url).startsWith(RCB.API) ? theServiceAnswersIn(100, live)(url) : (signals.push(init.signal), quiet(init))), Infinity);
+  assert.equal(res.meta, live.meta, "the service's data painted the strip, the only paint");
+  assert.match(parts[".checked"].textContent, /na żywo/, "the strip shows the service's answer, not the copy's");
+  assert.ok(signals.length >= 2, "the copy was asked together with the service");
+  assert.ok(signals.every((s) => s.aborted && s.reason.name === "AbortError"), "the page ended the copy's requests, not their wait of ten seconds");
+});
+
+test("the service's answer after the copy painted repaints the strip with its data, and is not remembered as a failure", async () => {
+  const real = globalThis.localStorage, box = storage();
+  globalThis.localStorage = box;
+  const live = { alerts: [], meta: { checked_at: new Date().toISOString(), live: true } };
+  const count = { asked: 0 };
+  try {
+    const { res, parts } = await stripWith(theServiceAnswersIn(700, live, count), Infinity);
+    assert.equal(res.meta.checked_at, "2026-12-06T18:00:00Z", "the copy painted the strip: the service had not answered within the head start");
+    assert.doesNotMatch(parts[".checked"].textContent, /na żywo/);
+    assert.equal(count.asked, 1, "one request to the service");
+    await new Promise((r) => setTimeout(r, 500));
+    assert.match(parts[".checked"].textContent, /na żywo/, "the service's answer repainted the strip");
+    assert.equal(count.asked, 1, "repainted with the data in hand: no second ask");
+    assert.equal(box.m.has("alerty-api-down"), false, "a service that answered within its wait is not remembered as down");
+  } finally { if (real === undefined) delete globalThis.localStorage; else globalThis.localStorage = real; }
 });
 

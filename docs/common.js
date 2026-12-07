@@ -37,11 +37,15 @@ const RCB = (() => {
   // A request that fetch itself drops (a TypeError, "Failed to fetch": the connection, not an answer) is asked
   // once more before the page gives up, like the Leaflet script below: one dropped request on a phone must not
   // end the map page in the strip's error (#258). The page's own timeout and an HTTP status are answers: no retry.
-  async function getJSON(url, ms) {
+  // stop: a signal that ends the request sooner when it aborts (the copy's requests, once the live service has
+  // answered first); a browser without AbortSignal.any lets them run out, to the same result.
+  const waited = (ms, stop) => (!ms ? undefined
+    : stop && AbortSignal.any ? AbortSignal.any([AbortSignal.timeout(ms), stop]) : AbortSignal.timeout(ms));
+  async function getJSON(url, ms, stop) {
     let r;
     for (let attempt = 0; ; attempt++) {
       try {
-        r = await fetch(url + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store", signal: ms ? AbortSignal.timeout(ms) : undefined });
+        r = await fetch(url + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store", signal: waited(ms, stop) });
       } catch (e) {
         if (attempt === 0 && e instanceof TypeError) continue;
         throw new Error(url + ": " + (e && e.name === "TimeoutError" ? "timeout" : e.message), { cause: e });
@@ -228,7 +232,8 @@ const RCB = (() => {
   // The copy has a wait of its own and is asked again once when it fails or stays silent: with none, one page view
   // of 26.11.2026 whose data/alerts.json never answered kept «Ładowanie…» for as long as the tab was open (#237).
   const COPY_WAIT = 10000;
-  const copy = () => Promise.all([getJSON("data/alerts.json", COPY_WAIT), getJSON("data/meta.json", COPY_WAIT)]);
+  // stop: ends both requests of the copy when it aborts
+  const copy = (stop) => Promise.all([getJSON("data/alerts.json", COPY_WAIT, stop), getJSON("data/meta.json", COPY_WAIT, stop)]);
   // A service that stays down makes every page view pay that wait (#271: 69 hours from 26.11.2026), so the page
   // remembers a service that gave nothing, for DOWN_WAIT, in one localStorage key shared by all tabs, and goes
   // straight to the copy in that time. The stream (live()) forgets it when the service answers again: a healthy
@@ -241,18 +246,50 @@ const RCB = (() => {
   };
   const apiFailed = () => { try { localStorage.setItem(DOWN_KEY, new Date().toISOString()); } catch (e) { /* no storage: the next view waits again */ } };
   const apiBack = () => { try { localStorage.removeItem(DOWN_KEY); } catch (e) { /* nothing to forget */ } };
+  // #271: the service was silent from 30.11 to 06.12.2026, and each first view of the outage (each view of the
+  // Site check, which forgets the remembered failure) waited the 2.5 s out before the copy was even asked. So the
+  // copy is now asked together with the service and paints when it has answered and the service has not within
+  // HEAD_START: a service that answers within that time still paints once and ends the copy's requests. The
+  // service's answer within its own wait repaints a strip that the copy painted first, with the data in hand (no
+  // second ask), as the stream does when the service comes back; its list reaches the map at its next refresh.
+  // A service that is merely slow is not remembered as down: only one that gave nothing in its whole wait is.
+  const HEAD_START = 400;
+  // (data, meta) from the service, or null when it gave nothing within its wait: no answer, a status that is not
+  // ok, or a body the page cannot show
+  async function askService() {
+    try {
+      const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
+      }
+    } catch (e) { /* fall back to Pages */ }
+    return null;
+  }
+  // the copy, asked once more when it fails or stays silent: a dropped request is common, a dead copy is not
+  async function askCopy(stop) {
+    try { return await copy(stop); } catch (e) { return copy(stop); }
+  }
   async function liveData() {
-    if (!apiDown()) {
-      try {
-        const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
-        if (r.ok) {
-          const j = await r.json();
-          if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
-        }
-      } catch (e) { /* fall back to Pages */ }
-      apiFailed();
-    }
-    try { return await copy(); } catch (e) { return copy(); } // once more: a dropped request is common, a dead copy is not
+    if (apiDown()) return askCopy();
+    const live = askService();
+    const stop = new AbortController();
+    const pages = askCopy(stop.signal).then((x) => ({ copy: x }), (e) => ({ error: e }));
+    let fromCopy = false;
+    live.then((x) => {
+      if (!x) { apiFailed(); return; }
+      stop.abort(); // the service answered first: the copy is not needed
+      const el = $("#strip");
+      if (fromCopy && el) { try { paintStrip(el, x[0], x[1]); } catch (e) { /* the copy's strip stays */ } }
+    });
+    const first = await Promise.race([
+      live.then((x) => (x ? { live: x } : pages)), // the service's data, or else whatever the copy gave
+      // the copy's data once the head start is over; a copy that failed by then waits for the service
+      new Promise((done) => { setTimeout(done, HEAD_START); }).then(() => pages.then((c) => (c.copy ? c : live.then((x) => (x ? { live: x } : c))))),
+    ]);
+    fromCopy = !!first.copy;
+    if (first.error) throw first.error;
+    return first.live || first.copy;
   }
 
   // a new alert slides in at the bottom right and stays until closed
@@ -296,35 +333,38 @@ const RCB = (() => {
     });
   }
 
-  // the status strip under the header: the same on every page
+  // the status strip under the header: the same on every page. paintStrip() shows one answer (data, meta);
+  // strip() asks for it, and shows the strip's error when neither the service nor the copy gives one
+  function paintStrip(el, data, meta) {
+    const active = data.alerts.filter((a) => a.status === "active" || a.status === "planned");
+    const air = active.filter((a) => a.category === "air");
+    const state = $(".state", el);
+    let txt;
+    if (air.length) {
+      const vs = [...new Set(air.flatMap((a) => a.regions.voivodeships))];
+      txt = t("strip.air", { where: vs.length ? t("reg.voiv", { list: vs.map((v) => VOIV[v] || v).join(", ") }) : t("strip.area") });
+    } else {
+      txt = t("strip.noAir");
+    }
+    if (state.textContent !== txt) state.textContent = txt; // role=status announces only a real change
+    $(".others", el).textContent = air.length
+      ? (active.length > air.length ? tn(active.length - air.length, "strip.andOthers") : "")
+      : (active.length ? tn(active.length, "strip.others") : t("strip.noOthers"));
+    const checked = new Date(meta.checked_at);
+    const stale = Date.now() - checked > 45 * 60000;
+    $(".checked", el).textContent = t(stale ? "strip.stale" : meta.live ? "strip.live" : "strip.checked") + " "
+      + (meta.live && !stale ? fmtTime(checked) : fmtShort(checked));
+    el.classList.toggle("alarm", air.length > 0);
+    el.classList.toggle("stale", stale);
+    const warn = t("strip.titleAir") + " — ";
+    document.title = (air.length ? warn : "") + (document.title.startsWith(warn) ? document.title.slice(warn.length) : document.title);
+    return { data, meta, active };
+  }
   async function strip() {
     const el = $("#strip");
     if (!el) return null;
     try {
-      const [data, meta] = await liveData();
-      const active = data.alerts.filter((a) => a.status === "active" || a.status === "planned");
-      const air = active.filter((a) => a.category === "air");
-      const state = $(".state", el);
-      let txt;
-      if (air.length) {
-        const vs = [...new Set(air.flatMap((a) => a.regions.voivodeships))];
-        txt = t("strip.air", { where: vs.length ? t("reg.voiv", { list: vs.map((v) => VOIV[v] || v).join(", ") }) : t("strip.area") });
-      } else {
-        txt = t("strip.noAir");
-      }
-      if (state.textContent !== txt) state.textContent = txt; // role=status announces only a real change
-      $(".others", el).textContent = air.length
-        ? (active.length > air.length ? tn(active.length - air.length, "strip.andOthers") : "")
-        : (active.length ? tn(active.length, "strip.others") : t("strip.noOthers"));
-      const checked = new Date(meta.checked_at);
-      const stale = Date.now() - checked > 45 * 60000;
-      $(".checked", el).textContent = t(stale ? "strip.stale" : meta.live ? "strip.live" : "strip.checked") + " "
-        + (meta.live && !stale ? fmtTime(checked) : fmtShort(checked));
-      el.classList.toggle("alarm", air.length > 0);
-      el.classList.toggle("stale", stale);
-      const warn = t("strip.titleAir") + " — ";
-      document.title = (air.length ? warn : "") + (document.title.startsWith(warn) ? document.title.slice(warn.length) : document.title);
-      return { data, meta, active };
+      return paintStrip(el, ...(await liveData()));
     } catch (e) {
       $(".state", el).textContent = t("strip.error");
       $(".checked", el).textContent = e.message;
