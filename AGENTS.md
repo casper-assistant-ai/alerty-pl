@@ -334,5 +334,9 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
   minute, before the CLI, the exit line as the only evidence) [engine-crash, recurring: doctor runs
   46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621]. A `dev-task`
-  whose file is this ledger is yours: its row goes into your next ledger PR.
+  whose file is this ledger is yours: its row goes into your next ledger PR. A `Workflow maintainer:
+  not applied` comment on a workflow-change issue is yours in the run that reads it: shut it and file
+  the patch anew, its context lines copied from main and checked with `apply_issue()` of
+  `scripts/workflow_change.py`, the title ending «(corrected)» [#374: refused 2026-12-06 20:55 UTC,
+  and the doctor run 47713065219 wrote «lands when the PR reviewer approves it» and left it].
 <!-- reliability:end -->
