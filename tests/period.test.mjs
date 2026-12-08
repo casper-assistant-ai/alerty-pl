@@ -304,7 +304,7 @@ test("the map and the analytics page both give a period to overlapping: neither 
     assert.match(src, /\{[^}]*\boverlapping\b[^}]*\}\s*=\s*RCB/, `${f}: does not take overlapping from RCB`);
   }
   const of = app.slice(app.indexOf("function alertsOf("), app.indexOf("const regionsOf ="));
-  assert.match(of, /\n  return overlapping\(S\.archive, from, to, S\.today\);\n\}/, "alertsOf does not end by giving the period to overlapping");
+  assert.match(of, /\n {2}return overlapping\(S\.archive, from, to, S\.today\);\n\}/, "alertsOf does not end by giving the period to overlapping");
   assert.doesNotMatch(of, /return s <= to && e >= from/, "alertsOf keeps the period rule of its own");
   // the analytics page: the period and the one before it, both through overlapping
   const period = ana.slice(ana.indexOf("function inPeriod("), ana.indexOf("function delta("));
