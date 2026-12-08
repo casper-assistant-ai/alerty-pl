@@ -22,7 +22,9 @@ open PRs that close it (the links GitHub makes: a closing keyword before the num
 in the PR's title), the PRs of that kind the gate refused, and whether today's improvement PR
 (tests, reliability, simplicity) is still due because the queue is empty. gh-aw's detection
 tracker (`[aw] Detection Runs`, a comment per run whose threat detection failed) is left out: it
-is a log that gh-aw keeps, not work.
+is a log that gh-aw keeps, not work. A dev-task whose title names a file outside the paths a PR
+of the issue-worker may change, or one of the Agent PR gate's PROTECTED scripts, is `managed` as
+well: no PR of the worker can carry it, so it is left to the builder its «Who» names.
 
 `gave-up` lists the issues the issue-worker gave up on: closed with the label `agent-gave-up` in the last
 N days, minus those the process-retro already handled (its log row names them after `Gave up:`).
@@ -32,6 +34,7 @@ Python 3 stdlib only.
 """
 import argparse
 import datetime as dt
+import fnmatch
 import json
 import os
 import re
@@ -373,6 +376,51 @@ WORKER = "issue-worker"
 DOCTOR_LABELS = {"agent-health", "workflow-change"}
 # the issue-worker starts an improvement PR body with "Improvement: ..." (gh-aw strips HTML comments)
 IMPROVEMENT = re.compile(r"^\s*Improvement\b", re.I)
+# the file a dev-task's title names, as the issue-worker's own titles read: `dev-task: <file>: <change>`
+DEV_TASK_FILE = re.compile(r"\bdev-task:\s*(?P<file>[^:]+)")
+GATE = "agent-pr-gate.yml"
+
+
+def worker_paths():
+    """(`allowed-files` of the issue-worker's `create-pull-request`, the PROTECTED pattern of the Agent PR
+    gate), read from the two workflow sources: the lists a PR of the issue-worker is judged by. They are
+    read, not copied here, since a copy would drift from them (a change to either lands through the
+    Workflow maintainer, who runs the tests). None for a list its source does not give, and then no
+    dev-task is held back: a task hidden that the worker could have carried costs more than one read."""
+    allowed = protected = None
+    try:
+        m = re.search(r"^\s*allowed-files:\s*(\[.*\])\s*$", (WF / f"{WORKER}.md").read_text(encoding="utf-8"), re.M)
+        allowed = tuple(json.loads(m.group(1))) if m else None
+        m = re.search(r"^\s*PROTECTED:\s*'([^']+)'\s*$", (WF / GATE).read_text(encoding="utf-8"), re.M)
+        protected = re.compile(m.group(1)) if m else None
+    except (OSError, ValueError, re.error):
+        pass
+    return allowed, protected
+
+
+def dev_task_file(title):
+    """The file a dev-task's title names: the text from `dev-task: ` to the next colon (or the end), when it
+    is a path (no space in it, a slash or a dot in it). None for a title that names none: the retro's
+    `[dev-task] <area>: <change> (the files)` and a title that goes straight to its words."""
+    m = DEV_TASK_FILE.search(title or "")
+    name = m.group("file").strip() if m else ""
+    return name if name and not re.search(r"\s", name) and ("/" in name or "." in name) else None
+
+
+def dev_task_left(title):
+    """Why a dev-task is not the issue-worker's, or None when it is the worker's: the file of its title is
+    outside the `allowed-files` of its PR (run 47697748075: 21 minutes on a row of the ledger, then a PR
+    the safe output refused), or one of the gate's PROTECTED scripts, which an agent PR may not change
+    (the gate sends it back to the fixer, whose push is refused there too: shut, a give-up step)."""
+    name = dev_task_file(title)
+    if name is None:
+        return None
+    allowed, protected = worker_paths()
+    if protected is not None and protected.fullmatch(name):
+        return f"{name} is one of the gate's PROTECTED scripts"
+    if allowed is not None and not any(fnmatch.fnmatchcase(name, pattern) for pattern in allowed):
+        return f"{name} is outside its allowed-files"
+    return None
 
 
 def issue_kind(title, labels):
@@ -381,9 +429,10 @@ def issue_kind(title, labels):
     a = agent_of(title)
     if MANAGED.match(title or "") or labels & DOCTOR_LABELS:
         return "managed"
-    # the issue-worker's dev-tasks for a report's points, also when the model left the label off
+    # the issue-worker's dev-tasks for a report's points, also when the model left the label off;
+    # one for a file no PR of the worker can change is not its work (dev_task_left)
     if "dev-task" in labels or (title or "").startswith("[issue-worker] dev-task:"):
-        return "dev-task"
+        return "managed" if dev_task_left(title) else "dev-task"
     if "site-error" in labels:
         return "site-error"
     if a == "ci-doctor" or "ci" in labels:
@@ -442,6 +491,8 @@ def queue(issues, prs, today):
         k = issue_kind(i.get("title"), i.get("labels"))
         items.append({"number": i["number"], "title": i["title"], "kind": k,
                       "labels": i.get("labels") or [], "created_at": i.get("created_at"),
+                      # why a dev-task is managed: the file of its title that no PR of the worker can change
+                      "left": dev_task_left(i["title"]) if k == "managed" else None,
                       "open_prs": sorted(refs.get(i["number"], [])),
                       "rejected_prs": sorted(rejected.get(i["number"], []))})
     items.sort(key=lambda x: (ORDER.index(x["kind"]), x["created_at"] or ""))
@@ -490,9 +541,10 @@ def queue_md(q):
     for x in q["issues"]:
         prs = ", ".join(f"#{n}" for n in x["open_prs"]) or "none"
         rej = ", ".join(f"#{n}" for n in x["rejected_prs"]) or "none"
+        kind = x["kind"] + (f" (not the issue-worker's: {x['left']})" if x.get("left") else "")
         if x["number"] in q["give_up"]:
             rej += f" (give up: close the issue with the label {GAVE_UP_LABEL})"
-        lines.append(f"| #{x['number']} | {x['kind']} | {prs} | {rej} | {x['title']} |")
+        lines.append(f"| #{x['number']} | {kind} | {prs} | {rej} | {x['title']} |")
     return "\n".join(lines) + "\n"
 
 

@@ -429,6 +429,72 @@ class Queue(unittest.TestCase):
         self.assertEqual(retro.issue_kind(t, ["dev-task"]), "dev-task")
         self.assertEqual(retro.issue_kind(t, []), "dev-task")
 
+    def test_the_file_a_dev_task_title_names(self):
+        # `dev-task: <file>: <change>`: to the next colon, when it is a path; the retro's own
+        # `[dev-task] <area>: <change> (the files)` and a title that goes straight to its words name none
+        file = retro.dev_task_file
+        self.assertEqual(file("[issue-worker] dev-task: process/failure-patterns.md: the ledger of 12-07"),
+                         "process/failure-patterns.md")
+        self.assertEqual(file("dev-task: docs/*.html: Content-Security-Policy on every page"), "docs/*.html")
+        self.assertEqual(file("[issue-worker] dev-task: scripts/rcb.py"), "scripts/rcb.py")
+        self.assertIsNone(file("[dev-task] analytics: an alert that overlaps the period (docs/analytics.js)"))
+        self.assertIsNone(file("[issue-worker] dev-task: tests: more cases"))
+        self.assertIsNone(file("dev-task: scripts/rcb.py and tests/test_rcb.py: fix"))
+        self.assertIsNone(file("Map bug"))
+
+    def test_a_dev_task_no_pr_of_the_worker_can_carry_is_not_its_work(self):
+        # run 47697748075: #373, a row of the ledger, was taken for 21 minutes and its PR refused by the
+        # safe output (process/failure-patterns.md is outside allowed-files); #332, on a PROTECTED
+        # script, was left open in one comment by eight runs in two days. Neither is the worker's work.
+        ledger = "[issue-worker] dev-task: process/failure-patterns.md: the ledger of 12-07 (PR #379 was shut)"
+        gate = "[issue-worker] dev-task: scripts/workflow_change.py: tests before the compile and the lock compared"
+        for t in (ledger, gate, "dev-task: AGENTS.md: reword a rule", "dev-task: .github/workflows/update.yml: a staging line"):
+            self.assertEqual(retro.issue_kind(t, ["dev-task"]), "managed", t)
+        # a file its PR may change, and a title that names no file: the worker's, as before
+        for t in ("dev-task: tests/test_gate_rules.py: pin",
+                  "[issue-worker] dev-task: docs/notify.js: refuse a non-https link URL",
+                  "dev-task: process/improvements.md: an item",
+                  "[dev-task] analytics: an alert that overlaps the period (docs/analytics.js)",
+                  "[issue-worker] dev-task: tests: more cases", "[dev-task] Cover rcb.status()"):
+            self.assertEqual(retro.issue_kind(t, ["dev-task"]), "dev-task", t)
+        made = lambda n, t, at: {"number": n, "title": t, "state": "open", "created_at": at, "labels": ["dev-task"]}
+        pin = "dev-task: tests/test_gate_rules.py: pin"
+        issues = [made(384, ledger, "2026-12-08T00:40:00Z"), made(332, gate, "2026-12-08T00:20:00Z"),
+                  made(386, pin, "2026-12-08T00:10:00Z")]
+        q = retro.queue(issues, [], "2026-12-08")
+        self.assertEqual(q["actionable"], [386])
+        self.assertEqual([x["kind"] for x in q["issues"]], ["dev-task", "managed", "managed"])
+        self.assertIn("| #332 | managed (not the issue-worker's: scripts/workflow_change.py is one of the gate's PROTECTED scripts)"
+                      " | none | none |", retro.queue_md(q))
+        self.assertIn("| #384 | managed (not the issue-worker's: process/failure-patterns.md is outside its allowed-files)"
+                      " | none | none |", retro.queue_md(q))
+        self.assertIn("| #386 | dev-task | none | none |", retro.queue_md(q))
+        # opened after the last run, it starts nothing; only work the worker can do is new work
+        last = [{"status": "completed", "created_at": "2026-12-08T00:30:00Z"}]
+        self.assertIsNone(retro.should_kick(retro.queue(issues[:1], [], "2026-12-08"), [], last))
+        new = retro.queue(issues[:1] + [made(390, pin, "2026-12-08T00:50:00Z")], [], "2026-12-08")
+        self.assertEqual(new["actionable"], [390])
+        self.assertIn("new since the last run: #390", retro.should_kick(new, [], last))
+
+    def test_the_paths_are_read_from_the_workflow_sources(self):
+        # allowed-files of issue-worker.md and PROTECTED of the gate, each read where it is kept: a copy in
+        # retro.py would drift from a change the Workflow maintainer lands
+        allowed, protected = retro.worker_paths()
+        self.assertIn("scripts/**", allowed)
+        self.assertIn("process/improvements.md", allowed)
+        self.assertNotIn("process/**", allowed)
+        self.assertTrue(protected.fullmatch("scripts/workflow_change.py"))
+        self.assertTrue(protected.fullmatch("scripts/pr_rules.py"))
+        self.assertFalse(protected.fullmatch("scripts/retro.py"))
+        self.assertEqual(retro.dev_task_left("dev-task: server/app.py: a handler"),
+                         "server/app.py is outside its allowed-files")
+        self.assertIsNone(retro.dev_task_left("dev-task: codeql/javascript/queries/X.ql: a query"))
+        self.assertIsNone(retro.dev_task_left("dev-task: scripts/rcb.py: a case"))
+        # a source that gives no list holds no task back: one hidden that the worker could carry costs more
+        with mock.patch.object(retro, "worker_paths", return_value=(None, None)):
+            self.assertEqual(retro.issue_kind("[issue-worker] dev-task: AGENTS.md: reword", ["dev-task"]), "dev-task")
+            self.assertEqual(retro.issue_kind("dev-task: scripts/workflow_change.py: x", ["dev-task"]), "dev-task")
+
     def test_improvement_due_once_a_day(self):
         q = retro.queue([], [], "2026-11-22")
         self.assertTrue(q["improvement_due"])
