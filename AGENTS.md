@@ -167,28 +167,28 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of the agent output is product work (feat, fix, perf, refactor, test):
   merged PRs that change the map, history, analytics, parser, tests or site check. Data commits,
-  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-06: 30% (7 product PRs,
-  all the issue-worker's; 16 book: 11 issues it opened, 5 reports). Raise it: ≥ 50%, at least 4
-  product PRs a week, no live day without a merge (12-01 and 12-03 failed: dropped schedule events).
+  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-08: 35% (9 product PRs,
+  all the issue-worker's, 2 the gate's pins #354 and #377; 17 book: 12 issues it opened, 5 reports).
+  Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge (12-04 → 12-07 merged each day).
 - Builders (site-designer, site-fixer, parser-doctor, region-keeper, test-improver, docs-keeper):
-  before your own plan, look for open issues labelled `dev-task` that name you or fit your paths.
-  Take the oldest one, and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits
-  and your own checklist finds nothing worth a PR (site-fixer and parser-doctor while all is green:
-  a clean bill, not idleness).
-- The gate's live parse needs gov.pl. While the last Update data run fails on `fetch failed`, hold
-  the PR and say so on the issue: the gate closes it unjudged and two closed PRs are a give-up (#73).
-  A parser-doctor run started by such a red run has nothing to parse: `noop`, no issue.
-- Dev-tasks: #331 (PR #359 open) and #332, the issue-worker's pins of the gate from security audit
-  #329, are the two open ones; no third. The next product gap, for its improvement PR or the first
-  free dev-task: `liveData()` in `docs/common.js` paints a first visit from the Pages copy without
-  waiting 2.5 s on a silent service (first item of § Tests in `process/improvements.md`).
+  before your own plan, look for open issues labelled `dev-task` that name you or fit your paths, take
+  the oldest and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits and your own
+  checklist finds nothing worth a PR (site-fixer and parser-doctor while all is green: a clean bill, not idleness).
+- The gate's live parse needs gov.pl: while the last Update data run fails on `fetch failed`, hold the
+  PR and say so on the issue (two shut PRs are a give-up, #73); a parser-doctor run started by that red run has nothing to parse: `noop`.
+- Lost runs are no `noop`: since 12-05 the quota gate skipped the weekly builders' runs (site-designer's
+  Sunday run 47697104787, agent job `skipped` twice; its weekly run of 12-02 queued since 17:37 UTC; the
+  last attempts of docs-keeper, test-improver and security-fixer took 12 to 22 s). process-doctor: row it, and ask for the gate's change in a `workflow-change` issue.
+- Dev-tasks: #332 is Casper's (`scripts/workflow_change.py` is `PROTECTED`; the issue-worker leaves it in
+  one comment); the retro's «analytics: an alert that overlaps the period is counted as on the map» is open
+  for site-designer's paths; #384 came at 00:06 UTC, so three are open until one lands (#331 landed as #377).
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
   § Simpler upkeep) before a process-tooling item while both are open: 7 of its 25 merged PRs of the
   week were `fix(process)` or `test(agents)` on agent_failures, agent_health and agent_retry, which count as process.
 - Reporters (daily-status, ci-doctor, security-auditor): when a report finds something to build or
   fix, name the builder that should take it, so the next retro can turn it into a dev-task. A cause
   outside the repository that the Site check reports for 24 h or more goes under «Needs a human look»
-  with its issue: the live service answers no page in every report of 11-30 → 12-06 (#271); only Casper can restart it.
+  with its issue: the live service answers no page in every report of 11-30 → 12-07 (#271); only Casper can restart it.
 <!-- process:end -->
 
 ## Learned rules
