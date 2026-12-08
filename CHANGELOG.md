@@ -2,6 +2,23 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.37.0 (2026-12-08)
+
+### feat
+
+- **site-check:** the report names the part of the live service that is down (#392) ([1ea2959](https://github.com/casper-assistant-ai/alerty-pl/commit/1ea2959))
+
+### fix
+
+- **analytics:** count a period's alerts by their span, as the map does (#387) ([33b4b87](https://github.com/casper-assistant-ai/alerty-pl/commit/33b4b87))
+- **process:** the queue hands the issue-worker no dev-task its PR cannot carry (#390) ([c5b4406](https://github.com/casper-assistant-ai/alerty-pl/commit/c5b4406))
+- **notify:** a silent service disables its controls and a hung request ends (#382) ([c75de24](https://github.com/casper-assistant-ai/alerty-pl/commit/c75de24))
+
+### chore
+
+- **process:** retro 2026-12-08, dev share 35% (#386) ([1f8a266](https://github.com/casper-assistant-ai/alerty-pl/commit/1f8a266))
+- **process:** ledger of 12-08: the retro retry built, the pr-fixer patch filed anew and checked (#389) ([e619648](https://github.com/casper-assistant-ai/alerty-pl/commit/e619648))
+
 ## 1.36.7 (2026-12-07)
 
 ### fix

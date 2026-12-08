@@ -15,6 +15,68 @@
  },
  "releases": [
   {
+   "version": "1.37.0",
+   "date": "2026-12-08",
+   "time": "2026-12-08T03:02:37Z",
+   "sha": "1f8a266",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-08, dev share 35% (#386)",
+     "sha": "1f8a266",
+     "date": "2026-12-08",
+     "time": "2026-12-08T03:02:37Z"
+    },
+    {
+     "type": "fix",
+     "scope": "analytics",
+     "breaking": false,
+     "text": "count a period's alerts by their span, as the map does (#387)",
+     "sha": "33b4b87",
+     "date": "2026-12-08",
+     "time": "2026-12-08T03:02:02Z"
+    },
+    {
+     "type": "feat",
+     "scope": "site-check",
+     "breaking": false,
+     "text": "the report names the part of the live service that is down (#392)",
+     "sha": "1ea2959",
+     "date": "2026-12-08",
+     "time": "2026-12-08T03:01:31Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-08: the retro retry built, the pr-fixer patch filed anew and checked (#389)",
+     "sha": "e619648",
+     "date": "2026-12-08",
+     "time": "2026-12-08T02:24:30Z"
+    },
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "the queue hands the issue-worker no dev-task its PR cannot carry (#390)",
+     "sha": "c5b4406",
+     "date": "2026-12-08",
+     "time": "2026-12-08T02:23:59Z"
+    },
+    {
+     "type": "fix",
+     "scope": "notify",
+     "breaking": false,
+     "text": "a silent service disables its controls and a hung request ends (#382)",
+     "sha": "c75de24",
+     "date": "2026-12-08",
+     "time": "2026-12-08T01:58:55Z"
+    }
+   ]
+  },
+  {
    "version": "1.36.7",
    "date": "2026-12-07",
    "time": "2026-12-07T16:33:10Z",
