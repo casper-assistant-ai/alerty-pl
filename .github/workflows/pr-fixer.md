@@ -199,6 +199,16 @@ Do this:
    gate closes it and the issue-worker takes its issue again. Never make the
    problem go away by weakening a check: no deleted or loosened asserts, no new `skip` or
    `expectedFailure`, no removed test. For a merge conflict, `git merge origin/main` and resolve it.
+   An earlier attempt's patch can sit beside the branch: when gh-aw's threat detection could not
+   judge the run, `push_to_pull_request_branch` puts the commit on a branch `<this
+   branch>-review-<number>` and opens a `[review] ...` pull request for it (label `needs-review`, its
+   base this branch) instead of pushing, and logs the output as done. Before you change anything,
+   run `git branch -r | grep -- -review-`: a name that starts with `origin/`, this branch and
+   `-review-` is yours to take only when `git merge-base --is-ancestor HEAD <name>` succeeds (its
+   commits sit on the head of `todo.md`; any other belongs to an older head: leave it). `git diff
+   --stat HEAD <name>` shows its files: `git checkout <name> -- <those files>`, read the change
+   against the request and the rules above as if you had written it now, and go on. No such name,
+   and you start as usual.
 3. Run the three checks again; all must pass. Commit with a Conventional Commit subject
    (`fix: …`, `test: …`), then call `push_to_pull_request_branch` with that PR's
    `pull_request_number`.
@@ -216,5 +226,5 @@ Checked: <the checks you ran and their result>
 
 When the PR cannot be fixed without changing its purpose, or the reviewer's reason is about its
 value rather than a fixable defect, push nothing and write the comment with first line
-`PR fixer: no fix` and `Cause:` saying why; the gate then counts the attempt and closes the PR
-after the third one.
+`PR fixer: no fix` and `Cause:` saying why; the gate shuts the PR at once and its issue goes
+back to the issue-worker.
