@@ -5,9 +5,11 @@
 // are judged apart from the tile servers (#70), and GIBS's empty tile, a 404 with an image, is not a
 // failed request (#94).
 import { readdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, settle } from "../scripts/site_check.mjs";
+import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, PROBE_WAIT, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, probe, probeProblem, probeWord, settle } from "../scripts/site_check.mjs";
 
 const src = readFileSync(new URL("../scripts/site_check.mjs", import.meta.url), "utf8");
 
@@ -216,6 +218,66 @@ test("the live line names every failure, each on the views that saw it", () => {
   // one failure: the line as before; a view that saw it twice is one view of it
   const two = [view([gaveUp("alerts"), gaveUp("alerts")]), view()];
   assert.equal(liveLine(two).problems[0].detail, `${gaveUp("alerts").detail} on 1 of 2 page views${tail}`);
+});
+
+// #271: the pages give up on the service after 2.5 s and Chrome says no more than net::ERR_ABORTED, so the live
+// line read the same for eight days whether the machine was gone or the app hung. The runner asks the host itself.
+test("the runner's own ask of the service names, in words that stay the same from run to run, the part that is down", () => {
+  const host = "alerty-pl-cao.polandcentral.cloudapp.azure.com", at = host + ":443", health = LIVE + "health";
+  const connect = PROBE_WAIT.connect / 1000, answer = PROBE_WAIT.answer / 1000;
+  assert.equal(probeWord({ unknown: "TypeError" }), `the runner could not ask ${at} at all (TypeError)`);
+  assert.equal(probeWord({ dns: "ENOTFOUND" }), `${host} does not resolve from the runner (ENOTFOUND): the service's public address is gone`);
+  assert.equal(probeWord({ tcp: "ECONNREFUSED" }), `the connection to ${at} is refused: the machine answers, and nothing listens there (the reverse proxy in front of the app)`);
+  assert.equal(probeWord({ tcp: "ETIMEDOUT" }), `no TCP connection to ${at} within ${connect} s (ETIMEDOUT): the machine is off or unreachable, or a firewall drops the packets`);
+  assert.equal(probeWord({ tls: "CERT_HAS_EXPIRED" }), `the TLS handshake with ${at} fails (CERT_HAS_EXPIRED): its certificate, or what sits in front of the app`);
+  assert.equal(probeWord({ status: 502 }), `GET ${health} answers HTTP 502: the reverse proxy in front of the app is up, the app behind it is not`);
+  assert.equal(probeWord({ status: 503 }), `GET ${health} answers HTTP 503: the reverse proxy in front of the app is up, the app behind it is not`);
+  assert.equal(probeWord({ status: 404 }), `GET ${health} answers HTTP 404: an answer, but not the service's`);
+  assert.equal(probeWord({ status: 200 }), `GET ${health} answers HTTP 200: the service answers the runner, so the pages' silence lies elsewhere`);
+  assert.equal(probeWord({ status: 200, health: { ok: false, error: "FetchError" } }),
+    `GET ${health} answers HTTP 200 (ok: false, poll_error: FetchError): the service answers the runner, so the pages' silence lies elsewhere`);
+  assert.equal(probeWord({ abort: true }), `the connection holds and GET ${health} has no answer within ${answer} s: the app takes connections and answers nothing`);
+  assert.equal(probeWord({ error: "ECONNRESET" }), `the connection holds and GET ${health} fails (ECONNRESET)`);
+  // it is one more problem of the live line, and the line of a run carries it
+  const problem = probeProblem({ abort: true });
+  assert.equal(problem.kind, "live");
+  assert.match(problem.detail, /^the runner asked the service itself, with longer waits: .+ \(server\/, outside this repository\)$/);
+  assert.match(src, /if \(service\) \{\n\s*\/\/[^\n]*\n\s*service\.problems\.push\(probeProblem\(await probe\(\)/, "liveLine's result of a run does not get the finding");
+});
+
+test("probe() asks a host in steps: a port nobody listens on, one that takes the connection and answers nothing, a service that answers", async () => {
+  const listen = (srv) => new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const wait = { connect: 3000, tls: 3000, answer: 700 };
+  const closed = createServer();
+  await listen(closed);
+  const shut = closed.address().port;
+  await new Promise((r) => closed.close(r));
+  assert.deepEqual(await probe(`http://127.0.0.1:${shut}/`, wait), { tcp: "ECONNREFUSED" });
+  // the state of #271 from the runner's side, if the app hangs: the connection holds, GET /health has no answer
+  const silent = createHttpServer((_q, _res) => { /* takes the request and answers nothing */ });
+  await listen(silent);
+  try {
+    assert.deepEqual(await probe(`http://127.0.0.1:${silent.address().port}/`, wait), { abort: true });
+  } finally {
+    // the asker gave up, the server's end of that connection stays open: end it, or close() never calls back
+    silent.closeAllConnections();
+    await new Promise((r) => silent.close(r));
+  }
+  // a service that answers: the status and what /health says of itself, without the field that moves with every poll
+  const up = createHttpServer((_q, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ ok: true, checked_at: "2026-12-08T03:00:00+01:00", poll_error: null, listeners: 3 }));
+  });
+  await listen(up);
+  try {
+    assert.deepEqual(await probe(`http://127.0.0.1:${up.address().port}/`, wait), { status: 200, health: { ok: true, error: null } });
+  } finally {
+    await new Promise((r) => up.close(r));
+  }
+  // a name that resolves to nothing is told from a host that does not answer: in a sandbox the resolver may answer
+  // EAI_AGAIN, on a runner ENOTFOUND; both are the name's step
+  const none = await probe("http://no-such-host.invalid/", wait);
+  assert.ok(none.dns === "ENOTFOUND" || none.dns === "EAI_AGAIN", JSON.stringify(none));
 });
 
 // #229: GitHub Pages answers the github.io address with a 301 to the site's domain, the pages load their data
