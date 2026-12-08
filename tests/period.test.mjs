@@ -1,5 +1,6 @@
 // Node test of the period logic of the map and history pages (docs/common.js: periodFromQuery, clampPeriod,
-// span, isISO; historyPeriod, inPeriod, historyLink) and of the map page's ?podklad= (baseFromQuery).
+// span, isISO; historyPeriod, inPeriod, historyLink; overlapping, the one rule of the map and the analytics page)
+// and of the map page's ?podklad= (baseFromQuery).
 // Alone: node --test tests/period.test.mjs ; CI runs every tests/*.test.mjs in its "Node tests" step.
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -159,7 +160,8 @@ test("alertsOf: today without the live list holds the copy's active and planned 
       { id: "old", status: "expired", started_at: at("2026-11-20", "08:00"), last_at: at("2026-11-20", "09:00") },
     ],
   };
-  const { alertsOf } = new Function("S", "span", `${app.slice(from, to)}\n;return { alertsOf };`)(S, RCB.span);
+  // the slice names the helpers of docs/common.js as the page does (it destructures them from RCB): passed in here
+  const { alertsOf } = new Function("S", "span", "overlapping", `${app.slice(from, to)}\n;return { alertsOf };`)(S, RCB.span, RCB.overlapping);
   const ids = () => alertsOf().map((a) => a.id);
   // without the live list: what strip() keeps from the copy too, newest first; the two that touched today and are over stay out
   assert.deepEqual(ids(), ["planned", "on"]);
@@ -167,7 +169,7 @@ test("alertsOf: today without the live list holds the copy's active and planned 
   S.live = { alerts: [] };
   S.liveActive = [{ id: "live", status: "active", started_at: at(TODAY, "12:00"), last_at: at(TODAY, "12:00") }];
   assert.deepEqual(ids(), ["live"]);
-  // a past day takes nothing from the live list: every alert that touched it, as before
+  // a past day takes nothing from the live list: every alert that touched it, as before (#385: through overlapping)
   S.from = S.to = "2026-11-22";
   assert.deepEqual(ids(), ["expired-today", "on"]);
   S.live = null;
@@ -229,4 +231,83 @@ test("span: a missing last_at or one before the start never gives an end before 
   assert.deepEqual(RCB.span({ status: "ended", started_at: "2026-11-20T10:00:00+01:00" }, TODAY), ["2026-11-20", "2026-11-20"]);
   assert.deepEqual(RCB.span({ status: "ended", started_at: "2026-11-20T10:00:00+01:00", last_at: "2026-11-19T10:00:00+01:00" }, TODAY),
     ["2026-11-20", "2026-11-20"]);
+});
+
+// ---------- one rule for the alerts of a period: the map's and the analytics page's (#385) ----------
+// Until #385 the analytics page took an alert by its start alone (inPeriod of docs/analytics.js) while the map's
+// alertsOf went by span(): an alert that began before the period and was updated in it was on the map for the
+// same ?od=&do= and missing from the cards. Both call RCB.overlapping now.
+
+const row = (id, status, started, last) => ({ id, status, started_at: `${started}T10:00:00+01:00`, last_at: last && `${last}T12:00:00+01:00` });
+
+test("overlapping: an alert is in a period when its span meets the period's days, wherever it began; newest first", () => {
+  const all = [ // oldest first: the order of the rows is the function's to give
+    row("still-on", "active", "2026-10-01"),
+    row("ended-before", "ended", "2026-11-01", "2026-11-12"),
+    row("began-before", "ended", "2026-11-03", "2026-11-15"),
+    row("began-in", "ended", "2026-11-14", "2026-11-16"),
+    row("on-since", "active", "2026-11-20"),
+    row("planned-after", "planned", "2026-11-24"),
+  ];
+  const ids = (rows) => rows.map((a) => a.id);
+  const of = (from, to) => RCB.overlapping(all, from, to, TODAY);
+  // 13 to 23 November: the one that began ten days before the period and was last updated two days after its start is
+  // in, and the active one that began before it; the one that ended the day before the period is out; newest first
+  assert.deepEqual(ids(of("2026-11-13", "2026-11-23")), ["on-since", "began-in", "began-before", "still-on"]);
+  // in no period that ends before its start, and in the one that holds that day
+  for (const [from, to] of [["2026-10-20", "2026-11-02"], ["2026-11-01", "2026-11-02"]]) assert.equal(ids(of(from, to)).includes("began-before"), false, `${from}..${to}`);
+  assert.equal(ids(of("2026-10-20", "2026-11-03")).includes("began-before"), true, "the day it began is in the period");
+  // the day an alert ended is in, the day after is out; a planned alert counts from the day it is planned for
+  assert.equal(ids(of("2026-11-12", "2026-11-12")).includes("ended-before"), true, "the day it ended");
+  assert.equal(ids(of("2026-11-13", "2026-11-13")).includes("ended-before"), false, "the day after it ended");
+  assert.equal(ids(of("2026-11-13", "2026-11-23")).includes("planned-after"), false, "planned after the period");
+  assert.equal(ids(of("2026-11-13", "2026-11-24")).includes("planned-after"), true, "planned on its last day");
+});
+
+test("analytics: inPeriod counts the period's days as the map's preset does, and the same number of days before, by the span", () => {
+  // docs/analytics.js needs the page, so inPeriod alone runs here, with the helpers it names passed in as the page
+  // has them above it
+  const ana = readFileSync(new URL("../docs/analytics.js", import.meta.url), "utf8");
+  const from = ana.indexOf("function inPeriod("), to = ana.indexOf("function delta(");
+  assert.ok(from !== -1 && to > from, "inPeriod was not found in docs/analytics.js");
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const { inPeriod } = new Function("overlapping", "startOfDay", "DAY", `${ana.slice(from, to)}\n;return { inPeriod };`)(RCB.overlapping, startOfDay, 86400000);
+  const all = [ // newest first, as the page sorts the archive
+    row("november", "ended", "2026-11-10", "2026-11-10"),
+    row("began-before", "ended", "2026-10-20", "2026-10-26"), // began before the period and was updated in it
+    row("first-day", "ended", "2026-10-25", "2026-10-25"),
+    row("before", "ended", "2026-10-10", "2026-10-11"),
+    { id: "still-on", status: "active", started_at: "2026-08-01T10:00:00" }, // the oldest; in the browser's own time, as now
+  ];
+  const now = new Date(2026, 10, 23, 0, 30); // 23 November, half an hour after midnight
+  const ids = (rows) => rows.map((a) => a.id);
+  const cur = inPeriod(all, 30, now);
+  // 30 days that end today, the map's «30 dni» (app.js: addDays(today, 1 - 30) to today): 25.10 to 23.11, from at midnight
+  assert.deepEqual([cur.from.getFullYear(), cur.from.getMonth(), cur.from.getDate(), cur.from.getHours()], [2026, 9, 25, 0]);
+  assert.equal(cur.days, 30);
+  // by the start alone (20.10 10:00 is before now less 30 days, 24.10 00:30) «began-before» was in neither count
+  assert.deepEqual(ids(cur.rows), ["november", "first-day", "began-before", "still-on"]);
+  // the 30 days before, 25.09 to 24.10: what began in them, and what ran on into the period or still does
+  assert.deepEqual(ids(cur.prev), ["began-before", "before", "still-on"]);
+  // the whole archive: every row, no period before it, from the oldest alert; its length in days as before
+  const whole = inPeriod(all, "all", now);
+  assert.equal(whole.rows, all);
+  assert.equal(whole.prev, null);
+  assert.equal(whole.from.getTime(), new Date("2026-08-01T10:00:00").getTime());
+  assert.equal(whole.days, 114); // 114 days less 9 h 30 min, rounded as stats() did
+});
+
+test("the map and the analytics page both give a period to overlapping: neither keeps a rule of its own", () => {
+  const read = (f) => readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
+  const app = read("app.js"), ana = read("analytics.js");
+  for (const [f, src] of [["app.js", app], ["analytics.js", ana]]) {
+    assert.match(src, /\{[^}]*\boverlapping\b[^}]*\}\s*=\s*RCB/, `${f}: does not take overlapping from RCB`);
+  }
+  const of = app.slice(app.indexOf("function alertsOf("), app.indexOf("const regionsOf ="));
+  assert.match(of, /\n {2}return overlapping\(S\.archive, from, to, S\.today\);\n\}/, "alertsOf does not end by giving the period to overlapping");
+  assert.doesNotMatch(of, /return s <= to && e >= from/, "alertsOf keeps the period rule of its own");
+  // the analytics page: the period and the one before it, both through overlapping
+  const period = ana.slice(ana.indexOf("function inPeriod("), ana.indexOf("function delta("));
+  assert.equal((period.match(/\boverlapping\(/g) || []).length, 2, "inPeriod does not take both periods from overlapping");
+  assert.doesNotMatch(period, /\.filter\(/, "inPeriod keeps a filter of its own");
 });

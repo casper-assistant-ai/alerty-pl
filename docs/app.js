@@ -10,7 +10,7 @@
 // day, and NASA FIRMS fires (VIIRS 375 m) of that day. The view lives in the URL too (?srodek=lat,lng&zoom=z), and so
 // does a hand-picked Esri image (&zdjecie=<release date>) or Sentinel-2 day (&s2=<day>); porownaj.html shows two images of the view side by side.
 "use strict";
-const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, fmtISO, hasTime, duration, regionText, t, tn } = RCB;
+const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, overlapping, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, fmtISO, hasTime, duration, regionText, t, tn } = RCB;
 
 // ---------- days ----------
 const DAY_MS = 86400000;
@@ -63,8 +63,8 @@ function alertsOf(from = S.from, to = S.to) {
     return S.archive.filter((a) => a.status === "active" || a.status === "planned")
       .sort((a, b) => b.started_at.localeCompare(a.started_at));
   }
-  return S.archive.filter((a) => { const [s, e] = span(a, S.today); return s <= to && e >= from; })
-    .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  // the rule is the analytics page's too (overlapping, docs/common.js): the same days count the same alerts
+  return overlapping(S.archive, from, to, S.today);
 }
 const regionsOf = (a) => a.regions || { voivodeships: a.voivodeships, powiaty: a.powiaty, whole: a.whole };
 // what the map paints: the period's alerts; today («24 h») also every alert of today or of the last 24 hours, even

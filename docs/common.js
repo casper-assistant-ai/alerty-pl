@@ -220,6 +220,16 @@ const RCB = (() => {
     return [start, end];
   }
 
+  // ---------- one rule for the alerts of a period: the map's and the analytics page's (#385) ----------
+  // The rows of an archive whose span overlaps the days from..to (ISO days, both in the period), newest first.
+  // The map paints these (alertsOf in app.js) and the analytics page counts them (inPeriod in analytics.js).
+  // Taken by the start alone, the analytics page left out an alert that began before the period and was updated
+  // in it, which the map showed for the same days.
+  function overlapping(all, from, to, today) {
+    return all.filter((a) => { const [s, e] = span(a, today); return s <= to && e >= from; })
+      .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  }
+
   function plural(n, one, few, many) {
     const t = n % 10, tt = n % 100;
     if (n === 1) return one;
@@ -465,7 +475,7 @@ const RCB = (() => {
     return code;
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();
