@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** ledger 2026-12-08, ASCII-diff rule and weekly-builder gate skips (#397) ([5bde940](https://github.com/casper-assistant-ai/alerty-pl/commit/5bde940))
+
 ## 1.37.0 (2026-12-08)
 
 ### feat

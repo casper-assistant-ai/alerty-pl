@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-08",
+   "time": "2026-12-08T19:06:34Z",
+   "sha": "5bde940",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger 2026-12-08, ASCII-diff rule and weekly-builder gate skips (#397)",
+     "sha": "5bde940",
+     "date": "2026-12-08",
+     "time": "2026-12-08T19:06:34Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.0",
    "date": "2026-12-08",
    "time": "2026-12-08T03:02:37Z",
