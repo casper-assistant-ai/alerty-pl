@@ -21,11 +21,20 @@ function say(id, text, err = false) {
   o.classList.toggle("err", err);
 }
 
+// A request of the service has a wait of its own, like the page's other ones: a service that takes the request and
+// answers nothing (#271) held the click for good, with the window the Telegram button opened blank. The caller's
+// catch then says the service is down. No handler waits on a slow mail server: the confirmation letter goes out
+// in the background (server/app.py, email_sub).
+const POST_WAIT = 10000;
 async function post(path, data) {
-  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout(POST_WAIT) });
   if (!r.ok) throw new Error((await r.text()) || r.status);
   return r.json();
 }
+
+// what a failed click tells the visitor: the service's own words, or that it is not answering when the wait of one of
+// its requests ended (only AbortSignal.timeout() rejects with a TimeoutError; the page aborts no request itself)
+const why = (e) => (e && e.name === "TimeoutError" ? T("notif.down") : T("notif.fail", { msg: e.message }));
 
 // VAPID public key (base64url) -> Uint8Array for pushManager.subscribe
 function key(b64) {
@@ -70,6 +79,9 @@ async function main() {
     // still pending when the Site check ran). After the wait the catch below says the service is down.
     cfg = await (await fetch(API + "/config", { cache: "no-store", signal: AbortSignal.timeout(2500) })).json();
   } catch (e) {
+    // The three channels look as unavailable as they are: nothing is bound to their controls, so the controls are
+    // disabled too. Enabled, «Otwórz bota» did nothing at all and the e-mail form reloaded the page (#271).
+    for (const id of ["#tg-go", "#mail", "#mail-go", "#push-go"]) $(id).disabled = true;
     for (const id of ["#tg-out", "#mail-out", "#push-out"]) say(id, T("notif.down"), true);
     return;
   }
@@ -88,7 +100,7 @@ async function main() {
       if (new URL(url).protocol !== "https:") throw new Error("telegram link: not https");
       if (w) w.location = url; else location.href = url;
       say("#tg-out", T("notif.tg.start"));
-    } catch (e) { if (w) w.close(); say("#tg-out", T("notif.fail", { msg: e.message }), true); }
+    } catch (e) { if (w) w.close(); say("#tg-out", why(e), true); }
   });
 
   // e-mail: double opt-in
@@ -98,7 +110,7 @@ async function main() {
     try {
       const r = await post("/email/subscribe", { email: $("#mail").value, prefs: prefs() });
       say("#mail-out", T(r.confirmed ? "notif.mail.saved" : "notif.mail.sent"));
-    } catch (err) { say("#mail-out", T("notif.fail", { msg: err.message }), true); }
+    } catch (err) { say("#mail-out", why(err), true); }
   });
 
   // Web Push
@@ -119,7 +131,7 @@ async function main() {
       await post("/push/subscribe", { subscription: sub.toJSON(), prefs: prefs() });
       window.alertyPushEndpoint = sub.endpoint;
       await pushState(cfg);
-    } catch (e) { say("#push-out", T("notif.fail", { msg: e.message }), true); }
+    } catch (e) { say("#push-out", why(e), true); }
   });
   $("#push-off").addEventListener("click", async () => {
     const sub = reg && (await reg.pushManager.getSubscription());
