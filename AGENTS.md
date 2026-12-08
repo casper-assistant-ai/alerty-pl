@@ -340,7 +340,10 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   UTC on 2026-12-07 for a row, a body and a rule that said the run had shut #374, which carries
   `workflow-change` alone: runs 47841371240, 47864885575, 47867966645; #374 refused on 2026-12-06
   and read past by run 47713065219; #380 refused on 2026-12-07 on three context lines, by a run
-  that wrote it applied: 47849912026]. A first step
+  that wrote it applied: 47849912026]. Keep Unicode `…` (U+2026) out of a `workflow-change` diff
+  block: `create_issue` normalizes `…` to ASCII `...`, so split a hunk around any line holding `…`
+  and keep every diff line ASCII [#374, #380, #388 and #393 refused on line 203 of `pr-fixer.md`:
+  run 47993129697]. A first step
   that dies before the CLI gets one item for every script a first step runs, not for the one that
   failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
