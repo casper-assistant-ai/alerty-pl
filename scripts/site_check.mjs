@@ -11,6 +11,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import net from "node:net";
+import tls from "node:tls";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -255,6 +257,79 @@ export function liveLine(results) {
     `${said}; the pages fall back to the Pages copy of the data until it answers (server/, outside this repository)` }] };
 }
 
+// ---------- what the silence of the service is: the runner asks it itself, with longer waits ----------
+// A page gives up on the service after 2.5 s (docs/common.js), and Chrome says of that no more than
+// net::ERR_ABORTED: the line above cannot tell a machine that is gone from an app that hangs behind a proxy
+// that answers. #271 carried that one line from 30.11.2026 with nothing in it to act on. So the runner asks the
+// service's host itself, in three steps, each only when the one before held and each with its own wait: a TCP
+// connection, the TLS handshake, GET /health. The first step that fails names the part that is down.
+// Nothing in the words moves from run to run for one state of the service: the report's hash (site-check.yml)
+// is made of the details, and a number that moved would post the same finding every hour.
+export const PROBE_WAIT = { connect: 5000, tls: 5000, answer: 10000 };
+
+// one socket until its event, or the error's code; a timer ends it. {} when it holds
+function holds(make, event, ms) {
+  return new Promise((resolve) => {
+    const s = make();
+    let over = false;
+    const end = (r) => { if (over) return; over = true; clearTimeout(t); s.destroy(); resolve(r); };
+    const t = setTimeout(() => end({ error: "ETIMEDOUT" }), ms);
+    s.on("error", (e) => end({ error: e.code || String((e && e.message) || e) }));
+    s.once(event, () => end({}));
+  });
+}
+
+// What the runner finds on the service's host: { dns }, { tcp } or { tls } with the code of the step that failed;
+// { status, health? } when GET /health answered, { abort } when it had no answer in time, { error } otherwise.
+export async function probe(url = LIVE, wait = PROBE_WAIT) {
+  const u = new URL(url);
+  const port = Number(u.port) || (u.protocol === "https:" ? 443 : 80);
+  const tcp = await holds(() => net.connect({ host: u.hostname, port }), "connect", wait.connect);
+  if (tcp.error) return /^E(NOTFOUND|AI_AGAIN)$/.test(tcp.error) ? { dns: tcp.error } : { tcp: tcp.error };
+  if (u.protocol === "https:") {
+    const hand = await holds(() => tls.connect({ host: u.hostname, port, servername: u.hostname }), "secureConnect", wait.tls);
+    if (hand.error) return { tls: hand.error };
+  }
+  try {
+    const r = await fetch(new URL("health", url), { signal: AbortSignal.timeout(wait.answer) });
+    const out = { status: r.status };
+    if (r.status === 200) {
+      try {
+        const j = await r.json();
+        // what /health says of itself (server/app.py); checked_at is left out: it moves with every poll
+        if (j && typeof j === "object") out.health = { ok: j.ok, error: typeof j.poll_error === "string" ? j.poll_error.split(":")[0] : null };
+      } catch { /* not the service's JSON: the status alone says that it answers */ }
+    }
+    return out;
+  } catch (e) {
+    if (e.name === "TimeoutError" || e.name === "AbortError") return { abort: true };
+    const c = e.cause || e;
+    return { error: c.code || c.name || String(c) };
+  }
+}
+
+// The finding in words: the step that failed and what it means, for whoever can act on the machine.
+export function probeWord(p, url = LIVE) {
+  const u = new URL(url);
+  const at = `${u.hostname}:${Number(u.port) || (u.protocol === "https:" ? 443 : 80)}`, health = u.href + "health";
+  if (p.unknown) return `the runner could not ask ${at} at all (${p.unknown})`;
+  if (p.dns) return `${u.hostname} does not resolve from the runner (${p.dns}): the service's public address is gone`;
+  if (p.tcp) return p.tcp === "ECONNREFUSED"
+    ? `the connection to ${at} is refused: the machine answers, and nothing listens there (the reverse proxy in front of the app)`
+    : `no TCP connection to ${at} within ${PROBE_WAIT.connect / 1000} s (${p.tcp}): the machine is off or unreachable, or a firewall drops the packets`;
+  if (p.tls) return `the TLS handshake with ${at} fails (${p.tls}): its certificate, or what sits in front of the app`;
+  if (p.status !== undefined && p.status !== 200) return /^(50[234])$/.test(String(p.status))
+    ? `GET ${health} answers HTTP ${p.status}: the reverse proxy in front of the app is up, the app behind it is not`
+    : `GET ${health} answers HTTP ${p.status}: an answer, but not the service's`;
+  if (p.status === 200) return `GET ${health} answers HTTP 200${p.health ? ` (ok: ${p.health.ok}${p.health.error ? `, poll_error: ${p.health.error}` : ""})` : ""}: the service answers the runner, so the pages' silence lies elsewhere`;
+  if (p.abort) return `the connection holds and GET ${health} has no answer within ${PROBE_WAIT.answer / 1000} s: the app takes connections and answers nothing`;
+  return `the connection holds and GET ${health} fails (${p.error})`;
+}
+
+export function probeProblem(p, url = LIVE) {
+  return { kind: "live", detail: `the runner asked the service itself, with longer waits: ${probeWord(p, url)} (server/, outside this repository)` };
+}
+
 // The site's own origins for one page view: where BASE lives, and every origin that a redirect from one of them
 // leads to. GitHub Pages answers the github.io address of a site with a custom domain with a 301 to that domain,
 // and the pages then load their data there. Judged by BASE alone (#229), a 503 of the site's own data file was
@@ -469,7 +544,11 @@ async function main() {
     if (args.shots) mkdirSync(args.shots, { recursive: true });
     for (const vp of VIEWPORTS) for (const page of PAGES) results.push(await visit(cdp, sid, page, vp));
     const service = liveLine(results);
-    if (service) results.push(service);
+    if (service) {
+      // the finding joins the line; a probe that itself broke must not take the report of the other problems with it
+      service.problems.push(probeProblem(await probe().catch((e) => ({ unknown: (e && (e.code || e.name)) || String(e) }))));
+      results.push(service);
+    }
     results.push(...await served());
     results.push(...await freshness());
   } finally {
