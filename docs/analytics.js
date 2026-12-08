@@ -1,6 +1,6 @@
 // Alerty RCB — the analytics page: counts from data/archive.json over a chosen period.
 "use strict";
-const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, t, tn } = RCB;
+const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, overlapping, t, tn } = RCB;
 const NS = "http://www.w3.org/2000/svg";
 const DAY = 86400000;
 
@@ -21,14 +21,27 @@ const count = (n, key) => tn(n, key, { n: fmtN(n) });
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const monday = (d) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 
+// The rows are the alerts whose span meets the period's days, the map's rule (overlapping, docs/common.js; #385):
+// by the start alone, an alert that began before the period and was updated in it was on the map and not here.
+// The period is the days that end today, as long as the map's preset of the same name (30 days: today and the
+// 29 before); prev is the same number of days before it. "all" is the whole archive, from the oldest alert.
 function inPeriod(all, period, now) {
-  if (period === "all") return { rows: all, from: new Date(all[all.length - 1].started_at), prev: null };
-  const from = new Date(now - period * DAY);
-  const prevFrom = new Date(now - 2 * period * DAY);
+  if (period === "all") {
+    const from = new Date(all[all.length - 1].started_at);
+    return { rows: all, from, prev: null, days: Math.max(1, Math.round((now - from) / DAY)) };
+  }
+  const today = startOfDay(now);
+  // the day n days from today, in the browser's own time, as YYYY-MM-DD (the form span() compares with)
+  const day = (n) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const last = day(0);
   return {
-    rows: all.filter((a) => new Date(a.started_at) >= from),
-    prev: all.filter((a) => { const d = new Date(a.started_at); return d >= prevFrom && d < from; }),
-    from,
+    rows: overlapping(all, day(1 - period), last, last),
+    prev: overlapping(all, day(1 - 2 * period), day(-period), last),
+    from: new Date(today.getFullYear(), today.getMonth(), today.getDate() - period + 1),
+    days: period,
   };
 }
 
@@ -39,13 +52,13 @@ function delta(n, prev, period) {
   return t("ana.delta", { d: `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}`, prev, span });
 }
 
-function stats(cur, period, now) {
+function stats(cur, period) {
   const air = cur.rows.filter((a) => a.category === "air");
   const prevAir = cur.prev && cur.prev.filter((a) => a.category === "air");
   const byV = countVoiv(cur.rows);
   const top = Object.entries(byV).sort((a, b) => b[1] - a[1])[0];
   const days = new Set(cur.rows.map((a) => a.date)).size;
-  const spanDays = Math.max(1, Math.round((now - cur.from) / DAY));
+  const spanDays = cur.days;
   const lastAir = air[0];
   const card = (label, value, sub) => h("div", { class: "stat" },
     h("div", { class: "label", text: label }), h("div", { class: "value", text: value }), h("div", { class: "delta mono", text: sub }));
@@ -202,7 +215,7 @@ async function main() {
     const now = new Date();
     const cur = inPeriod(all, p, now);
     btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === period)));
-    stats(cur, p, now);
+    stats(cur, p);
     timeChart(cur, p, now);
     const byV = countVoiv(cur.rows);
     heatMap(geo, byV);
