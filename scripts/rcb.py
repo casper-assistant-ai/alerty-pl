@@ -64,11 +64,14 @@ CATEGORIES = [
     ("fire", r"pożar"),
     ("chemical", r"chemiczn|skażen|substancj"),
 ]
-# 'nadaje się do spożycia' ends a water alert unless the word 'nie' stands before it: «woda nie
-# nadaje się do spożycia» is the alert itself (17.10.2026), which ENDED ended on its own first
-# message. The \b is part of the guard: a word that merely ends in «nie» (ponownie, w gminie) does
-# not hold an all-clear back
-ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia|(?<!\bnie\s)nadaje się do spożycia"
+# 'nadaje się do spożycia' ends a water alert unless the word 'nie' stands before it («woda nie
+# nadaje się do spożycia», 17.10.2026) or the same sentence qualifies it with «po przegotowaniu»
+# («nadaje się do spożycia tylko po przegotowaniu», 22.09.2026; «… i mycia po przegotowaniu»,
+# 05.08.2026 — boil-water notices, not all-clears). The \b before 'nie' lets words ending in «nie»
+# (ponownie, w gminie) pass, and stopping at sentence punctuation keeps a later sentence mentioning
+# «po przegotowaniu» from blocking an all-clear.
+ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia"
+         r"|(?<!\bnie\s)nadaje się do spożycia(?![^.!\n;]{0,60}\bpo\s+(?:\w+\s+)?przegotowan)"
          r"|przywrócon\w*|zniesion\w*")
 # how long an alert counts as current after its last update, by category (hours)
 TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fire": 24,
@@ -544,11 +547,12 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 7  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
+PARSER_VERSION = 8  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
 # (#339); 5: a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat
 # (#309); 6: «nie nadaje się do spożycia» does not end a water alert (the pinned case of PR #287);
 # 7: «Aktualizacja! - g.19:20» and «godzina: 16:18» split the updates (the air alerts of 10.11 to 24.11.2026)
-# and the day before «w godz.» is the day of a drill's window
+# and the day before «w godz.» is the day of a drill's window; 8: «nadaje się do spożycia … po przegotowaniu»
+# (a boil-water notice) does not end a water alert
 # — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
 # second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything

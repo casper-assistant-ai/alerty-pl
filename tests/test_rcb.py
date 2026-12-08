@@ -505,11 +505,8 @@ class WaterAlertWithNegatedAllClear(unittest.TestCase):
     def test_an_all_clear_still_ends_the_alert(self):
         # the guard is the word 'nie' right before the words, in any case and over any space: an
         # all-clear ends the alert as before, also after a word that merely ends in «nie» (ponownie,
-        # w gminie), and so does a «nie» that belongs to another sentence. Open case, not asserted
-        # here: «Woda nadaje się do spożycia tylko po przegotowaniu» (24.09.2024, 23.10.2025 and
-        # 22.09.2026; 05.08.2026 says «... i mycia po przegotowaniu»: 4 archived alerts) is a
-        # boil-water notice, not an all-clear, and ENDED still ends the alert on it; it takes its own
-        # saved page (process/improvements.md, § Tests)
+        # w gminie), and so does a «nie» that belongs to another sentence. Boil-water notices
+        # («nadaje się do spożycia … po przegotowaniu») are covered by BoilWaterAlert below.
         for unfit in ("Woda nie nadaje się do spożycia i celów higienicznych.",
                       "Uwaga! Nie nadaje się do spożycia ani do celów sanitarnych.",
                       "Woda\nnie nadaje się do spożycia."):
@@ -521,6 +518,54 @@ class WaterAlertWithNegatedAllClear(unittest.TestCase):
                     "Woda jest już zdatna. Nie trzeba jej gotować: nadaje się do spożycia."):
             with self.subTest(fit=fit):
                 self.assertIsNotNone(re.search(rcb.ENDED, fit, re.I))
+
+
+class BoilWaterAlert(unittest.TestCase):
+    """Water alert of 22.09.2026 for gm. Chocianów (pow. polkowicki): 'nadaje się do spożycia
+    tylko po przegotowaniu'. A boil-water notice is an active restriction, not an all-clear."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---woda-niezdatna-do-spozycia2.html"), GAZ,
+                                  title="Alert RCB - woda niezdatna do spożycia", date="2026-09-22")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "water")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["dolnoslaskie"])
+        self.assertEqual(self.a["regions"]["powiaty"], ["dolnoslaskie/polkowicki"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+        self.assertEqual(self.a["regions"]["gminy"], ["Chocianów"])
+
+    def test_boil_water_notice_does_not_end_the_alert(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIn("nadaje się do spożycia tylko po przegotowaniu", self.a["updates"][0]["message"])
+        self.assertFalse(self.a["updates"][0]["ended"])
+
+    def test_status_lasts_the_seven_days_of_the_water_ttl(self):
+        at = lambda d, h: dt.datetime(2026, 9, d, h, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, at(22, 10))[0], "active")
+        self.assertEqual(rcb.status(self.a, at(28, 10))[0], "active")
+        self.assertEqual(rcb.status(self.a, at(30, 10))[0], "expired")
+
+    def test_boil_water_variants_and_all_clear_boundaries(self):
+        # all four archived boil-water wordings and natural variants keep the alert active
+        for boil in (
+            "KOMUNIKAT: Woda w Chocianowie i Rakowie (gm. Chocianów) nadaje się do spożycia tylko po przegotowaniu.",
+            "Uwaga! Woda z wodociągu Międzybórz (powiat oleśnicki) nadaje się do spożycia i mycia po przegotowaniu.",
+            "Woda z wodociągu nadaje się do spożycia tylko po przegotowaniu 2 min.",
+            "Woda nadaje się do spożycia po przegotowaniu.",
+            "Woda nadaje się do spożycia wyłącznie po przegotowaniu.",
+            "Woda nadaje się do spożycia po uprzednim przegotowaniu.",
+        ):
+            with self.subTest(boil=boil):
+                self.assertIsNone(re.search(rcb.ENDED, boil, re.I))
+        # genuine all-clears («bez przegotowania», or «po przegotowaniu» in a separate sentence) still end it
+        for clear in (
+            "Woda nadaje się do spożycia bez przegotowania.",
+            "Woda nadaje się do spożycia. Wcześniej zalecono jej używanie po przegotowaniu.",
+            "Woda w gminie Chocianów ponownie nadaje się do spożycia.",
+        ):
+            with self.subTest(clear=clear):
+                self.assertIsNotNone(re.search(rcb.ENDED, clear, re.I))
 
 
 class VoivodeshipBeforeAHyphen(unittest.TestCase):
