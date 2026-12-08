@@ -333,14 +333,20 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   an issue labelled `agentic-workflows` only (`required-labels`), so a workflow-change issue of
   another agent, which carries `workflow-change` alone, stays open for Casper with a comment that
   names the label; and a `Workflow maintainer: not applied` comment is yours in the run that reads
-  it: file the patch anew as its own issue, every context line copied from `main` character for
-  character (the marker space and the indent of an indented line) and checked with `apply_issue()`
-  of `scripts/workflow_change.py` on a copy of the file, the title ending «(corrected)», then shut
-  the refused one when its label lets `close-issue` take it [metadata again, PR #379 shut at 16:55
-  UTC on 2026-12-07 for a row, a body and a rule that said the run had shut #374, which carries
-  `workflow-change` alone: runs 47841371240, 47864885575, 47867966645; #374 refused on 2026-12-06
-  and read past by run 47713065219; #380 refused on 2026-12-07 on three context lines, by a run
-  that wrote it applied: 47849912026]. A first step
+  it: file the patch anew as its own issue, cut and never typed: copy the file to `a/<path>` and
+  `b/<path>` under `/tmp/gh-aw/agent/`, edit `b/` on anchors that occur once, take the block from
+  `git diff --no-index --no-prefix -U1 a/<path> b/<path>` (one line of context: a fence line in a
+  hunk ends the block for `blocks()`), write the body to a file, run `apply_issue()` of
+  `scripts/workflow_change.py` on that file (`applied`, and `already` on the result), and send that
+  file (`cat body.md | safeoutputs create_issue --body .`), the title under 128 characters and
+  ending «(corrected)»; then shut the refused one when its label lets `close-issue` take it
+  [metadata again, PR #379 shut at 16:55 UTC on 2026-12-07 for a row, a body and a rule that said
+  the run had shut #374, which carries `workflow-change` alone: runs 47841371240, 47864885575,
+  47867966645; #374 refused on 2026-12-06 and read past by run 47713065219; #380 refused on
+  2026-12-07 on three context lines, by a run that wrote it applied: 47849912026; #388 refused on
+  2026-12-08 on the same two lines, `...` for `…` and «Before» for «When», in a body that said it
+  was checked character for character, run 47958342293, filed by the doctor run 47955142261]. A
+  first step
   that dies before the CLI gets one item for every script a first step runs, not for the one that
   failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
