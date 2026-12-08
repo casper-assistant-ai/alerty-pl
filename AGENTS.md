@@ -328,7 +328,19 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   for its body and PR #228 at 14:23 UTC for a reworded rule: fixer runs 45830368629, 45832646262,
   45835195530; pr-reviewer 45739178322 timed out on the ledger diff of #199; stale base, the
   doctor runs 45921158980 and 45942255646 of 2026-11-27: issue #256, PR #267 left dirty; metadata,
-  PR #292 shut at 15:27 UTC on 2026-11-29: fixer runs 46272876242 and 46277764650]. A first step
+  PR #292 shut at 15:27 UTC on 2026-11-29: fixer runs 46272876242 and 46277764650]. Write them from
+  what the run has done and what its outputs can do, never from what it asks: `close-issue` takes
+  an issue labelled `agentic-workflows` only (`required-labels`), so a workflow-change issue of
+  another agent, which carries `workflow-change` alone, stays open for Casper with a comment that
+  names the label; and a `Workflow maintainer: not applied` comment is yours in the run that reads
+  it: file the patch anew as its own issue, every context line copied from `main` character for
+  character (the marker space and the indent of an indented line) and checked with `apply_issue()`
+  of `scripts/workflow_change.py` on a copy of the file, the title ending «(corrected)», then shut
+  the refused one when its label lets `close-issue` take it [metadata again, PR #379 shut at 16:55
+  UTC on 2026-12-07 for a row, a body and a rule that said the run had shut #374, which carries
+  `workflow-change` alone: runs 47841371240, 47864885575, 47867966645; #374 refused on 2026-12-06
+  and read past by run 47713065219; #380 refused on 2026-12-07 on three context lines, by a run
+  that wrote it applied: 47849912026]. A first step
   that dies before the CLI gets one item for every script a first step runs, not for the one that
   failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
