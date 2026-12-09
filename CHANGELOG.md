@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### test
+
+- **shelters:** node tests for the nearest-shelter search, moved into common.js (#404) ([8246454](https://github.com/casper-assistant-ai/alerty-pl/commit/8246454))
+
+### chore
+
+- **process:** ledger of 2026-12-09 and the rule on an answered health issue (#403) ([c9f14fd](https://github.com/casper-assistant-ai/alerty-pl/commit/c9f14fd))
+
 ## 1.37.1 (2026-12-09)
 
 ### fix

@@ -3,6 +3,122 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie z powietrza (09.12)",
+   "date": "2026-12-09",
+   "category": "air",
+   "updates": [
+    {
+     "time": "10:53",
+     "message": "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski. został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    },
+    {
+     "time": null,
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [],
+      "powiaty": [],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”\n2."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-0912",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-0912",
+   "intro": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-09T10:53:00+01:00",
+   "last_at": "2026-12-09T10:53:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - trening systemu alarmowania (09.12)",
+   "date": "2026-12-09",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: dziś (09.12) w godz. 12:00-13:00 na terenie gminy Stare Juchy odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "warminsko-mazurskie"
+      ],
+      "powiaty": [
+       "warminsko-mazurskie/elcki"
+      ],
+      "whole": [],
+      "gminy": [
+       "Stare Juchy"
+      ]
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu ełckiego (woj. warmińsko-mazurskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "warminsko-mazurskie"
+    ],
+    "powiaty": [
+     "warminsko-mazurskie/elcki"
+    ],
+    "whole": [],
+    "gminy": [
+     "Stare Juchy"
+    ]
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-0812",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0812",
+   "intro": "\"ĆWICZENIA: dziś (09.12) w godz. 12:00-13:00 na terenie gminy Stare Juchy odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
+   "status": "active",
+   "started_at": "2026-12-09T12:00:00+01:00",
+   "last_at": "2026-12-09T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening systemu alarmowania (07.12)",
    "date": "2026-12-07",
    "category": "drill",

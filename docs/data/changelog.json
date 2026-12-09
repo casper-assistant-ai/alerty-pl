@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-09",
+   "time": "2026-12-09T06:29:02Z",
+   "sha": "c9f14fd",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-09 and the rule on an answered health issue (#403)",
+     "sha": "c9f14fd",
+     "date": "2026-12-09",
+     "time": "2026-12-09T06:29:02Z"
+    },
+    {
+     "type": "test",
+     "scope": "shelters",
+     "breaking": false,
+     "text": "node tests for the nearest-shelter search, moved into common.js (#404)",
+     "sha": "8246454",
+     "date": "2026-12-09",
+     "time": "2026-12-09T06:28:28Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.1",
    "date": "2026-12-09",
    "time": "2026-12-09T02:46:51Z",
