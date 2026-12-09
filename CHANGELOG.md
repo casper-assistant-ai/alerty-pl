@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.2 (2026-12-09)
+
+### fix
+
+- **process:** should_kick() starts no run after an improvement PR (#406) ([9e8d594](https://github.com/casper-assistant-ai/alerty-pl/commit/9e8d594))
 
 ### test
 
