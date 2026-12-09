@@ -113,8 +113,82 @@
    "id": "alert-rcb---trening-systemu-alarmowania-0812",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-0812",
    "intro": "\"ĆWICZENIA: dziś (09.12) w godz. 12:00-13:00 na terenie gminy Stare Juchy odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
-   "status": "active",
+   "status": "ended",
    "started_at": "2026-12-09T12:00:00+01:00",
+   "last_at": "2026-12-09T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (09.12)",
+   "date": "2026-12-09",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/biala-podlaska",
+       "lubelskie/bialski",
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/lubartowski",
+       "lubelskie/lukowski",
+       "lubelskie/parczewski",
+       "lubelskie/radzynski",
+       "lubelskie/rycki",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa: - lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski, łukowski, Biała Podlaska, bialski, rycki, radzyński, parczewski, lubartowski."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/biala-podlaska",
+     "lubelskie/bialski",
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/lubartowski",
+     "lubelskie/lukowski",
+     "lubelskie/parczewski",
+     "lubelskie/radzynski",
+     "lubelskie/rycki",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-0912",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-0912",
+   "intro": "\"UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.\"",
+   "status": "expired",
+   "started_at": "2026-12-09T00:00:00+01:00",
    "last_at": "2026-12-09T00:00:00+01:00",
    "parser": 8
   },
