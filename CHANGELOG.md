@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.1 (2026-12-09)
+
+### fix
+
+- **parser:** boil-water notices do not end a water alert (#401) ([177762d](https://github.com/casper-assistant-ai/alerty-pl/commit/177762d))
 
 ### ci
 

@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-08",
-   "time": "2026-12-08T22:29:17Z",
-   "sha": "48cd92e",
+   "version": "1.37.1",
+   "date": "2026-12-09",
+   "time": "2026-12-09T02:46:51Z",
+   "sha": "177762d",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "boil-water notices do not end a water alert (#401)",
+     "sha": "177762d",
+     "date": "2026-12-09",
+     "time": "2026-12-09T02:46:51Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",

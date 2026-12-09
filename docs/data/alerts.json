@@ -1,6 +1,6 @@
 {
  "source": "https://www.gov.pl/web/rcb/komunikaty",
- "parser": 7,
+ "parser": 8,
  "alerts": [
   {
    "title": "Alert RCB - trening systemu alarmowania (07.12)",
@@ -44,7 +44,7 @@
    "status": "ended",
    "started_at": "2026-12-07T10:00:00+01:00",
    "last_at": "2026-12-07T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (07.12)",
@@ -84,7 +84,7 @@
    "status": "ended",
    "started_at": "2026-12-07T12:00:00+01:00",
    "last_at": "2026-12-07T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
@@ -260,7 +260,7 @@
    "status": "ended",
    "started_at": "2026-12-05T21:12:00+01:00",
    "last_at": "2026-12-05T23:23:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (05.12)",
@@ -330,7 +330,7 @@
    "status": "ended",
    "started_at": "2026-12-05T08:33:00+01:00",
    "last_at": "2026-12-05T08:33:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (04.12)",
@@ -428,7 +428,7 @@
    "status": "ended",
    "started_at": "2026-12-04T21:11:00+01:00",
    "last_at": "2026-12-04T21:30:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
@@ -472,7 +472,7 @@
    "status": "ended",
    "started_at": "2026-12-04T12:30:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (04.12.2026)",
@@ -516,7 +516,7 @@
    "status": "ended",
    "started_at": "2026-12-04T10:00:00+01:00",
    "last_at": "2026-12-04T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zła jakość powietrza (03.12)",
@@ -556,7 +556,7 @@
    "status": "expired",
    "started_at": "2026-12-03T00:00:00+01:00",
    "last_at": "2026-12-03T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemu alarmowania (02.12)",
@@ -596,7 +596,7 @@
    "status": "ended",
    "started_at": "2026-12-03T08:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Komunikat - Zła jakość powietrza (02.12)",
@@ -652,7 +652,7 @@
    "status": "expired",
    "started_at": "2026-12-02T00:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemów alarmowania m. Gliwice (02.12)",
@@ -692,7 +692,7 @@
    "status": "ended",
    "started_at": "2026-12-02T09:00:00+01:00",
    "last_at": "2026-12-02T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (30.11)",
@@ -837,7 +837,7 @@
    "status": "ended",
    "started_at": "2026-11-30T05:00:00+01:00",
    "last_at": "2026-11-30T05:13:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (29.11)",
@@ -992,7 +992,7 @@
    "status": "ended",
    "started_at": "2026-11-29T18:59:00+01:00",
    "last_at": "2026-11-29T19:29:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (28.11)",
@@ -1116,7 +1116,7 @@
    "status": "ended",
    "started_at": "2026-11-28T21:02:00+01:00",
    "last_at": "2026-11-28T22:33:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening syren w powiecie nidzickim (27.11)",
@@ -1156,7 +1156,7 @@
    "status": "ended",
    "started_at": "2026-11-27T11:30:00+01:00",
    "last_at": "2026-11-27T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - Trening systemu alarmowania (powiat piski) - 25.11",
@@ -1196,7 +1196,7 @@
    "status": "ended",
    "started_at": "2026-11-25T09:00:00+01:00",
    "last_at": "2026-11-25T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (24.11)",
@@ -1320,7 +1320,7 @@
    "status": "ended",
    "started_at": "2026-11-24T16:18:00+01:00",
    "last_at": "2026-11-24T19:20:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - atak z powietrza (23.11)",
@@ -1402,7 +1402,7 @@
    "status": "ended",
    "started_at": "2026-11-23T22:56:00+01:00",
    "last_at": "2026-11-23T23:54:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - pożar złomu w Porcie Gdańsk (23.11)",
@@ -1442,7 +1442,7 @@
    "status": "expired",
    "started_at": "2026-11-23T00:00:00+01:00",
    "last_at": "2026-11-23T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (23.11)",
@@ -1486,7 +1486,7 @@
    "status": "ended",
    "started_at": "2026-11-23T10:00:00+01:00",
    "last_at": "2026-11-23T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (21.11)",
@@ -1530,7 +1530,7 @@
    "status": "ended",
    "started_at": "2026-11-21T08:00:00+01:00",
    "last_at": "2026-11-21T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - atak z powietrza (20.11)",
@@ -1792,7 +1792,7 @@
    "status": "ended",
    "started_at": "2026-11-20T06:30:00+01:00",
    "last_at": "2026-11-20T09:48:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (20.11)",
@@ -1836,7 +1836,7 @@
    "status": "ended",
    "started_at": "2026-11-20T10:00:00+01:00",
    "last_at": "2026-11-20T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - trening systemów alarmowania (19.11)",
@@ -1876,7 +1876,7 @@
    "status": "ended",
    "started_at": "2026-11-19T09:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - woda niezdatna do spożycia, pow. zgorzelecki (19.11)",
@@ -1920,7 +1920,7 @@
    "status": "expired",
    "started_at": "2026-11-19T00:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - woda niezdatna do spożycia, pow. ząbkowicki (19.11)",
@@ -1964,7 +1964,7 @@
    "status": "expired",
    "started_at": "2026-11-19T00:00:00+01:00",
    "last_at": "2026-11-19T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Komunikat (18.11)",
@@ -2008,7 +2008,7 @@
    "status": "expired",
    "started_at": "2026-11-18T00:00:00+01:00",
    "last_at": "2026-11-18T00:00:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (10.11)",
@@ -2112,7 +2112,7 @@
    "status": "ended",
    "started_at": "2026-11-10T10:20:00+01:00",
    "last_at": "2026-11-10T10:55:00+01:00",
-   "parser": 7
+   "parser": 8
   },
   {
    "title": "Alert RCB - zagrożenie z powietrza (09.11)",
