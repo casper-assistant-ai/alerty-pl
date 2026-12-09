@@ -29,12 +29,7 @@ const S = {
 };
 
 // ---------- geometry ----------
-const R = 6371.0088;
-const rad = (d) => d * Math.PI / 180;
-function km(a, b, c, d) {
-  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
-}
+// km(), the distance of two points, and the nearest search are the ones of common.js (RCB.km, RCB.nearestPoints)
 // a distance: metres under a kilometre, then km with one decimal under ten; the decimal mark of the language
 const fmtKm = (d) => d < 1 ? T("shel.m", { n: Math.max(10, Math.round(d * 1000 / 10) * 10) })
   : T("shel.km", { n: d.toFixed(d < 10 ? 1 : 0).replace(".", RCB.lang() === "en" ? "." : ",") });
@@ -60,27 +55,9 @@ function loadCell(key) {
   return S.cells.get(key);
 }
 
-// The nearest points: rings of cells around the user until the k-th point is closer than any
-// cell not read yet (or 8 rings, about 200 km, are read).
-async function nearest(lat, lon, k = NEAREST) {
-  const [r0, c0] = cellOf(lat, lon);
-  const cellKmLat = S.index.cell * 111.2;
-  const cellKmLon = S.index.cell * 111.2 * Math.cos(rad(lat));
-  let found = [];
-  for (let ring = 0; ring <= 8; ring++) {
-    const keys = [];
-    for (let r = r0 - ring; r <= r0 + ring; r++)
-      for (let c = c0 - ring; c <= c0 + ring; c++)
-        if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) === ring) keys.push(cellKey(r, c));
-    const rows = (await Promise.all(keys.map(loadCell))).flat();
-    found = found.concat(rows.map((p) => ({ ...p, d: km(lat, lon, p.lat, p.lon) })));
-    found.sort((a, b) => a.d - b.d);
-    // everything within this distance is already read
-    const safe = ring * Math.min(cellKmLat, cellKmLon);
-    if (found.length >= k && found[k - 1].d <= safe) break;
-  }
-  return found.slice(0, k);
-}
+// The nearest points: RCB.nearestPoints reads rings of cells around the user until the k-th point is
+// closer than any cell not read yet (or 8 rings, about 200 km, are read); the cells come from loadCell.
+const nearest = (lat, lon, k = NEAREST) => RCB.nearestPoints(lat, lon, k, S.index.cell, loadCell);
 
 // ---------- the map ----------
 // the street map under the points (Esri's grey canvas, its place names on top) is RCB.canvasLayer(L, dark)
@@ -145,7 +122,7 @@ function pointMarker(p) {
 }
 
 function popupBody(p) {
-  const d = S.me ? km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
+  const d = S.me ? RCB.km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
   const nav = h("button", { type: "button", class: "btn primary" }, T("shel.navigate"));
   nav.addEventListener("click", () => navigate(p));
   return h("div", { class: "pop" },
@@ -283,7 +260,7 @@ function togglePick(on = !S.picking) {
 // opens the system chooser of the installed map apps.
 function navApps(p) {
   const ll = `${p.lat},${p.lon}`;
-  const d = S.me ? km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
+  const d = S.me ? RCB.km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
   const walk = d != null && d <= WALK_KM;
   const name = p.addr || T("shel.point");
   const apple = { name: "Apple Maps", href: `https://maps.apple.com/?daddr=${ll}&dirflg=${walk ? "w" : "d"}&q=${encodeURIComponent(name)}` };
@@ -299,7 +276,7 @@ function navApps(p) {
 
 function navigate(p) {
   const dlg = $("#nav-sheet");
-  const d = S.me ? km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
+  const d = S.me ? RCB.km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
   $("#nav-to").textContent = (p.addr || T("shel.point")) + (d != null ? ` · ${fmtKm(d)}` : "") + (d != null ? " · " + T(d <= WALK_KM ? "shel.route.walk" : "shel.route.drive") : "");
   const ul = $("#nav-apps");
   ul.replaceChildren(...navApps(p).map((a) => {

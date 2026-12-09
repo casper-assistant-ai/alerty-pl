@@ -108,6 +108,39 @@ const RCB = (() => {
     ]);
   };
 
+  // The k nearest points of a grid of square cells (the shelters': cells of 0.25°, data/shelters/). The
+  // shelters page carried these two functions next to its own loading of the cells; a page passes the size of
+  // a cell in degrees and a cells(key) function giving the rows of the cell `row_col` ({lat, lon} each).
+  // Rings of cells are read around the point's own until the k-th point found is closer than any cell not read
+  // yet: a point of the next ring is at least ring × the shorter side of a cell away (8 rings, about 200 km).
+  // Each point comes back with its distance d from the point, in km, the nearest first.
+  const EARTH_KM = 6371.0088;
+  const rad = (d) => d * Math.PI / 180;
+  function km(lat1, lon1, lat2, lon2) {
+    const x = Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+    return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(x)));
+  }
+  async function nearestPoints(lat, lon, k, cell, cells) {
+    const [r0, c0] = [Math.floor(lat / cell), Math.floor(lon / cell)];
+    const cellKmLat = cell * 111.2;
+    const cellKmLon = cell * 111.2 * Math.cos(rad(lat));
+    let found = [];
+    for (let ring = 0; ring <= 8; ring++) {
+      const keys = [];
+      for (let r = r0 - ring; r <= r0 + ring; r++)
+        for (let c = c0 - ring; c <= c0 + ring; c++)
+          if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) === ring) keys.push(`${r}_${c}`);
+      const rows = (await Promise.all(keys.map(cells))).flat();
+      found = found.concat(rows.map((p) => ({ ...p, d: km(lat, lon, p.lat, p.lon) })));
+      found.sort((a, b) => a.d - b.d);
+      // everything within this distance is already read
+      const safe = ring * Math.min(cellKmLat, cellKmLon);
+      if (found.length >= k && found[k - 1].d <= safe) break;
+    }
+    return found.slice(0, k);
+  }
+
   const pad = (n) => String(n).padStart(2, "0");
   const fmtDay = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   // "2026-11-07" -> "07.11.2026"
@@ -476,6 +509,7 @@ const RCB = (() => {
   }
 
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+    km, nearestPoints,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();
