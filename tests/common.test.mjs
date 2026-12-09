@@ -475,3 +475,82 @@ test("the service's answer after the copy painted repaints the strip with its da
   } finally { if (real === undefined) delete globalThis.localStorage; else globalThis.localStorage = real; }
 });
 
+// The shelters page (docs/shelters.js) finds the nearest shelter points over cells of 0.25°: the search lived in
+// the page, and nothing ran it under node. It is RCB.nearestPoints now; the page passes the size of a cell and a
+// function giving a cell's rows, as its loadCell does (a cell that is not in the index gives no rows).
+const CELL = 0.25;                                        // 27.8 km north to south, 17.1 km wide at 52°N
+const KM_LON = 111.2 * Math.cos(52.125 * Math.PI / 180);  // one degree of longitude there
+// the cells a test names (`"208_88": [[lat, lon], …]`); `read` keeps every key asked for, in order
+const grid = (cells) => {
+  const read = [];
+  const rows = (key) => { read.push(key); return Promise.resolve((cells[key] || []).map(([lat, lon]) => ({ lat, lon, key }))); };
+  return { rows, read };
+};
+// the ring of a key around the cell 208_88 (52.00–52.25°N, 22.00–22.25°E), and the keys of one ring of it
+const ringOf = (key) => { const [r, c] = key.split("_").map(Number); return Math.max(Math.abs(r - 208), Math.abs(c - 88)); };
+const ringKeys = (n) => {
+  const keys = [];
+  for (let r = 208 - n; r <= 208 + n; r++) for (let c = 88 - n; c <= 88 + n; c++)
+    if (Math.max(Math.abs(r - 208), Math.abs(c - 88)) === n) keys.push(`${r}_${c}`);
+  return keys;
+};
+
+test("km gives the distance of two points on the globe: a degree of latitude, Warsaw to Kraków, a quarter of the way round", () => {
+  assert.ok(Math.abs(RCB.km(52, 21, 53, 21) - 111.19) < 0.01, "one degree of latitude");
+  assert.ok(Math.abs(RCB.km(52.2297, 21.0122, 50.0647, 19.945) - 252) < 1, "Warsaw to Kraków");
+  assert.ok(Math.abs(RCB.km(0, 0, 0, 180) - 20015.1) < 0.1, "a quarter of the great circle");
+  assert.equal(RCB.km(52.2297, 21.0122, 52.2297, 21.0122), 0);
+});
+
+test("nearestPoints reads the ring around the own cell when a nearer point lies in it", async () => {
+  // the point is 2 km from the east edge of its cell 208_88: the point of its own cell is about 20 km away,
+  // one 3 km away lies in 208_89, the cell to the east
+  const own = [52.005, 22.005], east = [52.125, 22.25 + 1 / KM_LON], point = [52.125, 22.25 - 2 / KM_LON];
+  const first = grid({ "208_88": [own], "208_89": [east] });
+  const found = await RCB.nearestPoints(point[0], point[1], 1, CELL, first.rows);
+  assert.deepEqual(found.map((p) => p.key), ["208_89"], "the point of the next cell, alone for k = 1");
+  assert.ok(Math.abs(found[0].d - 3) < 0.05, `3 km from the point (${found[0].d.toFixed(2)})`);
+  assert.equal(found[0].lat, east[0]);
+  assert.equal(first.read[0], "208_88", "the own cell first");
+  assert.equal(first.read.length, 9, "then the eight cells around it, each once");
+  assert.ok(first.read.includes("208_89"), "the next ring was read: the own cell held nothing nearer than a cell's side");
+  // k = 2: the point 20 km away is the second, and it is safe only once the second ring (34 km) is read
+  const second = grid({ "208_88": [own], "208_89": [east] });
+  const both = await RCB.nearestPoints(point[0], point[1], 2, CELL, second.rows);
+  assert.deepEqual(both.map((p) => p.key), ["208_89", "208_88"], "both, the near one first");
+  assert.equal(second.read.length, 25, "the second ring was read before the search ended");
+});
+
+test("nearestPoints stops once the k nearest are all in the own cell: two rings are read, the third is not", async () => {
+  const { rows, read } = grid({ "208_88": [[52.10, 22.10], [52.15, 22.15], [52.12, 22.17], [52.11, 22.19]] });
+  const found = await RCB.nearestPoints(52.125, 22.125, 4, CELL, rows);
+  assert.equal(found.length, 4);
+  assert.ok(found.every((p) => p.key === "208_88" && p.d < 5), `the four of the own cell, each within 5 km (${found.map((p) => p.d.toFixed(2))})`);
+  assert.deepEqual(found.map((p) => p.d), found.map((p) => p.d).sort((a, b) => a - b), "the nearest first");
+  assert.equal(read.length, 9, "the own cell and the ring around it");
+  assert.ok(ringKeys(1).every((key) => read.includes(key)) && read.includes("208_88"));
+  assert.ok(read.every((key) => ringOf(key) <= 1), "no cell of the second ring");
+});
+
+test("a cell that gives no rows is no error: the search reads ring by ring and ends with the eighth", async () => {
+  const empty = grid({});
+  assert.deepEqual(await RCB.nearestPoints(52.125, 22.125, 10, CELL, empty.rows), []);
+  assert.equal(empty.read.length, 289, "a 17 × 17 block of cells: the own cell and eight rings around it");
+  assert.equal(new Set(empty.read).size, 289, "each cell once");
+  // a lone point two cells north (51.6°N is in 206_88) is found on the second ring and settled on the fourth, the
+  // first ring whose least distance from the point (the ring × the shorter side of a cell, 17.1 km) reaches it
+  const lone = grid({ "206_88": [[51.6, 22.125]] });
+  const found = await RCB.nearestPoints(52.125, 22.125, 1, CELL, lone.rows);
+  assert.deepEqual(found.map((p) => p.key), ["206_88"]);
+  assert.ok(Math.abs(found[0].d - 58.4) < 0.2, `58 km north (${found[0].d.toFixed(1)})`);
+  assert.equal(lone.read.length, 81, "rings 0 to 4: 1 + 8 + 16 + 24 + 32 cells");
+});
+
+test("km and the nearest search are the ones of common.js: shelters.js keeps no copy of either", () => {
+  // docs/shelters.js carried `km` and the rings of `nearest()` next to its own loading of the cells
+  const src = readFileSync(new URL("../docs/shelters.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:km|nearestPoints)\b/, "defines its own km or nearestPoints");
+  assert.match(src, /\bRCB\.km\(/, "does not take km from RCB");
+  assert.match(src, /\bRCB\.nearestPoints\(/, "does not take nearestPoints from RCB");
+});
+
