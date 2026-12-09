@@ -422,6 +422,17 @@ class Queue(unittest.TestCase):
         self.assertIn("PR #160", retro.should_kick(q, [pr], later))
         other = {"number": 161, "title": "[site-designer] feat: x", "created_at": "2026-11-25T19:55:00Z"}
         self.assertIsNone(retro.should_kick(q, [other], later))
+        # the improvement PR of a run is on no issue and moves through no list (run 48223681058 was
+        # started for #404 and had nothing to do): the issues that wait after it are the ones that run
+        # left open on purpose, as with no PR at all
+        improvement = dict(pr, body=" Improvement:  `docs/common.js`: a node test for the date helpers  ")
+        self.assertIsNone(retro.should_kick(q, [improvement], later))
+        # a fix PR for one of the waiting issues counts whatever its body says later: only its start
+        # makes an improvement
+        fix = dict(pr, body="Closes #151.\n\nAn improvement of the parser too.")
+        self.assertIn("PR #160", retro.should_kick(q, [fix], later))
+        # an issue opened after the last run still starts the next run, improvement PR or not
+        self.assertEqual(retro.should_kick(q, [improvement], done), "new since the last run: #150")
 
     def test_issue_worker_dev_task_of_a_report_point(self):
         # the issue-worker splits a report's points into dev-tasks (#146); the title names it even without the label
