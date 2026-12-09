@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-08",
-   "time": "2026-12-08T19:06:34Z",
-   "sha": "5bde940",
+   "time": "2026-12-08T22:29:17Z",
+   "sha": "48cd92e",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "pr-fixer.md: take over a review-PR patch and fix no-fix wording (#400)",
+     "sha": "48cd92e",
+     "date": "2026-12-08",
+     "time": "2026-12-08T22:29:17Z"
+    },
     {
      "type": "chore",
      "scope": "process",

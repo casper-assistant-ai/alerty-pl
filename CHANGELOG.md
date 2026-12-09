@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### ci
+
+- **workflows:** pr-fixer.md: take over a review-PR patch and fix no-fix wording (#400) ([48cd92e](https://github.com/casper-assistant-ai/alerty-pl/commit/48cd92e))
+
 ### chore
 
 - **process:** ledger 2026-12-08, ASCII-diff rule and weekly-builder gate skips (#397) ([5bde940](https://github.com/casper-assistant-ai/alerty-pl/commit/5bde940))
