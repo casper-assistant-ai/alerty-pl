@@ -348,6 +348,11 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   failed: the item of 2026-11-30 named `scripts/agent_failures.py` alone, and the day after PR #350
   built it the issue-worker's own first step, `scripts/retro.py queue`, ended the same way (a
   minute, before the CLI, the exit line as the only evidence) [engine-crash, recurring: doctor runs
-  46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621]. A `dev-task`
+  46418880313, 46462965843, 47163563867, 47190848744; issue-worker run 47656656621]. A health issue
+  you have answered is ended (`close-issue`) the day its fix is on `main` and no run of that agent
+  has failed after it, a weekly agent's too, never left for its next good run: while it stays open
+  `dispatchDoctor()` of `scripts/agent_health.cjs` starts the doctor again every 4 hours to read
+  the same report [recheck: #363, answered on 12-06 and open to 12-09, with the doctor runs
+  47739640427, 47770154559, 47917574431, 47841371240 and 48215910094]. A `dev-task`
   whose file is this ledger is yours: its row goes into your next ledger PR.
 <!-- reliability:end -->
