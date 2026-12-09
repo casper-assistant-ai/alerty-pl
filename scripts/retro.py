@@ -514,8 +514,10 @@ def should_kick(q, prs, runs):
     Issues made by agents (GITHUB_TOKEN) start no workflow, so the worker's dev-tasks and the agents'
     reports used to wait for its two-hourly schedule (#146: six hours for five points). Start it when
     no worker run is waiting or running and work is left that its last run did not see or was moving
-    through: an actionable issue opened after that run started, or a PR that run opened while the
-    queue still holds issues. An issue the worker leaves open on purpose starts nothing by itself."""
+    through: an actionable issue opened after that run started, or a fix PR that run opened while the
+    queue still holds issues. An issue the worker leaves open on purpose starts nothing by itself, nor
+    does the improvement PR of a run that left them open: it is on no issue and moves through no list
+    (#405: run 48223681058 was started for #404 and had nothing to do)."""
     if not q["actionable"]:
         return None
     if any(r.get("status") in WORKER_BUSY for r in runs):
@@ -526,7 +528,10 @@ def should_kick(q, prs, runs):
     new = [x["number"] for x in q["issues"] if x["number"] in q["actionable"] and (x["created_at"] or "") > last]
     if new:
         return "new since the last run: " + ", ".join(f"#{n}" for n in new)
-    made = [p["number"] for p in prs if agent_of(p.get("title")) == WORKER and (p.get("created_at") or "") > last]
+    # an improvement PR (a body that starts with «Improvement:», as queue() counts improved_today) is no
+    # progress through the list: the issues still waiting after it are the ones that run left open
+    made = [p["number"] for p in prs if agent_of(p.get("title")) == WORKER and (p.get("created_at") or "") > last
+            and not IMPROVEMENT.match(p.get("body") or "")]
     if made:
         return (f"the last run opened PR #{made[0]} and {len(q['actionable'])} issue(s) still wait: "
                 + ", ".join(f"#{n}" for n in q["actionable"][:5]))
