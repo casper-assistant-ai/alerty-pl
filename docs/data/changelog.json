@@ -15,6 +15,59 @@
  },
  "releases": [
   {
+   "version": "1.37.3",
+   "date": "2026-12-10",
+   "time": "2026-12-10T08:01:06Z",
+   "sha": "822a32b",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "the site check starts Chrome again when it gave no DevTools address in time (#413)",
+     "sha": "822a32b",
+     "date": "2026-12-10",
+     "time": "2026-12-10T08:01:06Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-10, dev share 43% (#419)",
+     "sha": "743e4b9",
+     "date": "2026-12-10",
+     "time": "2026-12-10T08:00:07Z"
+    },
+    {
+     "type": "fix",
+     "scope": "map",
+     "breaking": false,
+     "text": "honour reduced motion in the place search and lift two contrasts to AA (#420)",
+     "sha": "95fdb51",
+     "date": "2026-12-10",
+     "time": "2026-12-10T07:59:35Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "the launch-area tooltip of a raid is an element; the texts of the incursions hold no markup (#424)",
+     "sha": "d65301d",
+     "date": "2026-12-10",
+     "time": "2026-12-10T07:59:04Z"
+    },
+    {
+     "type": "test",
+     "scope": "history",
+     "breaking": false,
+     "text": "the archive's filter gets a node test (a powiat counts as on the map) (#425)",
+     "sha": "88fbd2c",
+     "date": "2026-12-10",
+     "time": "2026-12-10T07:58:31Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.2",
    "date": "2026-12-09",
    "time": "2026-12-09T17:55:36Z",

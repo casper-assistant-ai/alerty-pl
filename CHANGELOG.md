@@ -2,6 +2,22 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.37.3 (2026-12-10)
+
+### fix
+
+- **site:** the site check starts Chrome again when it gave no DevTools address in time (#413) ([822a32b](https://github.com/casper-assistant-ai/alerty-pl/commit/822a32b))
+- **map:** honour reduced motion in the place search and lift two contrasts to AA (#420) ([95fdb51](https://github.com/casper-assistant-ai/alerty-pl/commit/95fdb51))
+- **site:** the launch-area tooltip of a raid is an element; the texts of the incursions hold no markup (#424) ([d65301d](https://github.com/casper-assistant-ai/alerty-pl/commit/d65301d))
+
+### test
+
+- **history:** the archive's filter gets a node test (a powiat counts as on the map) (#425) ([88fbd2c](https://github.com/casper-assistant-ai/alerty-pl/commit/88fbd2c))
+
+### chore
+
+- **process:** retro 2026-12-10, dev share 43% (#419) ([743e4b9](https://github.com/casper-assistant-ai/alerty-pl/commit/743e4b9))
+
 ## 1.37.2 (2026-12-09)
 
 ### fix
