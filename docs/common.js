@@ -237,6 +237,25 @@ const RCB = (() => {
   // an archive row is in the period on its date, the day it was published; a missing end is open
   const inPeriod = (a, per) => (!per.from || a.date >= per.from) && (!per.to || a.date <= per.to);
 
+  // ---------- the filter of the history page (shared with tests/history.test.mjs) ----------
+  // The search field folds case, diacritics and ł: «powodz» finds «powódź», «lodz» finds «Łódź», «zima» finds «ZIMA»
+  const foldText = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+
+  // An archive row passes the filters of the history page: the period (inPeriod), the category, the
+  // voivodeship, the year and the search; an empty field narrows nothing. A powiat, deep-linked from the
+  // analytics page as <województwo/powiat>, counts an alert that lists the powiat and one that covers its
+  // whole voivodeship, as on the map. A powiat no alert lists (an unknown name after the slash too) keeps its
+  // filter: the whole-voivodeship alerts of its voivodeship are shown, and those alone.
+  function archiveMatches(a, f) {
+    const q = foldText(String(f.q || "").trim());
+    return inPeriod(a, f.period) &&
+      (!f.cat || a.category === f.cat) &&
+      (!f.voiv || a.voivodeships.includes(f.voiv)) &&
+      (!f.year || a.date.startsWith(f.year)) &&
+      (!f.powiat || a.powiaty.includes(f.powiat) || (a.whole || []).includes(f.powiat.split("/")[0])) &&
+      (!q || foldText(a.title + " " + a.message).includes(q));
+  }
+
   // the «pełna historia» links of the map page: a day or period the visitor chose is carried to the archive
   // page; today (its active alerts were published on other days, and the archive starts with today's rows)
   // and the whole archive open the plain page
@@ -508,7 +527,7 @@ const RCB = (() => {
     return code;
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     km, nearestPoints,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
