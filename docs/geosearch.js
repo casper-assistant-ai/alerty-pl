@@ -110,9 +110,12 @@ const RCBGeo = (() => {
 
   // ---------- the control on the map ----------
   // a search field in the top right corner of the map; Enter or the button searches, the map flies to the place
-  // and a marker shows it; more than one match gives a list to pick from; Escape or × clears it
+  // and a marker shows it; more than one match gives a list to pick from; Escape or × clears it.
+  // With reduced motion chosen (prefers-reduced-motion) the map jumps to the place instead of flying, as the
+  // routes of attacks.js are drawn at once
   function control(map, opts = {}) {
-    const fly = opts.fly || ((ll, z) => map.flyTo(ll, z, { duration: 0.8 }));
+    const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fly = opts.fly || ((ll, z) => (still() ? map.setView(ll, z, { animate: false }) : map.flyTo(ll, z, { duration: 0.8 })));
     const C = L.Control.extend({
       options: { position: "topright" },
       onAdd() {
@@ -169,7 +172,8 @@ const RCBGeo = (() => {
             .addTo(map);
           clear.hidden = false;
           // a town or a postal code fills the view; an address or a point gets a street zoom
-          if (p.bounds) map.flyToBounds(p.bounds, { maxZoom: 15, padding: [24, 24], duration: 0.8 });
+          if (p.bounds && still()) map.fitBounds(p.bounds, { maxZoom: 15, padding: [24, 24], animate: false });
+          else if (p.bounds) map.flyToBounds(p.bounds, { maxZoom: 15, padding: [24, 24], duration: 0.8 });
           else fly([p.lat, p.lon], Math.max(map.getZoom(), 14));
           say(t("map.geo.found", { name: shown, lat: p.lat.toFixed(5), lon: p.lon.toFixed(5) }));
           box.dispatchEvent(new CustomEvent("geo:found", { bubbles: true, detail: p }));

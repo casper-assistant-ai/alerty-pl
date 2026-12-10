@@ -30,7 +30,8 @@
   --line-strong: light-dark(rgb(23 24 26 / .18), rgb(236 236 234 / .16));
   --text: light-dark(#17181a, #ececea);
   --text-2: light-dark(#4f535a, #a9acb2);
-  --muted: light-dark(#6e727a, #80848b);
+  /* muted text keeps 4.5:1 on --bg, --surface and --surface-2 in both themes (the footer sits on --bg) */
+  --muted: light-dark(#676b73, #85898f);
   --accent: light-dark(#c4122f, #ff5d62);
   --alarm: light-dark(#c4122f, #b1132c);
   --ok: light-dark(#2f7a4f, #5cbf86);
@@ -163,12 +164,13 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px; }
 .raid-day { font: inherit; font-family: var(--mono); font-size: .75rem; color: var(--accent); background: transparent; cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; padding: 2px 8px; min-height: 26px; }
 .raid-day:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.raid-day.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* white text sits on --alarm, the red of the alarm strip: on --accent it reached 3.0:1 in the dark theme */
+.raid-day.on { background: var(--alarm); color: #fff; border-color: var(--alarm); }
 .raid { border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-left: 4px solid var(--accent); border-radius: 8px;
   padding: 12px 14px; margin-bottom: 12px; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
 .raid-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .raid-head h2 { font-size: 1rem; flex: 1; min-width: 12ch; }
-.raid-flag { color: #fff; background: var(--accent); border-radius: 4px; padding: 1px 6px; font-size: .75rem; }
+.raid-flag { color: #fff; background: var(--alarm); border-radius: 4px; padding: 1px 6px; font-size: .75rem; }
 .raid-pick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .raid-pick .btn.on { border-color: var(--accent); color: var(--accent); }
 .raid-sum { margin: 8px 0 6px; color: var(--text); }
