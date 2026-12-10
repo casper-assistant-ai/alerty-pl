@@ -4,12 +4,15 @@
 // «Porównaj daty» link on a page that had it (#61). The live notification service's failed requests
 // are judged apart from the tile servers (#70), and GIBS's empty tile, a 404 with an image, is not a
 // failed request (#94).
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { EventEmitter } from "node:events";
 import { createServer } from "node:net";
 import { createServer as createHttpServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, PROBE_WAIT, SETTLE, STRIP_WAIT, isBrowserTransient, judge, liveLine, ownOrigins, probe, probeProblem, probeWord, settle } from "../scripts/site_check.mjs";
+import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, PROBE_WAIT, SETTLE, START_TRIES, START_WAIT, STRIP_WAIT, devtools, isBrowserTransient, judge, liveLine, ownOrigins, probe, probeProblem, probeWord, settle, started } from "../scripts/site_check.mjs";
 
 const src = readFileSync(new URL("../scripts/site_check.mjs", import.meta.url), "utf8");
 
@@ -467,4 +470,69 @@ test("visit() holds that failure apart and reports it when the view does not loa
   // `before` counts the view's problems after its load wait and just before its checks: the timeout line is in it, what the checks find is not
   const counted = v.indexOf("const before = problems.length;");
   assert.ok(counted > v.indexOf("if (!loaded) problems.push({ kind: \"timeout\"") && counted < checks, "visit() no longer counts the view's problems between its load wait and its checks");
+});
+
+// #271, Site check run 48442056657 (10.12.2026): Chrome printed two dbus errors and no DevTools address in 20 s,
+// main() threw and the run posted no report and started no fixer, while the mobile audit's Chrome, started on the
+// same runner a minute later, did. A start that gives no address is tried once more (started()).
+// a Chrome that says nothing until the test speaks for it on its stderr; kill() is written down
+const chrome = () => {
+  const proc = new EventEmitter();
+  proc.stderr = new EventEmitter();
+  const killed = [];
+  proc.kill = (sig) => { killed.push(sig); return true; };
+  return { proc, killed };
+};
+
+test("devtools() gives the address Chrome prints on its stderr, once, and then listens no more", async () => {
+  const { proc } = chrome();
+  const said = devtools(proc, START_WAIT);
+  proc.stderr.on("data", () => {});
+  proc.stderr.emit("data", "[2451:2484:1210/004233.303536:ERROR:dbus/bus.cc:405] Failed to connect to the bus\n");
+  proc.stderr.emit("data", "DevTools listening on ws://127.0.0.1:9/devtools/browser/ab\n");
+  proc.stderr.emit("data", "DevTools listening on ws://127.0.0.1:10/devtools/browser/cd\n");
+  assert.equal(await said, "ws://127.0.0.1:9/devtools/browser/ab");
+  assert.equal(proc.stderr.listenerCount("data"), 1, "a listener of another's stays; the one of devtools() is taken off");
+});
+
+test("devtools() rejects with the end of what Chrome printed when no address comes in time", async () => {
+  const { proc } = chrome();
+  const said = devtools(proc, 30);
+  proc.stderr.emit("data", "Failed to connect to the bus: Could not parse server address\n");
+  await assert.rejects(said, { message: /^Chrome did not start: .*Failed to connect to the bus: Could not parse server address\n$/ });
+  assert.equal(proc.stderr.listenerCount("data"), 0);
+});
+
+test("a start of Chrome that gives no address in time is tried once more; the failed one is killed and its profile removed", async () => {
+  assert.equal(START_TRIES, 2);
+  const first = chrome(), second = chrome();
+  const dir = mkdtempSync(join(tmpdir(), "site-check-test-"));
+  const starts = [{ proc: first.proc, dir, ws: devtools(first.proc, 20) }, { proc: second.proc, dir, ws: Promise.resolve("ws://second") }];
+  const browser = await started(() => starts.shift());
+  assert.equal(browser.ws, "ws://second");
+  assert.equal(browser.proc, second.proc);
+  assert.equal(browser.dir, dir);
+  assert.deepEqual(first.killed, ["SIGKILL"]);
+  assert.deepEqual(second.killed, [], "the start that answered is the browser's: main() kills it at the end");
+  assert.equal(existsSync(dir), false, "the profile of the failed start is removed");
+});
+
+test("when no start gives an address, the last error is thrown and every start is killed", async () => {
+  const ones = [chrome(), chrome()];
+  const starts = ones.map((c, i) => ({ proc: c.proc, dir: join(tmpdir(), "site-check-test-none-" + i), ws: Promise.reject(new Error("Chrome did not start: " + i)) }));
+  await assert.rejects(started(() => starts.shift()), { message: "Chrome did not start: 1" });
+  assert.deepEqual(ones.map((c) => c.killed), [["SIGKILL"], ["SIGKILL"]]);
+});
+
+test("a start that itself throws (no Chrome on the machine) is not tried again", async () => {
+  let starts = 0;
+  await assert.rejects(started(() => { starts++; throw new Error("Chrome not found; set CHROME"); }, 3), { message: "Chrome not found; set CHROME" });
+  assert.equal(starts, 1);
+});
+
+test("main() starts its browser through started(): one start is one Chrome with its profile and devtools()", () => {
+  const launch = src.slice(src.indexOf("const launch = () => started("), src.indexOf("class CDP"));
+  assert.ok(launch.includes("return { proc, dir, ws: devtools(proc) };"), "one start gives its process, its profile and the promise of devtools()");
+  assert.ok(/const \{ proc, dir, ws \} = await launch\(\);/.test(src), "main() still takes its browser from launch()");
+  assert.equal((src.match(/DevTools listening on/g) || []).length, 1, "the address is read in one place");
 });
