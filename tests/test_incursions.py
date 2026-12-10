@@ -25,6 +25,21 @@ def in_poland(lat, lon):
     return 49.0 <= lat <= 54.9 and 14.1 <= lon <= 24.2 and not kaliningrad
 
 
+MARKUP = re.compile(r"[<&]")
+
+
+def texts(node, where=""):
+    """Every text of the file (each string but a link) with its place in it."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from texts(value, f"{where}.{key}" if where else key)
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from texts(value, f"{where}[{i}]")
+    elif isinstance(node, str) and not where.endswith(".url"):
+        yield where, node
+
+
 LAUNCHERS = {"Russia", "Russia-Kaliningrad", "Belarus"}
 TRANSIT = {"Ukraine", "Belarus", None}
 # wording that makes a transit country the origin: «wleciała z Ukrainy», «nadleciał z Białorusi»
@@ -93,6 +108,12 @@ class Incursions(unittest.TestCase):
                         self.assertTrue(54.3 <= lat <= 55.3 and 19.6 <= lon <= 22.9)
                     if not launch["certain"] and w.get("role") != "air_defense":
                         self.assertRegex(e["route_note_pl"], r"umown", "an unnamed launch area is marked as assumed")
+
+    def test_texts_hold_no_markup(self):
+        # the texts go into tooltips and cards of the map (docs/attacks.js); a "<" or an "&" in one of them
+        # would be markup there, so a hand edit cannot put an element or an entity on the page
+        # (security audit #415, point 3)
+        self.assertEqual([f"{where}: {text!r}" for where, text in texts(self.events) if MARKUP.search(text)], [])
 
     def test_sources(self):
         for e in self.events:
