@@ -14,14 +14,8 @@
   const word = (prefix, k) => { const key = prefix + k; const v = tr(key); return v === key ? k : v; };
   const KIND = (k) => word("map.raid.kind.", k);
   const END = (k) => word("map.raid.end.", k);
-  // from = the country that launched it, via = the country it flew over before Poland (never the other way round)
-  function origin(w) {
-    if (w.role === "air_defense") return tr("map.raid.airDefense");
-    const k = w.kind === "missile" ? "missile" : "drone", out = [];
-    if (tr("map.raid.from." + w.from) !== "map.raid.from." + w.from) out.push(tr("map.raid.launched." + k, { from: tr("map.raid.from." + w.from) }));
-    if (tr("map.raid.via." + w.via) !== "map.raid.via." + w.via) out.push(tr("map.raid.flew." + k, { via: tr("map.raid.via." + w.via) }));
-    return out.join(", ");
-  }
+  // from = the country that launched it, via = the country it flew over before Poland (never the other way round):
+  // the sentence of origin is RCB.raidOrigin of docs/common.js, with the page's texts (the card below)
 
   // icons point north (up); the flight turns them along the route
   const ICON = {
@@ -67,32 +61,10 @@
   }
 
   // ---------- geometry ----------
-  // the route in Web Mercator pixels at zoom 8: heading as on screen, speed the same at any zoom
+  // The route in Web Mercator pixels at zoom 8: heading as on screen, speed the same at any zoom. The geometry
+  // (RCB.routeTrack, RCB.routeAt and RCB.routeShifted) is in docs/common.js, on points this file projects.
   const Z = 8;
-  function track(path) {
-    const pts = path.map((p) => R.map.project(L.latLng(p), Z));
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-    return { pts, cum, len: cum[cum.length - 1] || 1 };
-  }
-  function at(t, f) {
-    const d = f * t.len;
-    let i = 1;
-    while (i < t.cum.length - 1 && t.cum[i] < d) i++;
-    const a = t.pts[i - 1], b = t.pts[i] || a, seg = (t.cum[i] - t.cum[i - 1]) || 1;
-    const k = Math.min(1, Math.max(0, (d - t.cum[i - 1]) / seg));
-    const p = L.point(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
-    return { p, deg: Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI, i, k };
-  }
-  // a small sideways shift, so a swarm on one route shows several icons
-  function shifted(path, off) {
-    if (!off) return path;
-    return path.map((p, i) => {
-      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
-      const dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(p[0] * Math.PI / 180), l = Math.hypot(dx, dy) || 1;
-      return [p[0] + (dx / l) * off, p[1] - (dy / l) * off / Math.cos(p[0] * Math.PI / 180)];
-    });
-  }
+  const project = (p) => R.map.project(L.latLng(p), Z);
 
   // ---------- the flight ----------
   const icon = (kind) => L.divIcon({ className: "raid-ico k-" + kind, html: `<span>${ICON[kind] || ICON.drone}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -118,8 +90,8 @@
       const copies = Math.min(Math.max(1, w.count || 1), 4);
       for (let c = 0; c < copies; c++) {
         const off = copies > 1 ? (c - (copies - 1) / 2) * 0.025 : 0;
-        const path = shifted(w.path, off);
-        const t = track(path);
+        const path = RCB.routeShifted(w.path, off);
+        const t = RCB.routeTrack(path, project);
         flights.push({ w, path, t, delay: slot * 450 + c * 250, dur: Math.min(8000, Math.max(3000, t.len * 5)), done: false,
           route: c ? null : L.polyline(w.path, { pane: "raid", className: "raid-route k-" + w.kind, interactive: false }).addTo(layer),
           start: c || !w.launch ? null : L.circleMarker(w.path[0], { pane: "raid", radius: 5, weight: 2, color: "#b3122e", fillColor: "#fff", fillOpacity: 1, className: "raid-start" })
@@ -159,7 +131,7 @@
         if (f.done || el < f.delay) continue;
         const k = Math.min(1, (el - f.delay) / f.dur);
         if (k >= 1) { land(f); continue; }
-        const a = at(f.t, k), ll = R.map.unproject(a.p, Z);
+        const a = RCB.routeAt(f.t, k), ll = R.map.unproject(a.p, Z);
         if (!f.m) {
           f.m = L.marker(ll, { pane: "raid", icon: icon(f.w.kind), interactive: false, keyboard: false }).addTo(layer);
           if (f.label) f.m.bindTooltip(h("span", { text: "×" + f.label }), { permanent: true, direction: "right", className: "raid-n", offset: [10, 0] });
@@ -181,7 +153,7 @@
     const kinds = [...new Set((ev.weapons || []).map((w) => w.kind))];
     const weapons = (ev.weapons || []).map((w) => h("li", {},
       h("i", { class: "raid-sw k-" + w.kind, "aria-hidden": "true" }),
-      `${w.label_pl}${w.count > 1 ? " ×" + w.count : ""}${origin(w) ? ", " + origin(w) : ""}${w.end ? " → " + END(w.end.type) + (w.end.place ? " (" + w.end.place + ")" : "") : ""}`));
+      `${w.label_pl}${w.count > 1 ? " ×" + w.count : ""}${RCB.raidOrigin(w, tr) ? ", " + RCB.raidOrigin(w, tr) : ""}${w.end ? " → " + END(w.end.type) + (w.end.place ? " (" + w.end.place + ")" : "") : ""}`));
     const replay = h("button", { type: "button", class: "btn", text: tr(still.matches ? "map.raid.show" : "map.raid.replay") });
     replay.addEventListener("click", () => play(ev));
     const others = list.length > 1 ? h("div", { class: "raid-pick" }, ...list.map((e) => {
