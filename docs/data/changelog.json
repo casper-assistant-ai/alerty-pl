@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-10",
+   "time": "2026-12-10T08:16:25Z",
+   "sha": "6884786",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-10: the auditor's 529 on a late schedule, a retry after the overload hours (#410)",
+     "sha": "6884786",
+     "date": "2026-12-10",
+     "time": "2026-12-10T08:16:25Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-10: the retro's run died on a 529 mid-run (#416)",
+     "sha": "c289cc3",
+     "date": "2026-12-10",
+     "time": "2026-12-10T08:15:53Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.3",
    "date": "2026-12-10",
    "time": "2026-12-10T08:01:06Z",

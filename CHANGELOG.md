@@ -2,6 +2,13 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** ledger of 12-10: the auditor's 529 on a late schedule, a retry after the overload hours (#410) ([6884786](https://github.com/casper-assistant-ai/alerty-pl/commit/6884786))
+- **process:** ledger of 12-10: the retro's run died on a 529 mid-run (#416) ([c289cc3](https://github.com/casper-assistant-ai/alerty-pl/commit/c289cc3))
+
 ## 1.37.3 (2026-12-10)
 
 ### fix
