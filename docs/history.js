@@ -1,6 +1,6 @@
 // Alerty RCB — the history page: every alert from data/archive.json, filtered and grouped by month.
 "use strict";
-const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, fmtTime, fmtISO, hasTime, historyPeriod, inPeriod, regionText, t, tn } = RCB;
+const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, fmtTime, fmtISO, hasTime, historyPeriod, archiveMatches, regionText, t, tn } = RCB;
 const PAGE = 150;
 const LANG = RCB.lang();
 
@@ -85,7 +85,8 @@ async function main() {
   $("#filters").append(chip);
 
   // a period, deep-linked from the map's «pełna historia» links: ?od=YYYY-MM-DD&do=YYYY-MM-DD, read as the
-  // map reads it. A date that is not a real day leaves the archive unfiltered, as an unknown powiat does.
+  // map reads it. A date that is not a real day leaves the archive unfiltered. An unknown powiat keeps its
+  // filter: the page shows the whole-voivodeship alerts of its voivodeship, and those alone.
   let period = historyPeriod(location.search);
   const periodText = (per) => !per.to ? t("hist.from", { date: fmtISO(per.from) }) : per.from === per.to ? fmtISO(per.from) : `${fmtISO(per.from)} – ${fmtISO(per.to)}`;
   const periodBtn = h("button", { type: "button", "aria-label": t("hist.rmPeriod"), text: "×" });
@@ -94,16 +95,10 @@ async function main() {
   periodChip.hidden = !period.from;
   $("#filters").append(periodChip);
 
-  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
   function apply() {
-    const q = norm(f.q.value.trim());
-    const rows = all.filter((a) =>
-      inPeriod(a, period) &&
-      (!f.cat.value || a.category === f.cat.value) &&
-      (!f.voiv.value || a.voivodeships.includes(f.voiv.value)) &&
-      (!f.year.value || a.date.startsWith(f.year.value)) &&
-      (!powiat || a.powiaty.includes(powiat) || (a.whole || []).includes(powiat.split("/")[0])) &&
-      (!q || norm(a.title + " " + a.message).includes(q)));
+    // the filters as the fields give them; the one rule of the rows is archiveMatches in docs/common.js
+    const filter = { cat: f.cat.value, voiv: f.voiv.value, year: f.year.value, q: f.q.value, powiat, period };
+    const rows = all.filter((a) => archiveMatches(a, filter));
     const p = new URLSearchParams();
     for (const [k, e] of Object.entries(f)) if (e.value) p.set(k, e.value);
     if (powiat) p.set("powiat", powiat);
