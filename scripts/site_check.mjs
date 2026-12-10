@@ -171,22 +171,51 @@ function findChrome() {
   return hit;
 }
 
-async function launch() {
-  const dir = mkdtempSync(join(tmpdir(), "site-check-"));
-  // --accept-lang: the pages without ?lang read navigator.languages, and the checks above read Polish
-  const proc = spawn(findChrome(), ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--accept-lang=pl-PL,pl",
-    "--remote-debugging-port=0", `--user-data-dir=${dir}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  const ws = await new Promise((ok, bad) => {
+// Chrome's DevTools address, from what it prints on stderr within ms; the error names the end of that output.
+// Settled once: the timer is cleared and the listener taken off, so a start that answered keeps neither.
+export const START_WAIT = 20000;
+export function devtools(proc, ms = START_WAIT) {
+  return new Promise((ok, bad) => {
     let buf = "";
-    const t = setTimeout(() => bad(new Error("Chrome did not start: " + buf.slice(-500))), 20000);
-    proc.stderr.on("data", (d) => {
+    const end = (f, v) => { clearTimeout(t); proc.stderr.off("data", ondata); f(v); };
+    const ondata = (d) => {
       buf += d;
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (m) { clearTimeout(t); ok(m[1]); }
-    });
+      if (m) end(ok, m[1]);
+    };
+    const t = setTimeout(() => end(bad, new Error("Chrome did not start: " + buf.slice(-500))), ms);
+    proc.stderr.on("data", ondata);
   });
-  return { proc, dir, ws };
 }
+
+// The browser with its DevTools address, from starts of `start()` until one answers: START_TRIES in all.
+// One start on the runner is not sure. On 10.12.2026 (Site check run 48442056657, the dispatch after a deploy)
+// Chrome printed two dbus errors and no address in 20 s: main() threw (exit 2), the run had no report and started
+// no fixer, while the mobile audit's Chrome, started on the same runner a minute later, did. A start that gives no
+// address is the runner's, not the site's, so it is tried once more; a failed start is killed and its profile removed.
+// A start that throws (no Chrome on the machine) is not tried again: `start` runs outside the try.
+export const START_TRIES = 2;
+export async function started(start, tries = START_TRIES) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    const one = start();
+    try { return { proc: one.proc, dir: one.dir, ws: await one.ws }; }
+    catch (e) {
+      last = e;
+      one.proc.kill("SIGKILL");
+      try { rmSync(one.dir, { recursive: true, force: true }); } catch { /* a leftover profile is harmless */ }
+    }
+  }
+  throw last;
+}
+
+// --accept-lang: the pages without ?lang read navigator.languages, and the checks above read Polish
+const launch = () => started(() => {
+  const dir = mkdtempSync(join(tmpdir(), "site-check-"));
+  const proc = spawn(findChrome(), ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--accept-lang=pl-PL,pl",
+    "--remote-debugging-port=0", `--user-data-dir=${dir}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  return { proc, dir, ws: devtools(proc) };
+});
 
 class CDP {
   constructor(url) {
