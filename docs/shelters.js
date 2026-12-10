@@ -175,7 +175,9 @@ function renderNear() {
     show.addEventListener("click", () => {
       S.map.setView([p.lat, p.lon], Math.max(S.map.getZoom(), 16));
       openPopup(p);
-      if (matchMedia("(max-width: 1080px)").matches) $("#map").scrollIntoView({ behavior: "smooth", block: "center" });
+      // the page scrolls up to the map; with reduced motion chosen (prefers-reduced-motion) it jumps
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (matchMedia("(max-width: 1080px)").matches) $("#map").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
     });
     const nav = h("button", { type: "button", class: "btn primary" }, T("shel.navigate"));
     nav.addEventListener("click", () => navigate(p));
