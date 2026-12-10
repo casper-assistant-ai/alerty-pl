@@ -37,8 +37,48 @@
    "id": "alert-rcb---trening-systemu-alarmowania-1012",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-1012",
    "intro": "\"ĆWICZENIA: Dziś (10.12) w godz. 12:00-12:30 na terenie województwa lubuskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
-   "status": "planned",
+   "status": "ended",
    "started_at": "2026-12-10T12:00:00+01:00",
+   "last_at": "2026-12-10T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - pożar w powiecie oleckim (10.12)",
+   "date": "2026-12-10",
+   "category": "fire",
+   "updates": [
+    {
+     "time": null,
+     "message": "KOMUNIKAT: Pożar hali produkcyjnej w Olecku. Zamknij okna i drzwi. Jeżeli możesz, zostań w domu. Nie zbliżaj się do miejsca akcji",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "warminsko-mazurskie"
+      ],
+      "powiaty": [
+       "warminsko-mazurskie/olecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu oleckiego (woj. warmińsko-mazurskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "warminsko-mazurskie"
+    ],
+    "powiaty": [
+     "warminsko-mazurskie/olecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---pozar-w-powiecie-oleckim-1012",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---pozar-w-powiecie-oleckim-1012",
+   "intro": "",
+   "status": "active",
+   "started_at": "2026-12-10T00:00:00+01:00",
    "last_at": "2026-12-10T00:00:00+01:00",
    "parser": 8
   },
