@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-11",
+   "time": "2026-12-11T10:58:40Z",
+   "sha": "b764baf",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "security-fixer: a dependency update is for Casper, never a PR (prompt) (#441)",
+     "sha": "b764baf",
+     "date": "2026-12-11",
+     "time": "2026-12-11T10:58:40Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.4",
    "date": "2026-12-11",
    "time": "2026-12-11T17:16:01Z",

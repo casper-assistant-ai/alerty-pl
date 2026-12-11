@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** security-fixer: a dependency update is for Casper, never a PR (prompt) (#441) ([b764baf](https://github.com/casper-assistant-ai/alerty-pl/commit/b764baf))
+
 ## 1.37.4 (2026-12-11)
 
 ### fix
