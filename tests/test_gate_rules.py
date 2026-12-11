@@ -430,6 +430,10 @@ class GateToken(unittest.TestCase):
 
 
 DIFF_330 = ROOT / "tests" / "fixtures" / "agent-pr-gate-330.diff"  # the patch of workflow-change issue #330, word for word
+DIFF_415 = ROOT / "tests" / "fixtures" / "agent-pr-gate-415.diff"  # the patch of workflow-change issue #421, word for word
+
+HOOK_WHAT = "a hook the PR's checks left or named runs in the gate with its token"
+MAIN_WHAT = "a ref the PR's checks could write decides what the gate takes for main"
 
 
 def home_problems(gate):
@@ -516,6 +520,38 @@ def home_problems(gate):
     return problems
 
 
+def hooks_problems(gate):
+    """#415 (security audit #415, finding 1): git runs no hook of this repository in the gate; [] when so.
+
+    Before the first `gh pr checkout` one line exports GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath
+    GIT_CONFIG_VALUE_0=/dev/null: the PR's checks can leave a hook under .git/hooks or name one in .git/config, and
+    post-checkout would then run with the gate's token at the next checkout; a value in the environment wins over
+    .git/config. No line after it takes that back: an unset of one of the three, another value for one of them, or a
+    hooks path under another GIT_CONFIG_KEY_<n>. Each problem names its line in the file.
+    """
+    lines = gate.splitlines()
+    text = [code(line) for line in lines]
+    three = [r"GIT_CONFIG_COUNT=[\"']?1[\"']?(?![\w-])", r"GIT_CONFIG_KEY_0=[\"']?core\.hooksPath[\"']?(?![\w-])",
+             r"GIT_CONFIG_VALUE_0=[\"']?/dev/null[\"']?(?![\w-])"]
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    if co is None:
+        return ["the gate no longer checks a PR out with gh pr checkout: pin the command that replaced it, or drop this pin"]
+    export = next((i for i in range(co) if re.search(r"(?<![\w-])export ", text[i])
+                   and all(re.search(rf"(?<![\w-]){rx}", text[i]) for rx in three)), None)
+    if export is None:
+        return [f"line {co + 1}: {HOOK_WHAT}: no line before this gh pr checkout exports GIT_CONFIG_COUNT=1 "
+                "GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null together"]
+    taken = re.compile("|".join((
+        r"(?<![\w-])unset [^;&|]*?(?<![\w-])GIT_CONFIG_(?:COUNT|KEY_0|VALUE_0)(?![\w-])",  # one of the three unset
+        r"(?<![\w-])GIT_CONFIG_COUNT=(?!1[\"']?(?![\w-]))",  # counted again
+        r"(?<![\w-])GIT_CONFIG_KEY_0=(?![\"']?core\.hooksPath)",  # the key changed
+        r"(?<![\w-])GIT_CONFIG_VALUE_0=(?![\"']?/dev/null)",  # the path changed
+        r"(?<![\w-])GIT_CONFIG_KEY_(?!0(?![\w-]))\w+=[\"']?core\.hooksPath",  # a hooks path under another key
+    )))
+    return [f"line {j + 1}: {HOOK_WHAT}: {text[j].strip()!r} takes back the export of line {export + 1}"
+            for j in range(export + 1, len(text)) if taken.search(text[j])]
+
+
 def reset_problems(gate):
     """#331 (security audit #329, finding 1): the tree the PR's tests left is main's before the gate's scripts run.
 
@@ -544,6 +580,77 @@ def reset_problems(gate):
         return []
     return [f"line {end + 1}: the tree the PR's tests left is main's before the gate's scripts run, nowhere: "
             f"no {' and no '.join(missing)} between this git checkout -q main and scripts/gate_rules.py (line {first + 1})"]
+
+
+def main_problems(gate):
+    """#415 (security audit #415, finding 1): main goes back on the SHA GitHub named before the PR's checks; [] when so.
+
+    A ref is a file under .git, which the PR's checks could write, and the `git checkout -q main` after them would
+    take it for main. So one line before the first `gh pr checkout` reads the head of main from GitHub
+    (`gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha`) into a variable. The restore is one statement in
+    the block that runs the PR's code, from `unset GH_TOKEN` to `export GH_TOKEN=`, after the last command of
+    PR_CODE: a negated `git fetch` of GitHub by address (never a remote of .git/config), joined by `&&` to `git
+    cat-file -e` of that variable and to `git update-ref` of refs/heads/main and refs/remotes/origin/main on it. It
+    is the condition of an `if` whose body ends in `exit 1`: a failure ends the run, and never goes on to the next
+    PR with the PR's tree checked out. Each problem names its line in the file.
+    """
+    lines = gate.splitlines()
+    text = [code(line) for line in lines]
+    co = next((i for i, t in enumerate(text) if re.search(r"gh pr checkout ", t)), None)
+    if co is None:
+        return ["the gate no longer checks a PR out with gh pr checkout: pin the command that replaced it, or drop this pin"]
+    var = None
+    for i in range(co):
+        m = re.search(r'(\w+)=\$\(gh api "repos/\$GITHUB_REPOSITORY/commits/main" --jq ["\']?\.sha["\']?\)', text[i])
+        if m:
+            var = m[1]
+            break
+    if var is None:
+        return [f"line {co + 1}: {MAIN_WHAT}: no line before this gh pr checkout reads the head of main from GitHub into "
+                'a variable: gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha']
+    drop = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])unset GH_TOKEN(?![\w-])", t)]
+    back = [i for i, t in enumerate(text) if re.search(r"(?<![\w-])export GH_TOKEN=", t)]
+    if len(drop) != 1 or len(back) != 1 or not drop[0] < back[0]:
+        return []  # token_problems names the block
+    lo, hi = drop[0], back[0]
+    name = r'"\$\{?' + var + r'\}?'  # the variable in double quotes, its closing quote apart: "$main_sha or "${main_sha}
+    chain = re.compile(
+        r'! \{ git fetch(?: -\S+)* "https://github\.com/\$GITHUB_REPOSITORY\.git"[^&|;]*'
+        + r" && git cat-file -e " + name + r"\^\{commit}" + '"'
+        + r" && git update-ref refs/heads/main " + name + '"'
+        + r" && git update-ref refs/remotes/origin/main " + name + '"')
+    statements, i = [], 0  # (first line, last line, text): a line ending in a backslash goes on in the next one
+    while i < len(lines):
+        joined, first = text[i], i
+        while joined.rstrip().endswith("\\") and i + 1 < len(lines):
+            i += 1
+            joined = joined.rstrip()[:-1].rstrip() + " " + text[i].lstrip()
+        statements.append((first, i, joined))
+        i += 1
+    found = [(first, last, t) for first, last, t in statements if chain.search(t)]
+    if not found:
+        at = next((i for i in range(co + 1, len(text)) if re.search(r"(?<![\w-])git fetch ", text[i]) and var in text[i]), co)
+        return [f"line {at + 1}: {MAIN_WHAT}: main is not put back from GitHub by its address: no statement has a "
+                'negated git fetch of "https://github.com/$GITHUB_REPOSITORY.git" joined by && to git cat-file -e "$'
+                + var + '^{commit}" and to git update-ref of refs/heads/main and refs/remotes/origin/main on "$' + var + '"']
+    first, end, statement = found[0]
+    block = f"the block of lines {lo + 2} to {hi + 1} that runs the PR's code"
+    if first > hi:
+        return [f"line {first + 1}: {MAIN_WHAT}: main is put back after the token returned, outside {block}"]
+    if first < lo:
+        return [f"line {first + 1}: {MAIN_WHAT}: main is put back before the token was taken, outside {block}"]
+    last = max(i for i in range(lo + 1, hi) for w in PR_CODE if w in text[i])
+    if first < last:
+        return [f"line {first + 1}: {MAIN_WHAT}: main is put back before the PR's last check has run (line {last + 1}): "
+                f"the restore belongs after it, in {block}"]
+    if not statement.rstrip().endswith("then"):
+        return [f"line {first + 1}: {MAIN_WHAT}: the restore is not the condition of an if whose body ends the run"]
+    body = next((i for i in range(end + 1, hi) if text[i].strip()), None)
+    if body is None or not text[body].rstrip().endswith("exit 1"):
+        where = body if body is not None else end
+        return [f"line {where + 1}: {MAIN_WHAT}: when main cannot be read back the gate goes on: {text[where].strip()!r}; "
+                "the body of that if must end in exit 1"]
+    return []
 
 
 def rename_problems(gate):
@@ -581,7 +688,12 @@ def with_diff(gate, diff):
     taken as applied when `git apply --reverse --check` finds it whole, or when its added lines are in the gate and
     its removed ones out and only the lines around them changed since (finding 5 of the audit edits the lines after
     hunk 2), since the reverse check needs that context exact. A hunk that fits the gate neither as it is nor as
-    applied (the gate changed under it) fails here, saying which."""
+    applied (the gate changed under it) fails here, saying which. A hunk with no trailing context (the patch of #421
+    ends so, where the script of the gate goes on) would have to match the end of the file: applied to the gate's
+    leading context alone, it is applied with --unidiff-zero, and only when the gate does not carry it, since
+    nothing then keeps it from being added twice. The reverse check comes before any apply: a hunk whose added
+    lines end in a line of its own leading context (hunk 2 of #421 closes the `if` it adds right before the
+    `gh pr checkout` it precedes) fits the gate again under itself, so applied first it would come in twice."""
     head, *hunks = re.split(r"(?m)^(?=@@ )", diff)
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp, ".github", "workflows", "agent-pr-gate.yml")
@@ -600,9 +712,17 @@ def with_diff(gate, diff):
             removed = [line[1:].strip() for line in hunk.splitlines()[1:] if line.startswith("-") and line[1:].strip()]
             return all(line in have for line in added) and not any(line in have for line in removed)
 
+        def open_ended(hunk):
+            """Whether the hunk ends in an added or a removed line, so has no trailing context."""
+            return not hunk.rstrip("\n").splitlines()[-1].startswith(" ")
+
         for i, hunk in enumerate(hunks, 1):
             patch.write_text(head + hunk, encoding="utf-8")
-            if apply():  # refused: the gate carries it already, or it changed under it
+            if apply("--reverse", "--check") == 0:  # the gate carries the hunk whole
+                continue
+            if apply():  # refused: the gate carries its lines with other lines around them, or it changed under it
+                if open_ended(hunk) and not carried(hunk) and apply("--unidiff-zero") == 0:
+                    continue
                 assert apply("--reverse", "--check") == 0 or carried(hunk), \
                     f"hunk {i} of the diff fits the gate neither as it is nor as applied:\n{hunk}"
         return target.read_text(encoding="utf-8")
@@ -802,6 +922,140 @@ class GateOwnState(unittest.TestCase):
             with_diff(lacks, diff)
         self.assertTrue(str(refused.exception).startswith("hunk 2 of the diff fits the gate neither as it is nor as applied"),
                         refused.exception)
+
+
+class GateHooksAndMain(unittest.TestCase):
+    """#415 (security audit #415, finding 1): no hook of this repository runs in the gate, and main goes back on the
+    SHA GitHub named before the PR's checks.
+
+    The two pins on the gate of main are skipped while the patch of the workflow-change issue #421 is not on main
+    (it changes the gate's `run:` script, which only Casper or the owner lands), as the pins of #331 are while the
+    patch of #330 is not; each runs from the day its part of the patch is on main. The pins themselves are checked
+    on `patched()`: the gate of main with the patch of #330 and then that of #421, applied hunk by hunk from
+    `DIFF_330` and `DIFF_415`, a hunk the gate carries already left out. In the other order the fifth hunk of #330
+    does not apply.
+    """
+
+    # the patch's code lines, as needles
+    HOOKS = "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null"
+    READ = 'main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)'
+    FETCH = 'git fetch -q "https://github.com/$GITHUB_REPOSITORY.git" main'
+    RESTORE = 'if [ -z "$main_sha" ] || ! { git fetch'
+    BACK = "export GH_TOKEN=$gate_token; unset gate_token"
+
+    line_of = staticmethod(GateToken.line_of)
+    joined = staticmethod(GateOwnState.joined)
+    without = staticmethod(GateOwnState.without)
+    _patched = None
+
+    @classmethod
+    def patched(cls):
+        """The gate of main with the patch of #330 and then that of #415: on the gate itself, a hunk it carries
+        already is left out."""
+        if cls._patched is None:
+            gate = with_diff(GATE, DIFF_330.read_text(encoding="utf-8"))
+            cls._patched = with_diff(gate, DIFF_415.read_text(encoding="utf-8"))
+        return cls._patched
+
+    @staticmethod
+    def moved_block(gate, first, last, after):
+        """`gate` with the lines from the one that holds `first` to the next one that is `last` cut out and pasted
+        just after the line that holds `after`."""
+        lines = gate.splitlines()
+        a = next(i for i, line in enumerate(lines) if first in line)
+        b = next(i for i in range(a + 1, len(lines)) if lines[i].strip() == last)
+        block, lines[a:b + 1] = lines[a:b + 1], []
+        at = next(i for i, line in enumerate(lines) if after in line)
+        lines[at + 1:at + 1] = block
+        return "".join(line + "\n" for line in lines)
+
+    def not_restored(self, gate, needle):
+        """The one problem of a gate whose restore has not the shape the pin reads, on the line of `needle`."""
+        return [f"{self.line_of(gate, needle)}: {MAIN_WHAT}: main is not put back from GitHub by its address: no statement "
+                'has a negated git fetch of "https://github.com/$GITHUB_REPOSITORY.git" joined by && to git cat-file -e '
+                '"$main_sha^{commit}" and to git update-ref of refs/heads/main and refs/remotes/origin/main on "$main_sha"']
+
+    @unittest.skipUnless("GIT_CONFIG_COUNT=1" in GATE, "waits for the patch of #421: the gate of main exports no hooks path")
+    def test_the_gate_of_main_runs_no_hook_of_the_repository(self):
+        self.assertEqual(hooks_problems(GATE), [])
+
+    @unittest.skipUnless("main_sha=" in GATE, "waits for the patch of #421: the gate of main reads no head of main")
+    def test_the_gate_of_main_puts_main_back_on_the_sha_read_before_the_checks(self):
+        self.assertEqual(main_problems(GATE), [])
+
+    def test_the_gate_with_both_patches_passes_the_pins(self):
+        gate = self.patched()
+        self.assertEqual([*hooks_problems(gate), *main_problems(gate), *token_problems(gate), *home_problems(gate),
+                          *reset_problems(gate), *rename_problems(gate)], [])
+        self.assertEqual(bash_problem(run_script(gate)), "")
+
+    def test_a_gate_that_carries_the_patch_is_left_as_it_is(self):
+        # hunk 2 closes the `if` it adds with a `fi` right before the `gh pr checkout` it precedes, so its preimage
+        # is in the gate again under itself: read once more, the patch must not come in a second time
+        diff = DIFF_415.read_text(encoding="utf-8")
+        for gate in (with_diff(GATE, diff), self.patched()):
+            with self.subTest(patch_of_330="with #330" if gate is self.patched() else "alone"):
+                self.assertEqual(with_diff(gate, diff), gate)
+
+    def test_a_gate_that_exports_no_hooks_path_fails_and_names_the_checkout_line(self):
+        gate = self.without(self.patched(), self.HOOKS)
+        self.assertEqual(hooks_problems(gate), [f"{self.line_of(gate, 'gh pr checkout ')}: {HOOK_WHAT}: no line before this "
+                         "gh pr checkout exports GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null "
+                         "together"])
+
+    def test_a_line_that_takes_the_hooks_path_back_fails_and_names_its_line(self):
+        lines = self.patched().splitlines()
+        at = next(i for i, line in enumerate(lines) if self.HOOKS in line)
+        for taken in ("export GIT_CONFIG_COUNT=0", "unset GIT_CONFIG_KEY_0",
+                      "export GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=$PWD/.git",
+                      "export GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=$PWD/.git/hooks"):
+            with self.subTest(taken=taken):
+                gate = self.joined(lines[:at + 1] + ["          " + taken] + lines[at + 1:])
+                self.assertEqual(hooks_problems(gate), [f"{self.line_of(gate, taken)}: {HOOK_WHAT}: {taken!r} takes back "
+                                 f"the export of {self.line_of(gate, self.HOOKS)}"])
+
+    def test_a_gate_that_reads_no_sha_of_main_fails_and_names_the_checkout_line(self):
+        gate = self.without(self.patched(), self.READ)
+        self.assertEqual(main_problems(gate), [f"{self.line_of(gate, 'gh pr checkout ')}: {MAIN_WHAT}: no line before this "
+                         "gh pr checkout reads the head of main from GitHub into a variable: "
+                         'gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha'])
+
+    def test_a_restore_that_fetches_through_a_remote_fails_and_names_its_line(self):
+        gate = self.patched().replace(self.FETCH, "git fetch -q origin main")
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        # not GateToken.line_of: the gate fetches origin main by that name at another line, as it should there
+        self.assertEqual(main_problems(gate), self.not_restored(gate, "! { git fetch -q origin main"))
+
+    def test_a_restore_that_is_not_negated_fails_and_names_its_line(self):
+        # an if whose condition is the chain itself ends the run when main was read back, and goes on when it was not
+        gate = self.patched().replace(self.RESTORE, 'if [ -z "$main_sha" ] || { git fetch')
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        self.assertEqual(main_problems(gate), self.not_restored(gate, self.FETCH))
+
+    def test_a_restore_that_updates_no_ref_fails_and_names_its_line(self):
+        lines = self.patched().splitlines()
+        at = next(i for i, line in enumerate(lines) if "git cat-file -e" in line)
+        lines[at] = lines[at].replace(' && git update-ref refs/heads/main "$main_sha" \\', "; }; then")
+        del lines[at + 1]
+        gate = self.joined(lines)
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        self.assertEqual(main_problems(gate), self.not_restored(gate, self.FETCH))
+
+    def test_a_restore_moved_after_the_token_returns_fails_and_names_its_line(self):
+        gate = self.moved_block(self.patched(), self.RESTORE, "fi", self.BACK)
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        self.assertGreater(gate.index(self.FETCH), gate.index(self.BACK))
+        lo = int(self.line_of(gate, "gate_token=$GH_TOKEN; unset GH_TOKEN")[5:])  # "line N" gives N
+        hi = int(self.line_of(gate, self.BACK)[5:])
+        self.assertEqual(main_problems(gate), [f"{self.line_of(gate, self.FETCH)}: {MAIN_WHAT}: main is put back after the "
+                         f"token returned, outside the block of lines {lo + 1} to {hi} that runs the PR's code"])
+
+    def test_a_restore_whose_if_goes_on_fails_and_names_its_line(self):
+        gate = self.patched().replace('the run ends here"; exit 1', 'the run ends here"; continue')
+        self.assertEqual(bash_problem(run_script(gate)), "")  # a gate that could be written
+        body = next(line for line in gate.splitlines() if 'the run ends here"; continue' in line)
+        self.assertEqual(main_problems(gate), [f"{self.line_of(gate, 'the run ends here\"; continue')}: {MAIN_WHAT}: when main "
+                         f"cannot be read back the gate goes on: {body.strip()!r}; the body of that if must end in exit 1"])
 
 
 if __name__ == "__main__":
