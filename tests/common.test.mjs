@@ -92,6 +92,58 @@ test("hasTime hides the hour of a day-only alert (midnight start)", () => {
   assert.equal(RCB.hasTime("2026-11-22T08:00:00"), true);
 });
 
+test("hourBins counts each alert in the hour Poland had, whatever the clock of the visitor", () => {
+  // The caption of the analytics page's hour chart promises Polish time (ana.hourSub). The page binned with the
+  // browser's getHours(), under which the first case lands in bin 22 with the clock on UTC (23:30 CET is 22:30 UTC;
+  // 17 in New York) and the second in bin 22 the day before: so each case runs with the clock set away from Poland.
+  const binOf = (started_at) => RCB.hourBins([{ started_at, category: "weather" }]).bins.findIndex((b) => b.air + b.rest);
+  const cases = [
+    ["2026-11-19T23:30:00+01:00", 23],
+    ["2026-10-25T00:30:00+02:00", 0], // summer time (+2)
+    ["2026-11-21T23:30:00Z", 0], // 00:30 in Warsaw the next day: hour 0, never 24
+  ];
+  const was = process.env.TZ;
+  try {
+    for (const tz of ["UTC", "America/New_York", "Asia/Tokyo", "Europe/London", "Europe/Warsaw"]) {
+      process.env.TZ = tz;
+      for (const [started_at, bin] of cases) assert.equal(binOf(started_at), bin, `${started_at} with the clock on ${tz}`);
+    }
+  } finally {
+    if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+  }
+});
+
+test("hourBins leaves out an alert with no hour on gov.pl: in no bin, and not counted", () => {
+  const empty = Array.from({ length: 24 }, () => ({ air: 0, rest: 0 }));
+  const midnight = RCB.hourBins([{ started_at: "2026-11-19T00:00:00+01:00", category: "air" }]);
+  assert.deepEqual(midnight, { bins: empty, n: 0 });
+  assert.deepEqual(RCB.hourBins([]), { bins: empty, n: 0 });
+  const two = RCB.hourBins([{ started_at: "2026-11-19T00:00:00+01:00", category: "air" }, { started_at: "2026-11-19T23:30:00+01:00", category: "air" }]);
+  assert.equal(two.n, 1, "only the row with an hour is counted");
+});
+
+test("hourBins counts air apart from every other category: an air alert and a weather one in one hour give { air: 1, rest: 1 }", () => {
+  const rows = [
+    { started_at: "2026-11-19T23:30:00+01:00", category: "air" },
+    { started_at: "2026-11-19T23:59:59+01:00", category: "weather" },
+    { started_at: "2026-11-19T22:59:59+01:00", category: "drill" },
+  ];
+  const { bins, n } = RCB.hourBins(rows);
+  assert.equal(n, 3);
+  assert.equal(bins.length, 24);
+  assert.deepEqual(bins[23], { air: 1, rest: 1 });
+  assert.deepEqual(bins[22], { air: 0, rest: 1 });
+  assert.equal(bins.filter((b) => b.air || b.rest).length, 2, "the other 22 bins are empty");
+});
+
+test("hourBins is the one of common.js: analytics.js keeps no copy of the binning and reads no clock of its own", () => {
+  const src = readFileSync(new URL("../docs/analytics.js", import.meta.url), "utf8");
+  assert.match(src, /\{[^}]*\bhourBins\b[^}]*\}\s*=\s*RCB/, "does not take hourBins from RCB");
+  assert.match(src, /\{[^}]*\}\s*=\s*hourBins\(cur\.rows\)/, "the chart does not draw what hourBins returns");
+  assert.doesNotMatch(src, /getHours\(/, "bins by the clock of the browser again");
+  assert.doesNotMatch(src, /(?:const|let|var|function)\s+hourBins\b/, "defines its own hourBins");
+});
+
 test("duration reads in minutes, hours and days, and never goes negative", () => {
   const started = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
   assert.equal(RCB.duration(started(5)), "5 min");

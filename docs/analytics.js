@@ -1,6 +1,6 @@
 // Alerty RCB — the analytics page: counts from data/archive.json over a chosen period.
 "use strict";
-const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, overlapping, t, tn } = RCB;
+const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, overlapping, hourBins, t, tn } = RCB;
 const NS = "http://www.w3.org/2000/svg";
 const DAY = 86400000;
 
@@ -176,14 +176,8 @@ function ranked(ul, items, fmt, href) {
 function hourChart(cur) {
   const svg = $("#c-hour");
   const W = Math.max(320, svg.parentElement.clientWidth - 48), H = 160;
-  const bins = Array.from({ length: 24 }, () => ({ air: 0, rest: 0 }));
-  let n = 0;
-  for (const a of cur.rows) {
-    if (/T00:00:00/.test(a.started_at)) continue; // no hour on gov.pl
-    const hr = new Date(a.started_at).getHours();
-    bins[hr][a.category === "air" ? "air" : "rest"]++;
-    n++;
-  }
+  // each alert in the hour Poland had, whatever the visitor's clock (RCB.hourBins, docs/common.js)
+  const { bins, n } = hourBins(cur.rows);
   const max = Math.max(1, ...bins.map((b) => b.air + b.rest));
   const L = 8, R = 8, T = 8, B = 24, iw = W - L - R, ih = H - T - B, bw = iw / 24;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
