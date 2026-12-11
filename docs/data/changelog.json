@@ -15,11 +15,38 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.37.4",
    "date": "2026-12-11",
-   "time": "2026-12-11T04:39:59Z",
-   "sha": "dc2a77d",
+   "time": "2026-12-11T17:16:01Z",
+   "sha": "1050112",
    "changes": [
+    {
+     "type": "test",
+     "scope": "map",
+     "breaking": false,
+     "text": "the view in the URL and the comparison link run under node (#435)",
+     "sha": "1050112",
+     "date": "2026-12-11",
+     "time": "2026-12-11T17:16:01Z"
+    },
+    {
+     "type": "fix",
+     "scope": "analytics",
+     "breaking": false,
+     "text": "the hour chart counts each alert in the hour Poland had, whatever the visitor's clock (#439)",
+     "sha": "33f4771",
+     "date": "2026-12-11",
+     "time": "2026-12-11T17:15:02Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-11 and the rule on protected files (#440)",
+     "sha": "d50af28",
+     "date": "2026-12-11",
+     "time": "2026-12-11T17:14:29Z"
+    },
     {
      "type": "chore",
      "scope": "process",

@@ -2,15 +2,21 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.4 (2026-12-11)
+
+### fix
+
+- **analytics:** the hour chart counts each alert in the hour Poland had, whatever the visitor's clock (#439) ([33f4771](https://github.com/casper-assistant-ai/alerty-pl/commit/33f4771))
 
 ### test
 
+- **map:** the view in the URL and the comparison link run under node (#435) ([1050112](https://github.com/casper-assistant-ai/alerty-pl/commit/1050112))
 - **map:** run the incursion routes' geometry under node (#428) ([e2642c5](https://github.com/casper-assistant-ai/alerty-pl/commit/e2642c5))
 - **gate:** pin the hooks-off export and main's restore of security audit #415 (#432) ([96fba25](https://github.com/casper-assistant-ai/alerty-pl/commit/96fba25))
 
 ### chore
 
+- **process:** ledger of 2026-12-11 and the rule on protected files (#440) ([d50af28](https://github.com/casper-assistant-ai/alerty-pl/commit/d50af28))
 - **process:** ledger of 12-10: the quota's 429 at turn 69 and the dropped crons (#427) ([dc2a77d](https://github.com/casper-assistant-ai/alerty-pl/commit/dc2a77d))
 - **process:** retro 2026-12-11, dev share 41% (#434) ([92e3482](https://github.com/casper-assistant-ai/alerty-pl/commit/92e3482))
 - **process:** ledger of 12-10: the auditor's 529 on a late schedule, a retry after the overload hours (#410) ([6884786](https://github.com/casper-assistant-ai/alerty-pl/commit/6884786))
