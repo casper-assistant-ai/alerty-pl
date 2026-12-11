@@ -511,31 +511,18 @@ function s2Note() {
 }
 
 // ---------- the view in the URL ----------
-// ?srodek=lat,lng&zoom=z, &podklad, &zdjecie: a link opens this very place and picture
+// ?srodek=lat,lng&zoom=z, &podklad, &zdjecie: a link opens this very place and picture. The rules are RCB.readView,
+// RCB.viewURL and RCB.compareQuery of docs/common.js (under tests/view.test.mjs); the page only calls them
 function viewURL() {
-  const u = new URL(location.href), m = S.map, c = m.getCenter();
-  u.searchParams.set("srodek", `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`);
-  u.searchParams.set("zoom", String(+m.getZoom().toFixed(2)));
-  if (S.base === "mapa") u.searchParams.delete("podklad"); else u.searchParams.set("podklad", S.base);
-  if (S.base === "esri" && S.wbPin) u.searchParams.set("zdjecie", S.wbPin); else u.searchParams.delete("zdjecie");
-  if (S.base === "sentinel" && S.s2Pin) u.searchParams.set("s2", S.s2Pin); else u.searchParams.delete("s2");
-  history.replaceState(null, "", u);
-}
-function readView(q) {
-  const ll = (q.get("srodek") || "").split(",").map(Number), z = Number(q.get("zoom"));
-  if (ll.length !== 2 || !ll.every(Number.isFinite) || Math.abs(ll[0]) > 85 || Math.abs(ll[1]) > 180) return null;
-  return { center: ll, zoom: Number.isFinite(z) && q.get("zoom") ? Math.max(4, Math.min(19, z)) : 13 };
+  const m = S.map;
+  history.replaceState(null, "", RCB.viewURL(location.href, { center: m.getCenter(), zoom: m.getZoom(), base: S.base, wbPin: S.wbPin, s2Pin: S.s2Pin }));
 }
 
 // «Porównaj» opens the same view on porownaj.html: the shown image on the right, the one before it on the left
 function compareLink() {
   const a = $("#compare");
   if (!a || !S.map) return;
-  const c = S.map.getCenter(), list = S.wbLocal && S.wbLocal.length ? S.wbLocal : [];
-  const i = list.findIndex((r) => r.id === S.wbRelease);
-  const q = new URLSearchParams({ srodek: `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`, zoom: String(+S.map.getZoom().toFixed(2)) });
-  if (i >= 0) { q.set("lewa", list[Math.min(i + 1, list.length - 1)].date); q.set("prawa", list[i].date); }
-  a.href = "porownaj.html?" + q;
+  a.href = "porownaj.html?" + RCB.compareQuery(S.map.getCenter(), S.map.getZoom(), S.wbLocal, S.wbRelease);
 }
 
 // ---------- NASA FIRMS fires of the period's last day ----------
@@ -595,7 +582,7 @@ async function main() {
   L.geoJSON(geo, { filter: (f) => f.properties.kind === "woj", interactive: false, style: () => ({ className: "woj", weight: 1.6, fill: false }) }).addTo(map);
   // ?srodek=lat,lng&zoom=z opens that place; otherwise the whole country
   const q = new URLSearchParams(location.search);
-  const view = readView(q);
+  const view = RCB.readView(q);
   if (view) map.setView(view.center, view.zoom); else map.fitBounds(S.pow.getBounds(), { padding: [4, 4] });
   new ResizeObserver(() => map.invalidateSize()).observe($("#map"));
   // the place search (geosearch.js): an address, a postal code or coordinates move the map there
