@@ -155,6 +155,25 @@ const RCB = (() => {
   // an alert without an hour on gov.pl starts at 00:00: show the day only
   const hasTime = (iso) => !/T00:00:00/.test(iso);
 
+  // ---------- the hour chart of the analytics page (docs/analytics.js; shared with tests/common.test.mjs) ----------
+  // Its caption promises the hour of the first message in Polish time (ana.hourSub), so an alert is counted in the
+  // hour Poland had, whatever the visitor's clock. The page binned with the browser's getHours(): a visitor in
+  // London saw an alert of 23:30 in the bar of 22 in winter, one in New York in the bar of 17.
+  const WARSAW_HOUR = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", hour: "numeric", hourCycle: "h23" });
+  // hourBins(rows): { bins, n }, the 24 bins { air, rest } of the chart (air threats apart, every other category in
+  // rest) and n, the number of rows that fell in one; a row whose started_at holds T00:00:00 has no hour on gov.pl
+  // (hasTime) and is in none of them.
+  function hourBins(rows) {
+    const bins = Array.from({ length: 24 }, () => ({ air: 0, rest: 0 }));
+    let n = 0;
+    for (const a of rows) {
+      if (!hasTime(a.started_at)) continue;
+      bins[Number(WARSAW_HOUR.format(new Date(a.started_at)))][a.category === "air" ? "air" : "rest"]++;
+      n++;
+    }
+    return { bins, n };
+  }
+
   function duration(iso) {
     const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
     if (min < 60) return t("dur.min", { m: min });
@@ -579,7 +598,7 @@ const RCB = (() => {
   }
 
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
-    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin,
+    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();
