@@ -175,7 +175,10 @@ For each alert that is not covered, most severe first, read the code along its f
    `dismiss-alert` with the reason and a comment that names the file:line that proves it. Do not
    dismiss a real bug because a fix is hard.
 3. **Only Casper can fix it**: a secret that leaked (it must be rotated; never dismiss a live one),
-   a dependency of `server/` (agents do not change `server/`), anything under `.github/`. Open one
+   a dependency of `server/` (agents do not change `server/`), a dependency update anywhere (every
+   manifest and lock file, `dashboard/site/package-lock.json` among them, is a protected file: the
+   PR that touches it is refused, so name the package, its vulnerable and patched versions and the
+   file), anything under `.github/`. Open one
    issue `[security-fixer] <what>` listing each such alert, why, and what to do, with a last line
    `Alerts: secret-scanning#N, ...`. Casper reads it.
 
