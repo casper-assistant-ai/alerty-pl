@@ -1,0 +1,33 @@
+--- a/.github/workflows/agent-pr-gate.yml
++++ b/.github/workflows/agent-pr-gate.yml
+@@ -68,2 +68,7 @@
+         run: |
++          # git runs no hook of this repository (security audit #415, finding 1): the PR's checks can leave one
++          # under .git/hooks or name one in .git/config, and post-checkout would then run with the gate's token
++          # at the next checkout. A value in the environment wins over .git/config, and the PR's code runs in a
++          # child of this shell, which cannot take it back
++          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+           set -u
+@@ -245,2 +250,8 @@
+             fi
++            # the SHA GitHub names for main, read before the tree becomes the PR's code (security audit #415,
++            # finding 1): after the checks both refs go back on it, whatever they left under .git
++            main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) || main_sha=""
++            if [ -z "$main_sha" ]; then
++              echo "GitHub did not name the head of main: the next round looks again"; echo "::endgroup::"; continue
++            fi
+             gh pr checkout "$n" --force
+@@ -272,3 +272,13 @@
+               { live_check 2>&1 || { ok=0; echo "FAILED: live service start (server/)"; }; } | tee -a "$log"
+             fi
+             grep -q '^FAILED: ' "$log" && ok=0
++            # back on the SHA GitHub named for main before the checks (security audit #415, finding 1): a ref is
++            # a file under .git, which the checks could write, and the checkout of main below would take it for
++            # main. The objects come from GitHub by address, never through a remote of .git/config, and a commit
++            # that exists under that SHA is main's own. When it cannot be read back, the run ends here, with no
++            # token set
++            if [ -z "$main_sha" ] || ! { git fetch -q "https://github.com/$GITHUB_REPOSITORY.git" main \
++              && git cat-file -e "$main_sha^{commit}" && git update-ref refs/heads/main "$main_sha" \
++              && git update-ref refs/remotes/origin/main "$main_sha"; }; then
++              echo "::error::main could not be read back from GitHub: the run ends here"; exit 1
++            fi
