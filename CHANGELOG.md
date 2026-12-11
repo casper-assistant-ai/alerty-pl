@@ -4,8 +4,15 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### test
+
+- **map:** run the incursion routes' geometry under node (#428) ([e2642c5](https://github.com/casper-assistant-ai/alerty-pl/commit/e2642c5))
+- **gate:** pin the hooks-off export and main's restore of security audit #415 (#432) ([96fba25](https://github.com/casper-assistant-ai/alerty-pl/commit/96fba25))
+
 ### chore
 
+- **process:** ledger of 12-10: the quota's 429 at turn 69 and the dropped crons (#427) ([dc2a77d](https://github.com/casper-assistant-ai/alerty-pl/commit/dc2a77d))
+- **process:** retro 2026-12-11, dev share 41% (#434) ([92e3482](https://github.com/casper-assistant-ai/alerty-pl/commit/92e3482))
 - **process:** ledger of 12-10: the auditor's 529 on a late schedule, a retry after the overload hours (#410) ([6884786](https://github.com/casper-assistant-ai/alerty-pl/commit/6884786))
 - **process:** ledger of 12-10: the retro's run died on a 529 mid-run (#416) ([c289cc3](https://github.com/casper-assistant-ai/alerty-pl/commit/c289cc3))
 

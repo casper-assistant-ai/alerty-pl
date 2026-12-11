@@ -16,10 +16,46 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-10",
-   "time": "2026-12-10T08:16:25Z",
-   "sha": "6884786",
+   "date": "2026-12-11",
+   "time": "2026-12-11T04:39:59Z",
+   "sha": "dc2a77d",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-10: the quota's 429 at turn 69 and the dropped crons (#427)",
+     "sha": "dc2a77d",
+     "date": "2026-12-11",
+     "time": "2026-12-11T04:39:59Z"
+    },
+    {
+     "type": "test",
+     "scope": "map",
+     "breaking": false,
+     "text": "run the incursion routes' geometry under node (#428)",
+     "sha": "e2642c5",
+     "date": "2026-12-11",
+     "time": "2026-12-11T04:39:26Z"
+    },
+    {
+     "type": "test",
+     "scope": "gate",
+     "breaking": false,
+     "text": "pin the hooks-off export and main's restore of security audit #415 (#432)",
+     "sha": "96fba25",
+     "date": "2026-12-11",
+     "time": "2026-12-11T04:38:52Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-11, dev share 41% (#434)",
+     "sha": "92e3482",
+     "date": "2026-12-11",
+     "time": "2026-12-11T04:38:19Z"
+    },
     {
      "type": "chore",
      "scope": "process",
