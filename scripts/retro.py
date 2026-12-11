@@ -24,7 +24,10 @@ in the PR's title), the PRs of that kind the gate refused, and whether today's i
 tracker (`[aw] Detection Runs`, a comment per run whose threat detection failed) is left out: it
 is a log that gh-aw keeps, not work. A dev-task whose title names a file outside the paths a PR
 of the issue-worker may change, or one of the Agent PR gate's PROTECTED scripts, is `managed` as
-well: no PR of the worker can carry it, so it is left to the builder its «Who» names.
+well: no PR of the worker can carry it, so it is left to the builder its «Who» names. A `site-error`
+issue whose newest report of the Site check holds the live notification service alone is `managed` too
+(site_error_left): no PR of the worker can change `server/`, and the Site check ends the issue with its
+first clean run.
 
 `gave-up` lists the issues the issue-worker gave up on: closed with the label `agent-gave-up` in the last
 N days, minus those the process-retro already handled (its log row names them after `Gave up:`).
@@ -364,6 +367,35 @@ def repo_name(arg):
     return arg or os.environ.get("GITHUB_REPOSITORY") or "casper-assistant-ai/alerty-pl"
 
 
+def site_report(repo, tok, number):
+    """The newest report of the Site check on an issue: the last comment that opens like one (comments come
+    oldest first), or the body of an issue that has no comment. None when there is none to read: no report
+    among the newest comments, a body that is no report, or a call GitHub refused. None is work as before:
+    a report that cannot be read must neither end the first step nor hide an issue."""
+    r = f"/repos/{repo}/issues/{number}"
+    try:
+        issue, _ = api(r, tok)
+        count = (issue or {}).get("comments") or 0
+        if not count:
+            body = (issue or {}).get("body") or ""
+            return body if body.lstrip().startswith(SITE_CHECK) else None
+        comments, _ = api(f"{r}/comments?per_page=100&page={-(-count // 100)}", tok)
+    except ApiError:
+        return None
+    for c in reversed(comments or []):
+        if (c.get("body") or "").lstrip().startswith(SITE_CHECK):
+            return c["body"]
+    return None
+
+
+def with_site_reports(repo, tok, issues):
+    """`issues` with the newest report of the Site check on each open `site-error` issue, as its `report`."""
+    for i in issues:
+        if i.get("state") == "open" and SITE_ERROR in (i.get("labels") or []):
+            i["report"] = site_report(repo, tok, i["number"])
+    return issues
+
+
 # gh-aw keeps these issues itself (no-op tracker); they are closed by fixing the cause
 MANAGED = re.compile(r"^\[aw\] No-Op Runs")
 # gh-aw's log of detection problems: one comment per run whose threat detection failed. Never
@@ -379,6 +411,21 @@ IMPROVEMENT = re.compile(r"^\s*Improvement\b", re.I)
 # the file a dev-task's title names, as the issue-worker's own titles read: `dev-task: <file>: <change>`
 DEV_TASK_FILE = re.compile(r"\bdev-task:\s*(?P<file>[^:]+)")
 GATE = "agent-pr-gate.yml"
+SITE_ERROR = "site-error"
+# The Site check reports on an issue labelled `site-error` (scripts/site_check.mjs; the mobile audit joins
+# the same comment): `- **<kind>**: <detail>` for every problem of every page view, and the report opens with
+# «Site check of ». A `live` problem is the live notification service: `server/` and its deploy, which only
+# Casper handles. No PR of the worker changes it, and an issue closed for it only comes back with the next
+# report, so an issue whose newest report holds the service alone is left to the Site check (site_error_left),
+# which ends the issue with its first clean run. Before, the queue gave it out as work to every run: with the
+# service down from 11-30 on, the 76 newest comments of #271 (12-07 14:32 UTC to 12-11) hold 22 of issue-worker
+# runs that read the same issue, which no PR of the worker can change, and an actionable issue keeps the
+# improvement PR from being due.
+SITE_CHECK = "Site check of "
+PROBLEM = re.compile(r"^- \*\*(?P<kind>[^*]+)\*\*: (?P<detail>.+)$", re.M)
+# probeWord() of scripts/site_check.mjs once GET /health answered the runner: the silence of the pages may
+# then lie in the front end, which a PR can change, so such a report is work
+SERVICE_ANSWERS = "the service answers the runner"
 
 
 def worker_paths():
@@ -421,6 +468,20 @@ def dev_task_left(title):
     if allowed is not None and not any(fnmatch.fnmatchcase(name, pattern) for pattern in allowed):
         return f"{name} is outside its allowed-files"
     return None
+
+
+def site_error_left(report):
+    """Why a `site-error` issue is left to the Site check, or None when it is the worker's work: its newest
+    report holds the live notification service alone (every problem line is `live`, and none says the service
+    answers the runner). Work, as before: a report with any other problem, one with a line that is not read
+    here (a bullet that is not a problem line), and no report at all (none was read, or the issue is new)."""
+    text = report or ""
+    lines = PROBLEM.findall(text)
+    if not lines or len(lines) != sum(1 for ln in text.splitlines() if ln.startswith("- ")):
+        return None
+    if any(kind != "live" or SERVICE_ANSWERS in detail for kind, detail in lines):
+        return None
+    return "its newest report holds the live notification service alone (server/, outside this repository)"
 
 
 def issue_kind(title, labels):
@@ -489,10 +550,17 @@ def queue(issues, prs, today):
         if i.get("state") != "open" or TRACKER.match(i.get("title") or ""):
             continue
         k = issue_kind(i.get("title"), i.get("labels"))
+        # why an issue is managed: a dev-task for a file no PR of the worker can change, or a site-error
+        # issue whose newest report is the live service alone
+        if k == "managed":
+            left = dev_task_left(i["title"])
+        elif k == SITE_ERROR and (left := site_error_left(i.get("report"))):
+            k = "managed"
+        else:
+            left = None
         items.append({"number": i["number"], "title": i["title"], "kind": k,
                       "labels": i.get("labels") or [], "created_at": i.get("created_at"),
-                      # why a dev-task is managed: the file of its title that no PR of the worker can change
-                      "left": dev_task_left(i["title"]) if k == "managed" else None,
+                      "left": left,
                       "open_prs": sorted(refs.get(i["number"], [])),
                       "rejected_prs": sorted(rejected.get(i["number"], []))})
     items.sort(key=lambda x: (ORDER.index(x["kind"]), x["created_at"] or ""))
@@ -652,8 +720,9 @@ def run(a):
     elif a.cmd == "queue":
         now = dt.datetime.now(dt.UTC)
         since = (now - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        _, prs, issues, _ = fetch(repo_name(a.repo), token(), since)
-        res = queue(issues, prs, now.strftime("%Y-%m-%d"))
+        repo, tok = repo_name(a.repo), token()
+        _, prs, issues, _ = fetch(repo, tok, since)
+        res = queue(with_site_reports(repo, tok, issues), prs, now.strftime("%Y-%m-%d"))
         if a.out:
             Path(a.out).write_text(json.dumps(res, indent=1), encoding="utf-8")
         md = queue_md(res)
@@ -665,7 +734,7 @@ def run(a):
         since = (now - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
         repo, tok = repo_name(a.repo), token()
         _, prs, issues, _ = fetch(repo, tok, since, with_runs=False)
-        q = queue(issues, prs, now.strftime("%Y-%m-%d"))
+        q = queue(with_site_reports(repo, tok, issues), prs, now.strftime("%Y-%m-%d"))
         data, _ = api(f"/repos/{repo}/actions/workflows/{WORKER}.lock.yml/runs?per_page=10", tok)
         runs = [{"status": r["status"], "created_at": r["created_at"]} for r in data["workflow_runs"]]
         why = should_kick(q, prs, runs)
