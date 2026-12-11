@@ -527,8 +527,59 @@ const RCB = (() => {
     return code;
   }
 
+  // ---------- the incursions of the map page (docs/attacks.js; shared with tests/attacks.test.mjs) ----------
+  // A confirmed case of events/incursions.json is played as missile and drone icons flying along approximate routes.
+  // The geometry of a flight is counted in Web Mercator pixels of one zoom (the page projects at zoom 8: the heading
+  // is as on screen and the speed the same at any zoom), so a page passes the projection and no map, no Leaflet and
+  // no browser are needed here. These four lived in docs/attacks.js, where nothing ran them under node (dev-task #417).
+  // routeTrack(path, project): path is [lat, lng] points and project(p) the point {x, y} of one of them in pixels,
+  // with distanceTo() as Leaflet's Point has it. The result holds the points (pts), the length before each of them
+  // (cum, 0 first) and the whole length (len; 1 for a route of one point, so that a share of it is never 0/0).
+  function routeTrack(path, project) {
+    const pts = path.map((p) => project(p));
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    return { pts, cum, len: cum[cum.length - 1] || 1 };
+  }
+  // routeAt(t, f): the point p {x, y} of the route t at the share f of its length (0 the first point, 1 the last),
+  // the leg i (the index of the point that ends it in t.pts) and k, the share of the way along that leg; deg is the
+  // heading of the leg, clockwise from north as on screen (y is down): 0 north, 90 east.
+  function routeAt(t, f) {
+    const d = f * t.len;
+    let i = 1;
+    while (i < t.cum.length - 1 && t.cum[i] < d) i++;
+    const a = t.pts[i - 1], b = t.pts[i] || a, seg = (t.cum[i] - t.cum[i - 1]) || 1;
+    const k = Math.min(1, Math.max(0, (d - t.cum[i - 1]) / seg));
+    const p = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    return { p, deg: Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI, i, k };
+  }
+  // routeShifted(path, off): the route in [lat, lng] moved off degrees to the left of its flight (a swarm on one
+  // route shows several icons), off in ground degrees as a latitude is; each point takes the direction from the
+  // point before it to the point after it, so the first and the last point move too. No shift gives the same path.
+  function routeShifted(path, off) {
+    if (!off) return path;
+    return path.map((p, i) => {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(p[0] * Math.PI / 180), l = Math.hypot(dx, dy) || 1;
+      return [p[0] + (dx / l) * off, p[1] - (dy / l) * off / Math.cos(p[0] * Math.PI / 180)];
+    });
+  }
+  // raidOrigin(w, tr): the sentence of origin of a weapon w of a case, with the texts of the page (tr(key, params)
+  // is RCB.t there). A rule of AGENTS.md: from is the country that launched it and via the country it only flew
+  // over before Poland, so a Russian missile over Ukraine (from: Russia, via: Ukraine) reads «odpalona z Rosji,
+  // przeleciała nad Ukrainą», never «z Ukrainy». from: Ukraine alone is Ukraine's own air defence (role:
+  // air_defense, Przewodów 2022-11-15): «podczas rosyjskiego ataku», and no clause of a launch. A country without
+  // a text of its own (tr() gives the key back), or no via at all, adds no clause; "" when there is nothing to say.
+  function raidOrigin(w, tr) {
+    if (w.role === "air_defense") return tr("map.raid.airDefense");
+    const k = w.kind === "missile" ? "missile" : "drone", out = [];
+    if (tr("map.raid.from." + w.from) !== "map.raid.from." + w.from) out.push(tr("map.raid.launched." + k, { from: tr("map.raid.from." + w.from) }));
+    if (tr("map.raid.via." + w.via) !== "map.raid.via." + w.via) out.push(tr("map.raid.flew." + k, { via: tr("map.raid.via." + w.via) }));
+    return out.join(", ");
+  }
+
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
-    km, nearestPoints,
+    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
 })();
