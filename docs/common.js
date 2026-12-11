@@ -244,6 +244,47 @@ const RCB = (() => {
     return v === null || v === "" ? "mapa" : BASES.includes(v) ? v : null;
   }
 
+  // ---------- the view of the map page in its URL (docs/app.js; shared with tests/view.test.mjs) ----------
+  // ?srodek=lat,lng&zoom=z opens that place, and the page writes the two back after every move and zoom, so the
+  // address bar is always a link to what is on the screen. These three lived in docs/app.js, which needs Leaflet and
+  // the page on load, so nothing ran them under node (dev-task #433).
+  // readView(q): { center: [lat, lng], zoom } of the link's query (q a URLSearchParams), or null for garbage: it takes
+  // two finite numbers, |lat| at most 85 and |lng| at most 180. The zoom is held to 4–19, the map's own bounds, and
+  // is 13 when missing or not a number.
+  function readView(q) {
+    const ll = (q.get("srodek") || "").split(",").map(Number), z = Number(q.get("zoom"));
+    if (ll.length !== 2 || !ll.every(Number.isFinite) || Math.abs(ll[0]) > 85 || Math.abs(ll[1]) > 180) return null;
+    return { center: ll, zoom: Number.isFinite(z) && q.get("zoom") ? Math.max(4, Math.min(19, z)) : 13 };
+  }
+  // the view as both links write it: srodek with 5 decimals and zoom with 2 (the centre as Leaflet's getCenter()
+  // gives it, lat and lng; the zoom as getZoom())
+  function viewParams(center, zoom) {
+    return { srodek: `${center.lat.toFixed(5)},${center.lng.toFixed(5)}`, zoom: String(+zoom.toFixed(2)) };
+  }
+  // viewURL(href, view): the href with the view written into it. view is { center, zoom, base, wbPin, s2Pin }.
+  // podklad goes unless the base is mapa; zdjecie stays only on esri with a pinned release and s2 only on sentinel
+  // with a pinned day; every other parameter (od, do, lang, pozary, …) stays as it is.
+  function viewURL(href, view) {
+    const u = new URL(href), p = viewParams(view.center, view.zoom);
+    u.searchParams.set("srodek", p.srodek);
+    u.searchParams.set("zoom", p.zoom);
+    const { base, wbPin, s2Pin } = view;
+    if (base === "mapa") u.searchParams.delete("podklad"); else u.searchParams.set("podklad", base);
+    if (base === "esri" && wbPin) u.searchParams.set("zdjecie", wbPin); else u.searchParams.delete("zdjecie");
+    if (base === "sentinel" && s2Pin) u.searchParams.set("s2", s2Pin); else u.searchParams.delete("s2");
+    return u.href;
+  }
+  // compareQuery(center, zoom, list, release): the query of «Porównaj», which opens the same view on porownaj.html
+  // with two dates: lewa is the release before the shown one (list is newest first, its items { id, date } as
+  // wayback.js lists them) and prawa the shown one; at the oldest release the left is itself. With no list, or a
+  // release that is not in it, there is no lewa and no prawa.
+  function compareQuery(center, zoom, list, release) {
+    const q = new URLSearchParams(viewParams(center, zoom)), items = list || [];
+    const i = items.findIndex((r) => r.id === release);
+    if (i >= 0) { q.set("lewa", items[Math.min(i + 1, items.length - 1)].date); q.set("prawa", items[i].date); }
+    return q;
+  }
+
   // ---------- the period of the history page ----------
   // ?od=…&do=… is read as the map reads it (one end alone: od runs on, do is that day), but with no "today"
   // to fall back on: no real date is the whole archive, and a backwards pair is swapped as the map shows it.
@@ -600,7 +641,8 @@ const RCB = (() => {
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
-    hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n };
+    hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
+    readView, viewURL, compareQuery };
 })();
 
 // docs/i18n.js (loaded before this file) brings the dictionaries; without them nothing is translated.
