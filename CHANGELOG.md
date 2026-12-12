@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### test
+
+- **changelog:** test release bump badges and change groups in common.js (#447) ([a6e53f8](https://github.com/casper-assistant-ai/alerty-pl/commit/a6e53f8))
+
+### chore
+
+- **process:** ledger of 12-12 04:21 UTC, mark 5 met rows fixed (#448) ([215e1b8](https://github.com/casper-assistant-ai/alerty-pl/commit/215e1b8))
+
 ## 1.37.5 (2026-12-12)
 
 ### fix

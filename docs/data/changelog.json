@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-12",
+   "time": "2026-12-12T09:37:28Z",
+   "sha": "a6e53f8",
+   "changes": [
+    {
+     "type": "test",
+     "scope": "changelog",
+     "breaking": false,
+     "text": "test release bump badges and change groups in common.js (#447)",
+     "sha": "a6e53f8",
+     "date": "2026-12-12",
+     "time": "2026-12-12T09:37:28Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-12 04:21 UTC, mark 5 met rows fixed (#448)",
+     "sha": "215e1b8",
+     "date": "2026-12-12",
+     "time": "2026-12-12T09:36:54Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.5",
    "date": "2026-12-12",
    "time": "2026-12-12T03:24:33Z",
