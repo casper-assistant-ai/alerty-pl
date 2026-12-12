@@ -543,7 +543,8 @@ class Queue(unittest.TestCase):
 
     def test_the_newest_report_of_the_site_check_is_read_from_the_issue(self):
         # comments come oldest first: the last one that opens like a report is the newest, after any number of
-        # the site-fixer's and the issue-worker's; the body stands for an issue with no comment
+        # the site-fixer's and the issue-worker's; when a page has none we walk back toward page 1 and fall
+        # back to the issue's body when no comment holds one
         older, newer = self.OPEN.replace("03:39", "03:28") + self.SERVICE, self.OPEN + self.SERVICE
         fixer = {"body": "**Site fixer, run 48706627219:** no PR from this run.", "user": {"login": "github-actions[bot]"}}
         comments = [{"body": older}, fixer, {"body": newer}, fixer]
@@ -556,16 +557,64 @@ class Queue(unittest.TestCase):
         with mock.patch.object(retro, "api", side_effect=api):
             self.assertEqual(retro.site_report("o/r", "t", 271), newer)
         self.assertEqual(calls, ["/repos/o/r/issues/271", "/repos/o/r/issues/271/comments?per_page=100&page=3"])
-        # no comment: the body, when it is a report
-        with mock.patch.object(retro, "api", return_value=({"body": older, "comments": 0}, None)):
+        # page boundary: newest page(s) hold only site-fixer comments, so walk back toward page 1 and stop
+        # once a report is found (page 1 is not fetched when page 2 already holds it)
+        boundary_calls = []
+        pages = {
+            "/repos/o/r/issues/271": {"body": older, "comments": 301},
+            "/repos/o/r/issues/271/comments?per_page=100&page=4": [fixer],
+            "/repos/o/r/issues/271/comments?per_page=100&page=3": [fixer, fixer],
+            "/repos/o/r/issues/271/comments?per_page=100&page=2": [{"body": older}, fixer, {"body": newer}, fixer],
+        }
+
+        def boundary_api(path, tok):
+            boundary_calls.append(path)
+            return pages[path], None
+
+        with mock.patch.object(retro, "api", side_effect=boundary_api):
+            self.assertEqual(retro.site_report("o/r", "t", 271), newer)
+        self.assertEqual(boundary_calls, [
+            "/repos/o/r/issues/271",
+            "/repos/o/r/issues/271/comments?per_page=100&page=4",
+            "/repos/o/r/issues/271/comments?per_page=100&page=3",
+            "/repos/o/r/issues/271/comments?per_page=100&page=2",
+        ])
+        # fresh issue whose body holds the report while comments hold only site-fixer replies (site-check.yml
+        # skips posting a duplicate report comment when the problem hash is unchanged): falls back to body
+        body_calls = []
+
+        def body_api(path, tok):
+            body_calls.append(path)
+            return ({"body": older, "comments": 2}, None) if path.endswith("/issues/271") else ([fixer, fixer], None)
+
+        with mock.patch.object(retro, "api", side_effect=body_api):
             self.assertEqual(retro.site_report("o/r", "t", 271), older)
-        # None, which is work as before, for: a body that is no report, a last page without one, a refused
-        # call (the queue goes on: a report that cannot be read must not end the first step)
+        self.assertEqual(body_calls, ["/repos/o/r/issues/271", "/repos/o/r/issues/271/comments?per_page=100&page=1"])
+        # across a page boundary with no report comment on any page, also falls back to the issue's body
+        with mock.patch.object(retro, "api", side_effect=[({"body": older, "comments": 101}, None),
+                                                          ([fixer], None), ([fixer], None)]) as walked:
+            self.assertEqual(retro.site_report("o/r", "t", 271), older)
+        self.assertEqual([c.args[0] for c in walked.call_args_list], [
+            "/repos/o/r/issues/271",
+            "/repos/o/r/issues/271/comments?per_page=100&page=2",
+            "/repos/o/r/issues/271/comments?per_page=100&page=1",
+        ])
+        # no comment: the body, when it is a report, without asking for comments
+        with mock.patch.object(retro, "api", return_value=({"body": older, "comments": 0}, None)) as zero:
+            self.assertEqual(retro.site_report("o/r", "t", 271), older)
+        self.assertEqual(zero.call_count, 1)
+        # None, which is work as before, for: a body that is no report (with or without non-report comments),
+        # or a refused call on the issue or a comment page (must not fall back to a possibly stale body, and
+        # must not end the first step)
         with mock.patch.object(retro, "api", return_value=({"body": "The map is blank.", "comments": 0}, None)):
             self.assertIsNone(retro.site_report("o/r", "t", 271))
-        with mock.patch.object(retro, "api", side_effect=[({"body": older, "comments": 2}, None), ([fixer], None)]):
+        with mock.patch.object(retro, "api", side_effect=[({"body": "The map is blank.", "comments": 2}, None),
+                                                          ([fixer], None)]):
             self.assertIsNone(retro.site_report("o/r", "t", 271))
         with mock.patch.object(retro, "api", side_effect=retro.ApiError("GitHub API 503 (x) on GET y")):
+            self.assertIsNone(retro.site_report("o/r", "t", 271))
+        with mock.patch.object(retro, "api", side_effect=[({"body": older, "comments": 2}, None),
+                                                          retro.ApiError("GitHub API 503 (x) on GET y")]):
             self.assertIsNone(retro.site_report("o/r", "t", 271))
         # each open site-error issue gets its report; a closed one and one of another kind are not asked for
         live = {"number": 271, "title": "Site check: problems on the live site", "state": "open", "labels": ["site-error"]}

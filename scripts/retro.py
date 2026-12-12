@@ -369,23 +369,22 @@ def repo_name(arg):
 
 def site_report(repo, tok, number):
     """The newest report of the Site check on an issue: the last comment that opens like one (comments come
-    oldest first), or the body of an issue that has no comment. None when there is none to read: no report
-    among the newest comments, a body that is no report, or a call GitHub refused. None is work as before:
-    a report that cannot be read must neither end the first step nor hide an issue."""
+    oldest first, walking back from the last page to page 1), else the issue's body when it opens like one.
+    None when neither holds a report or GitHub refused a call. None is work as before: a report that cannot
+    be read must neither end the first step nor hide an issue."""
     r = f"/repos/{repo}/issues/{number}"
     try:
         issue, _ = api(r, tok)
         count = (issue or {}).get("comments") or 0
-        if not count:
-            body = (issue or {}).get("body") or ""
-            return body if body.lstrip().startswith(SITE_CHECK) else None
-        comments, _ = api(f"{r}/comments?per_page=100&page={-(-count // 100)}", tok)
+        for page in range(-(-count // 100), 0, -1):
+            comments, _ = api(f"{r}/comments?per_page=100&page={page}", tok)
+            for c in reversed(comments or []):
+                if (c.get("body") or "").lstrip().startswith(SITE_CHECK):
+                    return c["body"]
     except ApiError:
         return None
-    for c in reversed(comments or []):
-        if (c.get("body") or "").lstrip().startswith(SITE_CHECK):
-            return c["body"]
-    return None
+    body = (issue or {}).get("body") or ""
+    return body if body.lstrip().startswith(SITE_CHECK) else None
 
 
 def with_site_reports(repo, tok, issues):
