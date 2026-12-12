@@ -2,11 +2,19 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.5 (2026-12-12)
+
+### fix
+
+- **process:** the queue leaves a site-error issue to the Site check while its report is the live service alone (#437) ([8b2ac33](https://github.com/casper-assistant-ai/alerty-pl/commit/8b2ac33))
 
 ### ci
 
 - **workflows:** security-fixer: a dependency update is for Casper, never a PR (prompt) (#441) ([b764baf](https://github.com/casper-assistant-ai/alerty-pl/commit/b764baf))
+
+### chore
+
+- **process:** ledger of 12-11 23:55 UTC, end #438 after #440 and #441 landed (#443) ([607e04f](https://github.com/casper-assistant-ai/alerty-pl/commit/607e04f))
 
 ## 1.37.4 (2026-12-11)
 

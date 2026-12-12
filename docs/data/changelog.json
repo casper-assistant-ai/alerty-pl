@@ -15,11 +15,29 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-11",
-   "time": "2026-12-11T10:58:40Z",
-   "sha": "b764baf",
+   "version": "1.37.5",
+   "date": "2026-12-12",
+   "time": "2026-12-12T03:24:33Z",
+   "sha": "8b2ac33",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "the queue leaves a site-error issue to the Site check while its report is the live service alone (#437)",
+     "sha": "8b2ac33",
+     "date": "2026-12-12",
+     "time": "2026-12-12T03:24:33Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 12-11 23:55 UTC, end #438 after #440 and #441 landed (#443)",
+     "sha": "607e04f",
+     "date": "2026-12-12",
+     "time": "2026-12-12T03:24:05Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
