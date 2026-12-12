@@ -606,3 +606,64 @@ test("km and the nearest search are the ones of common.js: shelters.js keeps no 
   assert.match(src, /\bRCB\.nearestPoints\(/, "does not take nearestPoints from RCB");
 });
 
+// The changelog page (docs/changelog.js) labels each release as major/minor/patch and groups its changes in the
+// page's order (breaking, feat, fix, perf, revert, other): both lived in docs/changelog.js where nothing ran them
+// under node. They are RCB.bumpOf and RCB.changeGroups now.
+test("bumpOf: 2.3.1 over 2.3.0 is patch", () => {
+  assert.equal(RCB.bumpOf("2.3.1", "2.3.0"), "patch");
+  assert.equal(RCB.bumpOf("1.37.4", "1.37.3"), "patch");
+});
+
+test("bumpOf: 2.4.0 over 2.3.9 is minor", () => {
+  assert.equal(RCB.bumpOf("2.4.0", "2.3.9"), "minor");
+  assert.equal(RCB.bumpOf("1.37.0", "1.36.5"), "minor");
+});
+
+test("bumpOf: 3.0.0 over 2.9.9 is major", () => {
+  assert.equal(RCB.bumpOf("3.0.0", "2.9.9"), "major");
+  assert.equal(RCB.bumpOf("2.0.0", "1.37.4"), "major");
+});
+
+test("bumpOf: empty string for the first release or an unreleased entry", () => {
+  assert.equal(RCB.bumpOf("1.0.0", undefined), "");
+  assert.equal(RCB.bumpOf("1.0.0", ""), "");
+  assert.equal(RCB.bumpOf(null, "1.37.4"), "");
+  assert.equal(RCB.bumpOf("", "1.37.4"), "");
+});
+
+test("changeGroups orders breaking, feat, fix, perf, revert, other and keeps each group's changes in arrival order", () => {
+  const input = [
+    { type: "docs", breaking: false, text: "update README" },
+    { type: "revert", breaking: false, text: "undo cache change" },
+    { type: "feat", breaking: true, text: "drop old query" },
+    { type: "feat", breaking: false, text: "add filter" },
+    { type: "test", breaking: false, text: "cover parser" },
+  ];
+  const grouped = RCB.changeGroups(input);
+  assert.deepEqual(grouped.map((g) => g.group), ["breaking", "feat", "revert", "other"]);
+  assert.deepEqual(grouped[0].changes, [input[2]], "breaking takes precedence over feat");
+  assert.deepEqual(grouped[1].changes, [input[3]]);
+  assert.deepEqual(grouped[2].changes, [input[1]]);
+  assert.deepEqual(grouped[3].changes, [input[0], input[4]], "docs and test fall into other in arrival order");
+  // all six groups in order when present, and an empty release gives no groups
+  const all = [
+    { type: "chore", text: "c" },
+    { type: "revert", text: "r" },
+    { type: "perf", text: "p" },
+    { type: "fix", text: "x" },
+    { type: "feat", text: "f" },
+    { type: "fix", breaking: true, text: "b" },
+  ];
+  assert.deepEqual(RCB.changeGroups(all).map((g) => g.group), ["breaking", "feat", "fix", "perf", "revert", "other"]);
+  assert.deepEqual(RCB.changeGroups([]), []);
+});
+
+test("bumpOf and changeGroups are the ones of common.js: changelog.js keeps no copy of either", () => {
+  const src = readFileSync(new URL("../docs/changelog.js", import.meta.url), "utf8");
+  assert.match(src, /\{[^}]*\bbumpOf\b[^}]*\}\s*=\s*RCB/, "does not take bumpOf from RCB");
+  assert.match(src, /\{[^}]*\bchangeGroups\b[^}]*\}\s*=\s*RCB/, "does not take changeGroups from RCB");
+  assert.match(src, /\bbumpOf\(rel\.version,\s*prev\)/, "does not call RCB.bumpOf");
+  assert.match(src, /\bchangeGroups\(rel\.changes\)/, "does not call RCB.changeGroups");
+  assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:bumpOf|changeGroups|ORDER)\b/, "defines its own copy");
+});
+
