@@ -487,6 +487,159 @@ class Queue(unittest.TestCase):
         self.assertEqual(new["actionable"], [390])
         self.assertIn("new since the last run: #390", retro.should_kick(new, [], last))
 
+    # the report of the Site check of 03:39 UTC on 2026-12-11 on #271, its two problem lines verbatim: the live
+    # notification service alone
+    SERVICE = ("- **live**: no answer before the page gave up on the service: net::ERR_ABORTED "
+               "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/alerts on 56 of 56 page views; no "
+               "answer before the page gave up on the service: net::ERR_ABORTED "
+               "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/config on 6 of 56 page views; the "
+               "pages fall back to the Pages copy of the data until it answers (server/, outside this repository)\n"
+               "- **live**: the runner asked the service itself, with longer waits: no TCP connection to "
+               "alerty-pl-cao.polandcentral.cloudapp.azure.com:443 within 5 s (ETIMEDOUT): the machine is off or "
+               "unreachable, or a firewall drops the packets (server/, outside this repository)\n")
+    OPEN = ("Site check of https://casper-assistant-ai.github.io/alerty-pl/ at 2026-12-11T03:39:23.906Z: "
+            "1 page views with problems.\n\n### Live notification service (-)\n"
+            "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/\n\n")
+
+    def site_error(self, report):
+        return {"number": 271, "title": "Site check: problems on the live site", "state": "open",
+                "created_at": "2026-11-27T13:46:22Z", "labels": ["site-error"], "report": report}
+
+    def test_a_site_error_issue_that_is_the_live_service_alone_is_left_to_the_site_check(self):
+        # with the service down from 11-30 on, 22 issue-worker runs left a comment on #271 from 12-07 to 12-11:
+        # `server/` is outside what a PR may touch, and an issue closed for it comes back with the next report;
+        # the Site check ends it with its first clean run
+        report = self.OPEN + self.SERVICE + "\n<!-- site-check:725ac9af62a9 -->\n"
+        q = retro.queue([self.site_error(report)], [], "2026-12-11")
+        self.assertEqual(q["actionable"], [])
+        self.assertEqual(q["issues"][0]["kind"], "managed")
+        self.assertEqual(q["issues"][0]["left"], "its newest report holds the live notification service alone "
+                         "(server/, outside this repository)")
+        self.assertIn("| #271 | managed (not the issue-worker's: its newest report holds the live notification "
+                      "service alone (server/, outside this repository)) | none | none |", retro.queue_md(q))
+        # so no work waits and the day's improvement PR is due again; the issue starts no run
+        self.assertTrue(q["improvement_due"])
+        self.assertIsNone(retro.should_kick(q, [], []))
+        # any other problem in the report is work: the body of #271, its first report (2026-11-27), holds a
+        # 503 of the site's own file beside the service
+        first = (self.OPEN + "### Historia (desktop)\nhttps://casper-assistant-ai.github.io/alerty-pl/historia.html"
+                 "\n\n- **http**: 503 https://alerty.klioba.com/history.js\n- **content**: status strip: Ładowanie…\n"
+                 + self.SERVICE)
+        self.assertEqual(retro.queue([self.site_error(first)], [], "2026-12-11")["actionable"], [271])
+        # the service answers the runner and the pages stay silent: the front end may be the cause
+        answers = (self.OPEN + "- **live**: the runner asked the service itself, with longer waits: GET "
+                   "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/health answers HTTP 200 (ok: true): "
+                   "the service answers the runner, so the pages' silence lies elsewhere (server/, outside this "
+                   "repository)\n")
+        self.assertEqual(retro.queue([self.site_error(answers)], [], "2026-12-11")["actionable"], [271])
+        # a line that is not read here, and no report at all (not read, or a new issue): work, as before
+        for unread in (self.SERVICE + "- tidy up the report\n", self.SERVICE + "- **live**\n", "", None):
+            unread_q = retro.queue([self.site_error(unread)], [], "2026-12-11")
+            self.assertEqual(unread_q["actionable"], [271], repr(unread))
+            self.assertFalse(unread_q["improvement_due"])
+        # a report on an issue of another kind changes nothing
+        other = dict(self.site_error(report), labels=[], title="Map bug")
+        self.assertEqual(retro.queue([other], [], "2026-12-11")["issues"][0]["kind"], "request")
+
+    def test_the_newest_report_of_the_site_check_is_read_from_the_issue(self):
+        # comments come oldest first: the last one that opens like a report is the newest, after any number of
+        # the site-fixer's and the issue-worker's; when a page has none we walk back toward page 1 and fall
+        # back to the issue's body when no comment holds one
+        older, newer = self.OPEN.replace("03:39", "03:28") + self.SERVICE, self.OPEN + self.SERVICE
+        fixer = {"body": "**Site fixer, run 48706627219:** no PR from this run.", "user": {"login": "github-actions[bot]"}}
+        comments = [{"body": older}, fixer, {"body": newer}, fixer]
+        calls = []
+
+        def api(path, tok):
+            calls.append(path)
+            return ({"body": older, "comments": 276}, None) if path.endswith("/issues/271") else (comments, None)
+
+        with mock.patch.object(retro, "api", side_effect=api):
+            self.assertEqual(retro.site_report("o/r", "t", 271), newer)
+        self.assertEqual(calls, ["/repos/o/r/issues/271", "/repos/o/r/issues/271/comments?per_page=100&page=3"])
+        # page boundary: newest page(s) hold only site-fixer comments, so walk back toward page 1 and stop
+        # once a report is found (page 1 is not fetched when page 2 already holds it)
+        boundary_calls = []
+        pages = {
+            "/repos/o/r/issues/271": {"body": older, "comments": 301},
+            "/repos/o/r/issues/271/comments?per_page=100&page=4": [fixer],
+            "/repos/o/r/issues/271/comments?per_page=100&page=3": [fixer, fixer],
+            "/repos/o/r/issues/271/comments?per_page=100&page=2": [{"body": older}, fixer, {"body": newer}, fixer],
+        }
+
+        def boundary_api(path, tok):
+            boundary_calls.append(path)
+            return pages[path], None
+
+        with mock.patch.object(retro, "api", side_effect=boundary_api):
+            self.assertEqual(retro.site_report("o/r", "t", 271), newer)
+        self.assertEqual(boundary_calls, [
+            "/repos/o/r/issues/271",
+            "/repos/o/r/issues/271/comments?per_page=100&page=4",
+            "/repos/o/r/issues/271/comments?per_page=100&page=3",
+            "/repos/o/r/issues/271/comments?per_page=100&page=2",
+        ])
+        # fresh issue whose body holds the report while comments hold only site-fixer replies (site-check.yml
+        # skips posting a duplicate report comment when the problem hash is unchanged): falls back to body
+        body_calls = []
+
+        def body_api(path, tok):
+            body_calls.append(path)
+            return ({"body": older, "comments": 2}, None) if path.endswith("/issues/271") else ([fixer, fixer], None)
+
+        with mock.patch.object(retro, "api", side_effect=body_api):
+            self.assertEqual(retro.site_report("o/r", "t", 271), older)
+        self.assertEqual(body_calls, ["/repos/o/r/issues/271", "/repos/o/r/issues/271/comments?per_page=100&page=1"])
+        # across a page boundary with no report comment on any page, also falls back to the issue's body
+        with mock.patch.object(retro, "api", side_effect=[({"body": older, "comments": 101}, None),
+                                                          ([fixer], None), ([fixer], None)]) as walked:
+            self.assertEqual(retro.site_report("o/r", "t", 271), older)
+        self.assertEqual([c.args[0] for c in walked.call_args_list], [
+            "/repos/o/r/issues/271",
+            "/repos/o/r/issues/271/comments?per_page=100&page=2",
+            "/repos/o/r/issues/271/comments?per_page=100&page=1",
+        ])
+        # no comment: the body, when it is a report, without asking for comments
+        with mock.patch.object(retro, "api", return_value=({"body": older, "comments": 0}, None)) as zero:
+            self.assertEqual(retro.site_report("o/r", "t", 271), older)
+        self.assertEqual(zero.call_count, 1)
+        # None, which is work as before, for: a body that is no report (with or without non-report comments),
+        # or a refused call on the issue or a comment page (must not fall back to a possibly stale body, and
+        # must not end the first step)
+        with mock.patch.object(retro, "api", return_value=({"body": "The map is blank.", "comments": 0}, None)):
+            self.assertIsNone(retro.site_report("o/r", "t", 271))
+        with mock.patch.object(retro, "api", side_effect=[({"body": "The map is blank.", "comments": 2}, None),
+                                                          ([fixer], None)]):
+            self.assertIsNone(retro.site_report("o/r", "t", 271))
+        with mock.patch.object(retro, "api", side_effect=retro.ApiError("GitHub API 503 (x) on GET y")):
+            self.assertIsNone(retro.site_report("o/r", "t", 271))
+        with mock.patch.object(retro, "api", side_effect=[({"body": older, "comments": 2}, None),
+                                                          retro.ApiError("GitHub API 503 (x) on GET y")]):
+            self.assertIsNone(retro.site_report("o/r", "t", 271))
+        # each open site-error issue gets its report; a closed one and one of another kind are not asked for
+        live = {"number": 271, "title": "Site check: problems on the live site", "state": "open", "labels": ["site-error"]}
+        done, request = dict(live, number=250, state="closed"), dict(live, number=300, labels=[], title="Map bug")
+        with mock.patch.object(retro, "api", return_value=({"body": older, "comments": 0}, None)) as asked:
+            out = retro.with_site_reports("o/r", "t", [live, done, request])
+        self.assertEqual(out[0]["report"], older)
+        self.assertNotIn("report", out[1])
+        self.assertNotIn("report", out[2])
+        self.assertEqual(asked.call_count, 1)
+
+    def test_the_queue_command_reads_the_report_before_it_lists_the_issue(self):
+        # the first step of the issue-worker: `retro.py queue` gives out #271 no more once its newest report
+        # holds the service alone
+        issue = {"number": 271, "title": "Site check: problems on the live site", "state": "open",
+                 "created_at": "2026-11-27T13:46:22Z", "labels": ["site-error"]}
+        report = {"body": self.OPEN + self.SERVICE, "comments": 0}
+        with (mock.patch.object(retro, "token", return_value="t"),
+              mock.patch.object(retro, "fetch", return_value=([], [], [issue], [])),
+              mock.patch.object(retro, "api", return_value=(report, None)),
+              contextlib.redirect_stdout(io.StringIO()) as out):
+            retro.main(["queue"])
+        self.assertIn("| #271 | managed (not the issue-worker's: its newest report holds the live notification "
+                      "service alone (server/, outside this repository)) | none | none |", out.getvalue())
+
     def test_the_paths_are_read_from_the_workflow_sources(self):
         # allowed-files of issue-worker.md and PROTECTED of the gate, each read where it is kept: a copy in
         # retro.py would drift from a change the Workflow maintainer lands
