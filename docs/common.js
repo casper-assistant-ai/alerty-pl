@@ -285,6 +285,25 @@ const RCB = (() => {
     return q;
   }
 
+  // ---------- the comparison page in its URL (docs/porownaj.js; shared with tests/common.test.mjs) ----------
+  // porownaj.html writes its address bar after every move, so it is a link to the same comparison: the view as both
+  // links write it (viewParams) and the days of the releases the two sides show, lewa and prawa. A side that shows
+  // no release writes no day. compareBack is the link back to the map: the same view on the Esri imagery of the
+  // release the right side shows, the query viewURL writes for base esri, relative to the page.
+  function compareURL(href, center, zoom, left, right) {
+    const u = new URL(href), p = viewParams(center, zoom);
+    u.searchParams.set("srodek", p.srodek);
+    u.searchParams.set("zoom", p.zoom);
+    if (left) u.searchParams.set("lewa", left);
+    if (right) u.searchParams.set("prawa", right);
+    return u;
+  }
+  function compareBack(center, zoom, right) {
+    const q = new URLSearchParams({ podklad: "esri", ...viewParams(center, zoom) });
+    if (right) q.set("zdjecie", right);
+    return "./?" + q;
+  }
+
   // ---------- the period of the history page ----------
   // ?od=…&do=… is read as the map reads it (one end alone: od runs on, do is that day), but with no "today"
   // to fall back on: no real date is the whole archive, and a backwards pair is swapped as the map shows it.
@@ -665,7 +684,7 @@ const RCB = (() => {
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
-    readView, viewURL, compareQuery };
+    readView, viewURL, compareQuery, compareURL, compareBack };
 })();
 
 // docs/i18n.js (loaded before this file) brings the dictionaries; without them nothing is translated.

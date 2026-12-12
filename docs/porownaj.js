@@ -44,11 +44,8 @@ function show(s, rel) {
 }
 
 // the image of a side: the asked date (the newest image on or before it), else newest right, the one before left
-function pick(s) {
-  const list = local.length ? local : rels;
-  if (s.want) return WB.onOrBefore(list, s.want);
-  return s.key === "r" ? list[0] : list[Math.min(1, list.length - 1)];
-}
+// (WB.sideRelease of wayback.js)
+const pick = (s) => WB.sideRelease(local.length ? local : rels, s.key, s.want);
 
 function fill(s) {
   const sel = $(`#sel-${s.key}`), list = local.length ? local : [s.rel];
@@ -67,16 +64,11 @@ function caption(s) {
   }).catch(() => {});
 }
 
+// the address bar after every move and the link back to the map: RCB.compareURL and RCB.compareBack of common.js
 function url() {
-  const m = side.r.map, c = m.getCenter(), u = new URL(location.href);
-  u.searchParams.set("srodek", `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`);
-  u.searchParams.set("zoom", String(+m.getZoom().toFixed(2)));
-  if (side.l.rel) u.searchParams.set("lewa", side.l.rel.date);
-  if (side.r.rel) u.searchParams.set("prawa", side.r.rel.date);
-  history.replaceState(null, "", u);
-  const back = new URLSearchParams({ podklad: "esri", srodek: u.searchParams.get("srodek"), zoom: u.searchParams.get("zoom") });
-  if (side.r.rel) back.set("zdjecie", side.r.rel.date);
-  $("#back").href = "./?" + back;
+  const m = side.r.map, l = side.l.rel, r = side.r.rel;
+  history.replaceState(null, "", RCB.compareURL(location.href, m.getCenter(), m.getZoom(), l && l.date, r && r.date));
+  $("#back").href = RCB.compareBack(m.getCenter(), m.getZoom(), r && r.date);
 }
 
 // after every move: the images of the new centre, both sides re-picked, captions and the URL
@@ -140,7 +132,7 @@ async function main() {
 
   rels = await WB.config();
   // until the images of this spot are known, the release of the asked date (or the newest) shows the same picture
-  for (const s of [side.l, side.r]) show(s, s.want ? WB.onOrBefore(rels, s.want) : rels[s.key === "r" ? 0 : 1]);
+  for (const s of [side.l, side.r]) show(s, pick(s));
 
   for (const s of [side.l, side.r]) {
     $(`#sel-${s.key}`).addEventListener("change", (e) => {
