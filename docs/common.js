@@ -638,8 +638,31 @@ const RCB = (() => {
     return out.join(", ");
   }
 
+  // ---------- the changelog page (docs/changelog.js; shared with tests/common.test.mjs) ----------
+  // The order of groups inside a release; every other Conventional Commit type goes under "other"
+  // (chg.group.* in docs/i18n-changes.js).
+  const CHANGE_GROUPS = ["breaking", "feat", "fix", "perf", "revert"];
+  // bumpOf(version, prev): "major", "minor" or "patch" from a release's semver and the one before it;
+  // "" for an unreleased entry or the first release (nothing before it).
+  function bumpOf(version, prev) {
+    if (!version || !prev) return "";
+    const [a, b] = [version, prev].map((v) => v.split(".").map(Number));
+    return a[0] !== b[0] ? "major" : a[1] !== b[1] ? "minor" : "patch";
+  }
+  // changeGroups(changes): the non-empty groups of a release in the page's order
+  // (breaking, feat, fix, perf, revert, other), as [{ group, changes }], each with its changes in the
+  // order they came; a change with c.breaking always goes into "breaking", whatever its type.
+  function changeGroups(changes) {
+    const by = {};
+    for (const c of changes || []) {
+      const g = c.breaking ? "breaking" : CHANGE_GROUPS.includes(c.type) ? c.type : "other";
+      (by[g] = by[g] || []).push(c);
+    }
+    return [...CHANGE_GROUPS, "other"].filter((g) => by[g]).map((g) => ({ group: g, changes: by[g] }));
+  }
+
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
-    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins,
+    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
     readView, viewURL, compareQuery };
