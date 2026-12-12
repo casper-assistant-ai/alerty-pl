@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2026-12-12",
-   "time": "2026-12-12T09:37:28Z",
-   "sha": "a6e53f8",
+   "time": "2026-12-12T11:51:47Z",
+   "sha": "4e11bda",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-12, dev share 45% (#450)",
+     "sha": "4e11bda",
+     "date": "2026-12-12",
+     "time": "2026-12-12T11:51:47Z"
+    },
+    {
+     "type": "test",
+     "scope": "porownaj",
+     "breaking": false,
+     "text": "test side picker and comparison URL in node (#451)",
+     "sha": "d6d75a2",
+     "date": "2026-12-12",
+     "time": "2026-12-12T11:51:19Z"
+    },
     {
      "type": "test",
      "scope": "changelog",

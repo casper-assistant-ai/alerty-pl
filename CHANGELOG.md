@@ -6,10 +6,12 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### test
 
+- **porownaj:** test side picker and comparison URL in node (#451) ([d6d75a2](https://github.com/casper-assistant-ai/alerty-pl/commit/d6d75a2))
 - **changelog:** test release bump badges and change groups in common.js (#447) ([a6e53f8](https://github.com/casper-assistant-ai/alerty-pl/commit/a6e53f8))
 
 ### chore
 
+- **process:** retro 2026-12-12, dev share 45% (#450) ([4e11bda](https://github.com/casper-assistant-ai/alerty-pl/commit/4e11bda))
 - **process:** ledger of 12-12 04:21 UTC, mark 5 met rows fixed (#448) ([215e1b8](https://github.com/casper-assistant-ai/alerty-pl/commit/215e1b8))
 
 ## 1.37.5 (2026-12-12)
