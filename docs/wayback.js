@@ -80,6 +80,13 @@ const RCBWayback = (() => {
   const onOrBefore = (rels, day) => rels.find((r) => r.date <= day) || rels[rels.length - 1];
   // a release by its date (?zdjecie=YYYY-MM-DD), or null
   const byDate = (rels, day) => (ISO.test(day || "") ? onOrBefore(rels, day) : null);
+  // the release a side of the comparison page shows (docs/porownaj.js): the newest image on or before the day it
+  // was asked for (?lewa=…, ?prawa=…), else the newest one on the right and the one before it on the left; with a
+  // single release the left shows it too. rels is newest first, as config() and local() give it.
+  function sideRelease(rels, side, want) {
+    if (want) return onOrBefore(rels, want);
+    return side === "r" ? rels[0] : rels[Math.min(1, rels.length - 1)];
+  }
 
   // when the image of a release at a point was taken: { day: YYYY-MM-DD, source, res (m) } or null.
   // The metadata service has one layer per resolution; layer 23 - zoom matches the tiles of that zoom.
@@ -108,5 +115,5 @@ const RCBWayback = (() => {
     return [m.source, res].filter(Boolean).join(", ");
   }
 
-  return { ATTR, config, layer, tileAt, local, atView, onOrBefore, byDate, captured, detail };
+  return { ATTR, config, layer, tileAt, local, atView, onOrBefore, byDate, sideRelease, captured, detail };
 })();

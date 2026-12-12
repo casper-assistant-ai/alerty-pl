@@ -144,6 +144,72 @@ test("hourBins is the one of common.js: analytics.js keeps no copy of the binnin
   assert.doesNotMatch(src, /(?:const|let|var|function)\s+hourBins\b/, "defines its own hourBins");
 });
 
+// The comparison page (docs/porownaj.js) writes its address bar after every move (?srodek=lat,lng&zoom=z&lewa=…&prawa=…)
+// and the link back to the map (./?podklad=esri&srodek=…&zoom=…&zdjecie=…). Both lived in the page's url(), which needs
+// Leaflet and the page on load, so nothing ran them under node (dev-task #449). They are RCB.compareURL and
+// RCB.compareBack now; the view is written as viewParams writes it for the map's own links (tests/view.test.mjs).
+const LEWIN = { lat: 50.86714, lng: 17.61871 }; // what Leaflet's getCenter() gives: longer than the link writes
+const PAGE = "https://example.invalid/porownaj.html";
+
+test("compareURL writes the view as the map's links do and the day of each side's release; every other parameter stays", () => {
+  const u = RCB.compareURL(`${PAGE}?lang=uk`, LEWIN, 7.5, "2024-06-01", "2024-09-21");
+  assert.ok(u instanceof URL, "a URL, which the page hands to history.replaceState");
+  assert.equal(u.origin + u.pathname, PAGE, "the page is the same");
+  assert.equal(u.searchParams.get("srodek"), "50.86714,17.61871");
+  assert.equal(u.searchParams.get("zoom"), "7.5");
+  assert.equal(u.searchParams.get("lewa"), "2024-06-01");
+  assert.equal(u.searchParams.get("prawa"), "2024-09-21");
+  assert.equal(u.searchParams.get("lang"), "uk");
+  assert.deepEqual([...u.searchParams.keys()], ["lang", "srodek", "zoom", "lewa", "prawa"]);
+  // as the address bar reads it; the map's own link writes the same view, and readView opens it again
+  assert.equal(u.href, `${PAGE}?lang=uk&srodek=50.86714%2C17.61871&zoom=7.5&lewa=2024-06-01&prawa=2024-09-21`);
+  assert.deepEqual(RCB.readView(u.searchParams), { center: [50.86714, 17.61871], zoom: 7.5 });
+});
+
+test("compareURL writes the zoom without needless decimals and replaces a zoom and a place the link carried", () => {
+  const u = RCB.compareURL(`${PAGE}?srodek=52,21&zoom=15&lewa=2024-01-01`, LEWIN, 6, null, "2024-09-21");
+  assert.equal(u.searchParams.get("zoom"), "6");
+  assert.equal(u.searchParams.get("srodek"), "50.86714,17.61871");
+  assert.deepEqual(u.searchParams.getAll("zoom"), ["6"], "replaced, not doubled");
+  assert.equal(u.searchParams.get("prawa"), "2024-09-21");
+});
+
+test("compareURL: a side that shows no release writes no day; a day the link already carried stays", () => {
+  const none = RCB.compareURL(PAGE, LEWIN, 6, null, undefined);
+  assert.equal(none.searchParams.has("lewa"), false);
+  assert.equal(none.searchParams.has("prawa"), false);
+  const left = RCB.compareURL(PAGE, LEWIN, 6, "2024-06-01", null);
+  assert.equal(left.searchParams.get("lewa"), "2024-06-01");
+  assert.equal(left.searchParams.has("prawa"), false);
+  const carried = RCB.compareURL(`${PAGE}?lewa=2024-01-01&prawa=2024-02-02`, LEWIN, 6, undefined, null);
+  assert.equal(carried.searchParams.get("lewa"), "2024-01-01");
+  assert.equal(carried.searchParams.get("prawa"), "2024-02-02");
+});
+
+test("compareBack opens the map on the same view and the Esri image of the right side, as viewURL writes that link", () => {
+  const back = RCB.compareBack(LEWIN, 7, "2024-09-21");
+  assert.equal(back, "./?podklad=esri&srodek=50.86714%2C17.61871&zoom=7&zdjecie=2024-09-21");
+  // the same parameters as the link the map page writes for that view, base and pinned release (the back link
+  // names podklad first, as the page always wrote it)
+  const link = (href) => [...new URL(href, "https://example.invalid/").searchParams].sort();
+  assert.deepEqual(link(back), link(RCB.viewURL("https://example.invalid/index.html", { center: LEWIN, zoom: 7, base: "esri", wbPin: "2024-09-21" })));
+  // no release on the right: the map opens the newest image of the view, with no zdjecie
+  assert.equal(RCB.compareBack(LEWIN, 7.25, null), "./?podklad=esri&srodek=50.86714%2C17.61871&zoom=7.25");
+});
+
+test("compareURL and compareBack are the ones of common.js: porownaj.js writes neither the view nor the days itself", () => {
+  // docs/porownaj.js wrote the place with 5 decimals, the two days and the back link in its url(), and picked a
+  // side's release by its own index arithmetic
+  const src = readFileSync(new URL("../docs/porownaj.js", import.meta.url), "utf8");
+  for (const name of ["compareURL", "compareBack"]) {
+    assert.match(src, new RegExp(`\\bRCB\\.${name}\\(`), `docs/porownaj.js does not take ${name} from RCB`);
+  }
+  assert.doesNotMatch(src, /(?:const|let|var|function)\s+(?:compareURL|compareBack|sideRelease)\b/, "docs/porownaj.js defines a copy");
+  assert.doesNotMatch(src, /searchParams\.set\(|toFixed\(|new URLSearchParams\(\{/, "docs/porownaj.js writes the view, a day or the back link itself");
+  assert.match(src, /\bWB\.sideRelease\(/, "docs/porownaj.js does not take the release of a side from WB");
+  assert.doesNotMatch(src, /Math\.min\(1,|\.date\s*<=|rels\[/, "docs/porownaj.js picks a side's release by its own rule");
+});
+
 test("duration reads in minutes, hours and days, and never goes negative", () => {
   const started = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
   assert.equal(RCB.duration(started(5)), "5 min");

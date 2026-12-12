@@ -66,3 +66,32 @@ test("an error status or a broken body is asked again too, and the last status i
   replies = [down(403), down(503), down(503)];
   await assert.rejects(load().WB.config(), /waybackconfig: 503/);
 });
+
+// ---------- sideRelease: the release a side of the comparison page shows (docs/porownaj.js; dev-task #449) ----------
+// The rule lived in the page's pick(), which needs Leaflet and the page on load, so nothing ran it under node.
+
+// three releases of one spot, newest first, as config() and local() give them
+const SPOT = [{ id: 9, date: "2025-04-24" }, { id: 7, date: "2025-03-27" }, { id: 5, date: "2025-01-15" }];
+
+test("sideRelease: the right side shows the newest release and the left the one before it; with one release the left is itself", () => {
+  const { WB } = load();
+  assert.equal(WB.sideRelease(SPOT, "r"), SPOT[0]);
+  assert.equal(WB.sideRelease(SPOT, "l"), SPOT[1]);
+  // nothing comes before the only release, so the left shows it too: never undefined
+  const one = [SPOT[2]];
+  assert.equal(WB.sideRelease(one, "r"), SPOT[2]);
+  assert.equal(WB.sideRelease(one, "l"), SPOT[2]);
+  assert.equal(WB.sideRelease([SPOT[1], SPOT[2]], "l"), SPOT[2]);
+});
+
+test("sideRelease: an asked day gives the newest release on or before it on either side; after the newest the newest, before the oldest the oldest", () => {
+  const { WB } = load();
+  assert.equal(WB.sideRelease(SPOT, "l", "2025-03-27"), SPOT[1], "the day of a release is that release");
+  assert.equal(WB.sideRelease(SPOT, "r", "2025-02-01"), SPOT[2], "between two releases: the one before");
+  assert.equal(WB.sideRelease(SPOT, "l", "2025-03-01"), SPOT[2]);
+  assert.equal(WB.sideRelease(SPOT, "r", "2025-05-01"), SPOT[0], "asked after the newest: the newest");
+  assert.equal(WB.sideRelease(SPOT, "l", "2024-12-31"), SPOT[2], "asked before the oldest: the oldest");
+  // no asked day (null: the page keeps one until a date is chosen) leaves the choice to the side
+  assert.equal(WB.sideRelease(SPOT, "r", null), SPOT[0]);
+  assert.equal(WB.sideRelease(SPOT, "l", null), SPOT[1]);
+});
