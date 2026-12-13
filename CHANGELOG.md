@@ -2,15 +2,22 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.6 (2026-12-13)
+
+### fix
+
+- **analytics:** use Poland's calendar for period and time-chart bins (#456) ([c563968](https://github.com/casper-assistant-ai/alerty-pl/commit/c563968))
 
 ### test
 
+- **shelters:** node tests for shelter navigation links and walking/driving switch (#458) ([d6c6097](https://github.com/casper-assistant-ai/alerty-pl/commit/d6c6097))
 - **porownaj:** test side picker and comparison URL in node (#451) ([d6d75a2](https://github.com/casper-assistant-ai/alerty-pl/commit/d6d75a2))
 - **changelog:** test release bump badges and change groups in common.js (#447) ([a6e53f8](https://github.com/casper-assistant-ai/alerty-pl/commit/a6e53f8))
 
 ### chore
 
+- **process:** retro 2026-12-13, dev share 47% (#455) ([7e87120](https://github.com/casper-assistant-ai/alerty-pl/commit/7e87120))
+- **process:** ledger read of 2026-12-13 (#457) ([0f86b84](https://github.com/casper-assistant-ai/alerty-pl/commit/0f86b84))
 - **process:** retro 2026-12-12, dev share 45% (#450) ([4e11bda](https://github.com/casper-assistant-ai/alerty-pl/commit/4e11bda))
 - **process:** ledger of 12-12 04:21 UTC, mark 5 met rows fixed (#448) ([215e1b8](https://github.com/casper-assistant-ai/alerty-pl/commit/215e1b8))
 

@@ -15,11 +15,47 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-12",
-   "time": "2026-12-12T11:51:47Z",
-   "sha": "4e11bda",
+   "version": "1.37.6",
+   "date": "2026-12-13",
+   "time": "2026-12-13T06:25:51Z",
+   "sha": "7e87120",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-13, dev share 47% (#455)",
+     "sha": "7e87120",
+     "date": "2026-12-13",
+     "time": "2026-12-13T06:25:51Z"
+    },
+    {
+     "type": "fix",
+     "scope": "analytics",
+     "breaking": false,
+     "text": "use Poland's calendar for period and time-chart bins (#456)",
+     "sha": "c563968",
+     "date": "2026-12-13",
+     "time": "2026-12-13T06:25:14Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger read of 2026-12-13 (#457)",
+     "sha": "0f86b84",
+     "date": "2026-12-13",
+     "time": "2026-12-13T06:24:38Z"
+    },
+    {
+     "type": "test",
+     "scope": "shelters",
+     "breaking": false,
+     "text": "node tests for shelter navigation links and walking/driving switch (#458)",
+     "sha": "d6c6097",
+     "date": "2026-12-13",
+     "time": "2026-12-13T06:24:02Z"
+    },
     {
      "type": "chore",
      "scope": "process",
