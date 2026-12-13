@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### test
+
+- **map:** node tests for the «24 h» and «Live» alert selection, moved to common.js (#459) ([ae6d3f7](https://github.com/casper-assistant-ai/alerty-pl/commit/ae6d3f7))
+
 ## 1.37.6 (2026-12-13)
 
 ### fix

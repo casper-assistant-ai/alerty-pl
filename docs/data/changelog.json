@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-13",
+   "time": "2026-12-13T09:49:40Z",
+   "sha": "ae6d3f7",
+   "changes": [
+    {
+     "type": "test",
+     "scope": "map",
+     "breaking": false,
+     "text": "node tests for the «24 h» and «Live» alert selection, moved to common.js (#459)",
+     "sha": "ae6d3f7",
+     "date": "2026-12-13",
+     "time": "2026-12-13T09:49:40Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.6",
    "date": "2026-12-13",
    "time": "2026-12-13T06:25:51Z",
