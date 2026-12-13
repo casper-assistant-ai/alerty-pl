@@ -45,7 +45,7 @@ test("fmtISO is the one of common.js: no page script keeps a copy of it", () => 
   // next to this one; a page that needs it takes it from RCB, as history.js does
   const pages = readdirSync(new URL("../docs", import.meta.url)).filter((f) => f.endsWith(".js") && f !== "common.js");
   const users = pages.filter((f) => /\bfmtISO\s*\(/.test(readFileSync(new URL("../docs/" + f, import.meta.url), "utf8")));
-  assert.deepEqual(users.sort(), ["app.js", "attacks.js", "history.js", "porownaj.js"]);
+  assert.deepEqual(users.sort(), ["analytics.js", "app.js", "attacks.js", "history.js", "porownaj.js"]);
   for (const f of users) {
     const src = readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
     assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+fmtISO\b/, `${f}: defines its own fmtISO`);
@@ -142,6 +142,116 @@ test("hourBins is the one of common.js: analytics.js keeps no copy of the binnin
   assert.match(src, /\{[^}]*\}\s*=\s*hourBins\(cur\.rows\)/, "the chart does not draw what hourBins returns");
   assert.doesNotMatch(src, /getHours\(/, "bins by the clock of the browser again");
   assert.doesNotMatch(src, /(?:const|let|var|function)\s+hourBins\b/, "defines its own hourBins");
+});
+
+// The analytics page (docs/analytics.js) computes its period window and time-chart bars in Poland's calendar
+// (Europe/Warsaw), whatever the visitor's clock (dev-task #453). Until now it used local Date arithmetic
+// (startOfDay, monday, new Date(y, m, 1)), shifting 23:30 Warsaw alerts into the next day/week/month in Tokyo
+// and excluding a 00:30 Warsaw alert from "today" in New York.
+const ANALYTICS_TZS = ["Asia/Tokyo", "America/New_York", "UTC", "Europe/Warsaw"];
+function withTZ(tz, fn) {
+  const was = process.env.TZ;
+  process.env.TZ = tz;
+  try { return fn(); } finally {
+    if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+  }
+}
+
+test("analyticsPeriod uses Poland's calendar for today and prev, even under clocks behind Warsaw (America/New_York)", () => {
+  const now = new Date("2026-12-12T23:30:00Z"); // 2026-12-13 00:30 in Warsaw, 2026-12-12 18:30 in New York
+  const row = (id, started_at) => ({ id, status: "ended", category: "weather", started_at, last_at: started_at });
+  const all = [
+    row("dec13", "2026-12-13T00:10:00+01:00"), // today in Warsaw, "tomorrow" in New York
+    row("sep15", "2026-09-15T10:00:00+02:00"), // first day of the 90-day window (2026-09-15..2026-12-13)
+    row("sep14", "2026-09-14T23:30:00+02:00"), // last day of the previous 90-day window (2026-06-17..2026-09-14)
+    row("jun17", "2026-06-17T08:00:00+02:00"), // first day of the previous 90-day window
+    row("jun16", "2026-06-16T23:30:00+02:00"), // just before the previous window
+  ];
+  for (const tz of ANALYTICS_TZS) {
+    withTZ(tz, () => {
+      const cur = RCB.analyticsPeriod(all, 90, now);
+      assert.equal(cur.from, "2026-09-15", `from under ${tz}`);
+      assert.equal(cur.days, 90, `days under ${tz}`);
+      assert.deepEqual(cur.rows.map((a) => a.id), ["dec13", "sep15"], `rows under ${tz}`);
+      assert.deepEqual(cur.prev.map((a) => a.id), ["sep14", "jun17"], `prev under ${tz}`);
+    });
+  }
+});
+
+test("analyticsBins keeps a 23:30 Warsaw alert in its Polish day (90-day) and month (all), even under Asia/Tokyo", () => {
+  const now = new Date("2026-12-12T23:30:00Z"); // 2026-12-13 00:30 in Warsaw
+  const rows = [{ id: "late-nov", status: "ended", category: "weather", started_at: "2026-11-30T23:30:00+01:00" }];
+  for (const tz of ANALYTICS_TZS) {
+    withTZ(tz, () => {
+      const dayCur = RCB.analyticsPeriod(rows, 90, now);
+      const daily = RCB.analyticsBins(dayCur, 90, now);
+      assert.equal(daily.unit, "day", `daily unit under ${tz}`);
+      assert.equal(daily.bins.length, 90, `90 daily bins under ${tz}`);
+      assert.equal(daily.bins[0].k, "2026-09-15", `first daily bin under ${tz}`);
+      assert.equal(daily.bins[daily.bins.length - 1].k, "2026-12-13", `last daily bin under ${tz}`);
+      assert.deepEqual(daily.bins.filter((b) => b.air || b.rest), [{ k: "2026-11-30", air: 0, rest: 1 }], `daily bin under ${tz}`);
+
+      const allCur = RCB.analyticsPeriod(rows, "all", now);
+      const monthly = RCB.analyticsBins(allCur, "all", now);
+      assert.equal(monthly.unit, "month", `monthly unit under ${tz}`);
+      assert.deepEqual(monthly.bins, [
+        { k: "2026-11", air: 0, rest: 1 },
+        { k: "2026-12", air: 0, rest: 0 },
+      ], `monthly bins under ${tz}`);
+    });
+  }
+});
+
+test("analyticsBins keeps a Sunday 23:30 Warsaw alert in the week starting Monday (365-day), even under Asia/Tokyo", () => {
+  const now = new Date("2026-12-12T23:30:00Z"); // 2026-12-13 00:30 in Warsaw
+  // 2026-12-06 is Sunday; 23:30 Warsaw (+01:00) is Monday 07:30 in Tokyo (+09:00)
+  const rows = [{ id: "sun-late", status: "ended", category: "air", started_at: "2026-12-06T23:30:00+01:00" }];
+  for (const tz of ANALYTICS_TZS) {
+    withTZ(tz, () => {
+      const cur = RCB.analyticsPeriod(rows, 365, now);
+      const weekly = RCB.analyticsBins(cur, 365, now);
+      assert.equal(weekly.unit, "week", `weekly unit under ${tz}`);
+      assert.equal(weekly.bins[0].k, "2025-12-08", `first Monday bin under ${tz}`);
+      assert.equal(weekly.bins[weekly.bins.length - 1].k, "2026-12-07", `last Monday bin under ${tz}`);
+      assert.deepEqual(weekly.bins.filter((b) => b.air || b.rest), [{ k: "2026-11-30", air: 1, rest: 0 }], `weekly bin under ${tz}`);
+    });
+  }
+});
+
+test("analyticsBins stacks air apart from rest, and analyticsPeriod 'all' keeps full archive bounds with prev: null", () => {
+  const now = new Date("2026-12-12T23:30:00Z"); // 2026-12-13 00:30 in Warsaw
+  const all = [
+    { id: "a1", status: "ended", category: "air", started_at: "2026-12-01T10:00:00+01:00" },
+    { id: "w1", status: "ended", category: "weather", started_at: "2026-12-01T14:00:00+01:00" },
+    { id: "f1", status: "ended", category: "fire", started_at: "2026-12-01T23:30:00+01:00" },
+    { id: "old", status: "ended", category: "drill", started_at: "2021-04-21T00:00:00+02:00" },
+  ];
+  for (const tz of ANALYTICS_TZS) {
+    withTZ(tz, () => {
+      const whole = RCB.analyticsPeriod(all, "all", now);
+      assert.equal(whole.rows, all);
+      assert.equal(whole.prev, null);
+      assert.equal(whole.from, "2021-04-21", `all from under ${tz}`);
+      assert.equal(whole.days, 2062, `all days under ${tz}`);
+      const { bins } = RCB.analyticsBins(whole, "all", now);
+      assert.equal(bins[0].k, "2021-04");
+      assert.deepEqual(bins[0], { k: "2021-04", air: 0, rest: 1 });
+      assert.deepEqual(bins[bins.length - 1], { k: "2026-12", air: 1, rest: 2 });
+      // an alert on today's date alone gives at least 1 day, and an empty archive stays safe
+      assert.equal(RCB.analyticsPeriod([{ id: "today", status: "active", category: "air", started_at: "2026-12-13T00:10:00+01:00" }], "all", now).days, 1);
+      assert.deepEqual(RCB.analyticsPeriod([], "all", now), { rows: [], from: "2026-12-13", prev: null, days: 1 });
+    });
+  }
+});
+
+test("analyticsPeriod and analyticsBins are the ones of common.js: analytics.js keeps no local startOfDay, monday or keyOf copy", () => {
+  const src = readFileSync(new URL("../docs/analytics.js", import.meta.url), "utf8");
+  assert.match(src, /\{[^}]*\banalyticsPeriod\b[^}]*\}\s*=\s*RCB/, "does not take analyticsPeriod from RCB");
+  assert.match(src, /\{[^}]*\banalyticsBins\b[^}]*\}\s*=\s*RCB/, "does not take analyticsBins from RCB");
+  assert.match(src, /\banalyticsPeriod\(all,\s*p,\s*now\)/, "does not call analyticsPeriod");
+  assert.match(src, /\banalyticsBins\(cur,\s*period,\s*now\)/, "does not call analyticsBins");
+  assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:startOfDay|monday|keyOf|inPeriod|analyticsPeriod|analyticsBins)\b/, "defines its own period or binning helper");
+  assert.doesNotMatch(src, /\.get(?:Date|Day|Month|FullYear)\(/, "reads the browser's local calendar in analytics.js");
 });
 
 // The comparison page (docs/porownaj.js) writes its address bar after every move (?srodek=lat,lng&zoom=z&lewa=…&prawa=…)

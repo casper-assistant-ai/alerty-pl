@@ -182,7 +182,56 @@ const RCB = (() => {
   // an alert without an hour on gov.pl starts at 00:00: show the day only
   const hasTime = (iso) => !/T00:00:00/.test(iso);
 
-  // ---------- the hour chart of the analytics page (docs/analytics.js; shared with tests/common.test.mjs) ----------
+  // ---------- the analytics page (docs/analytics.js; shared with tests/common.test.mjs) ----------
+  // Period windows, time-chart bars and the hour chart all use Poland's calendar (Europe/Warsaw), whatever the
+  // visitor's clock: a 23:30 Warsaw alert must stay in its Polish day/week/month in Tokyo, and at 00:30 Warsaw
+  // "today" must already be the new Polish day in New York.
+  const DAY = 86400000;
+  const WARSAW_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" });
+  const warsawDay = (d) => WARSAW_DAY.format(d instanceof Date ? d : new Date(d));
+  const isoToUTC = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const addDaysISO = (iso, n) => { const d = isoToUTC(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const mondayISO = (iso) => { const d = isoToUTC(iso); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  const nextMonthISO = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`; };
+  // analyticsPeriod(all, period, now): the rows whose span meets the period's days (overlapping, #385), the same
+  // number of days before it (prev), the first ISO day in Poland's calendar (from) and the span in days.
+  // "all" returns the whole archive (sorted newest-first as analytics.js loads it), with prev: null.
+  function analyticsPeriod(all, period, now = new Date()) {
+    const last = warsawDay(now);
+    if (period === "all") {
+      const oldest = all[all.length - 1];
+      const from = oldest ? warsawDay(oldest.started_at) : last;
+      const days = oldest ? Math.max(1, Math.round((now - new Date(oldest.started_at)) / DAY)) : 1;
+      return { rows: all, from, prev: null, days };
+    }
+    const from = addDaysISO(last, 1 - period);
+    return {
+      rows: overlapping(all, from, last, last),
+      prev: overlapping(all, addDaysISO(last, 1 - 2 * period), addDaysISO(last, -period), last),
+      from,
+      days: period,
+    };
+  }
+  // analyticsBins(cur, period, now): { unit, bins }, stacked { k, air, rest } bars from cur.from to today in
+  // Poland's calendar: daily ISO keys (YYYY-MM-DD) for 90 days, Monday-start weekly keys for 365 days, and
+  // monthly keys (YYYY-MM) for "all".
+  function analyticsBins(cur, period, now = new Date()) {
+    const unit = period === 90 ? "day" : period === 365 ? "week" : "month";
+    const last = warsawDay(now);
+    const fromISO = typeof cur.from === "string" ? cur.from : warsawDay(cur.from);
+    const keyOf = (iso) => unit === "day" ? iso : unit === "week" ? mondayISO(iso) : iso.slice(0, 7);
+    const step = (k) => unit === "day" ? addDaysISO(k, 1) : unit === "week" ? addDaysISO(k, 7) : nextMonthISO(k);
+    const end = unit === "month" ? last.slice(0, 7) : last;
+    const bins = [];
+    for (let at = keyOf(fromISO); at <= end; at = step(at)) bins.push({ k: at, air: 0, rest: 0 });
+    const idx = new Map(bins.map((b, i) => [b.k, i]));
+    for (const a of cur.rows) {
+      const i = idx.get(keyOf(warsawDay(a.started_at)));
+      if (i == null) continue;
+      bins[i][a.category === "air" ? "air" : "rest"]++;
+    }
+    return { unit, bins };
+  }
   // Its caption promises the hour of the first message in Polish time (ana.hourSub), so an alert is counted in the
   // hour Poland had, whatever the visitor's clock. The page binned with the browser's getHours(): a visitor in
   // London saw an alert of 23:30 in the bar of 22 in winter, one in New York in the bar of 17.
@@ -708,7 +757,7 @@ const RCB = (() => {
   }
 
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
-    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins, bumpOf, changeGroups,
+    km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
     readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks };

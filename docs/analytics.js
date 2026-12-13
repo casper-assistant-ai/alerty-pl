@@ -1,8 +1,7 @@
 // Alerty RCB — the analytics page: counts from data/archive.json over a chosen period.
 "use strict";
-const { CAT, VOIV, $, h, swatch, getJSON, fmtDay, overlapping, hourBins, t, tn } = RCB;
+const { CAT, VOIV, $, h, swatch, getJSON, fmtISO, warsawDay, analyticsPeriod, analyticsBins, hourBins, t, tn } = RCB;
 const NS = "http://www.w3.org/2000/svg";
-const DAY = 86400000;
 
 function s(tag, attrs = {}, parent, text) {
   const e = document.createElementNS(NS, tag);
@@ -13,37 +12,14 @@ function s(tag, attrs = {}, parent, text) {
 }
 
 const fmtN = (n) => n.toLocaleString(RCB.loc());
-// the month of a date by Intl in the interface language ("long": November, "short": Nov)
-const MONTH = { long: new Intl.DateTimeFormat(RCB.loc(), { month: "long" }), short: new Intl.DateTimeFormat(RCB.loc(), { month: "short" }) };
-const monthName = (d, style) => MONTH[style].format(d);
+// the month of a calendar year/month by Intl in the interface language ("long": November, "short": Nov)
+const MONTH = {
+  long: new Intl.DateTimeFormat(RCB.loc(), { month: "long", timeZone: "UTC" }),
+  short: new Intl.DateTimeFormat(RCB.loc(), { month: "short", timeZone: "UTC" }),
+};
+const monthName = (y, m, style) => MONTH[style].format(new Date(Date.UTC(y, m - 1, 15)));
 // a count in words with the number grouped as the language groups it
 const count = (n, key) => tn(n, key, { n: fmtN(n) });
-const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const monday = (d) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-
-// The rows are the alerts whose span meets the period's days, the map's rule (overlapping, docs/common.js; #385):
-// by the start alone, an alert that began before the period and was updated in it was on the map and not here.
-// The period is the days that end today, as long as the map's preset of the same name (30 days: today and the
-// 29 before); prev is the same number of days before it. "all" is the whole archive, from the oldest alert.
-function inPeriod(all, period, now) {
-  if (period === "all") {
-    const from = new Date(all[all.length - 1].started_at);
-    return { rows: all, from, prev: null, days: Math.max(1, Math.round((now - from) / DAY)) };
-  }
-  const today = startOfDay(now);
-  // the day n days from today, in the browser's own time, as YYYY-MM-DD (the form span() compares with)
-  const day = (n) => {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-  const last = day(0);
-  return {
-    rows: overlapping(all, day(1 - period), last, last),
-    prev: overlapping(all, day(1 - 2 * period), day(-period), last),
-    from: new Date(today.getFullYear(), today.getMonth(), today.getDate() - period + 1),
-    days: period,
-  };
-}
 
 function delta(n, prev, period) {
   if (prev == null) return "";
@@ -63,8 +39,8 @@ function stats(cur, period) {
   const card = (label, value, sub) => h("div", { class: "stat" },
     h("div", { class: "label", text: label }), h("div", { class: "value", text: value }), h("div", { class: "delta mono", text: sub }));
   $("#stats").replaceChildren(
-    card(t("ana.stat.all"), fmtN(cur.rows.length), delta(cur.rows.length, cur.prev && cur.prev.length, period) || t("ana.since", { date: fmtDay(cur.from) })),
-    card(t("ana.air"), fmtN(air.length), delta(air.length, prevAir && prevAir.length, period) || (lastAir ? t("ana.lastAir", { date: fmtDay(new Date(lastAir.started_at)) }) : "")),
+    card(t("ana.stat.all"), fmtN(cur.rows.length), delta(cur.rows.length, cur.prev && cur.prev.length, period) || t("ana.since", { date: fmtISO(cur.from) })),
+    card(t("ana.air"), fmtN(air.length), delta(air.length, prevAir && prevAir.length, period) || (lastAir ? t("ana.lastAir", { date: fmtISO(warsawDay(lastAir.started_at)) }) : "")),
     card(t("ana.stat.days"), fmtN(days), count(spanDays, "ana.ofDays")),
     card(t("ana.stat.top"), top ? VOIV[top[0]] : "—", top ? count(top[1], "ana.inVoiv") : ""));
 }
@@ -79,22 +55,8 @@ function countVoiv(rows) {
 function timeChart(cur, period, now) {
   const svg = $("#c-time");
   const W = Math.max(320, svg.parentElement.clientWidth - 48), H = W < 600 ? 200 : 260;
-  const unit = period === 90 ? "day" : period === 365 ? "week" : "month";
-  const keyOf = (d) => unit === "day" ? startOfDay(d).getTime() : unit === "week" ? monday(d).getTime() : new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  const bins = [];
-  let at = new Date(keyOf(cur.from));
-  while (at <= now) {
-    bins.push({ k: at.getTime(), d: new Date(at), air: 0, rest: 0 });
-    at = unit === "day" ? new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1)
-      : unit === "week" ? new Date(at.getFullYear(), at.getMonth(), at.getDate() + 7)
-      : new Date(at.getFullYear(), at.getMonth() + 1, 1);
-  }
-  const idx = new Map(bins.map((b, i) => [b.k, i]));
-  for (const a of cur.rows) {
-    const i = idx.get(keyOf(new Date(a.started_at)));
-    if (i == null) continue;
-    bins[i][a.category === "air" ? "air" : "rest"]++;
-  }
+  // bins use Poland's calendar (Europe/Warsaw), whatever the visitor's clock (RCB.analyticsBins, docs/common.js)
+  const { unit, bins } = analyticsBins(cur, period, now);
   const max = Math.max(1, ...bins.map((b) => b.air + b.rest));
   const step = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : max <= 60 ? 10 : 20;
   const top = Math.ceil(max / step) * step;
@@ -108,7 +70,12 @@ function timeChart(cur, period, now) {
     s("text", { x: L - 8, y: y + 4, "text-anchor": "end" }, axis, v);
   }
   const bw = iw / bins.length, gap = bins.length > 120 ? 0.5 : Math.min(4, bw * 0.25);
-  const label = (b) => unit === "day" ? fmtDay(b.d) : unit === "week" ? t("ana.week", { date: fmtDay(b.d) }) : `${monthName(b.d, "long")} ${b.d.getFullYear()}`;
+  const label = (b) => {
+    if (unit === "day") return fmtISO(b.k);
+    if (unit === "week") return t("ana.week", { date: fmtISO(b.k) });
+    const [y, m] = b.k.split("-").map(Number);
+    return `${monthName(y, m, "long")} ${y}`;
+  };
   bins.forEach((b, i) => {
     const x = L + i * bw + gap / 2, w = Math.max(1, bw - gap);
     const hr = (b.rest / top) * ih, ha = (b.air / top) * ih;
@@ -120,15 +87,15 @@ function timeChart(cur, period, now) {
   // x labels: months (or years for the whole archive), never more than about one per 64 px
   let lastLabel = -Infinity;
   bins.forEach((b, i) => {
-    const d = b.d;
-    const first = unit === "month" ? d.getMonth() === 0 : unit === "week" ? d.getDate() <= 7 : d.getDate() === 1;
+    const [y, m, day] = b.k.split("-").map(Number);
+    const first = unit === "month" ? m === 1 : unit === "week" ? day <= 7 : day === 1;
     const x = L + i * bw;
     if (!first || x - lastLabel < 64) return;
     lastLabel = x;
     s("line", { x1: x, x2: x, y1: T + ih, y2: T + ih + 4, stroke: "currentColor", opacity: .3 }, axis);
-    s("text", { x: x + 2, y: H - 8 }, axis, unit === "month" ? d.getFullYear() : `${monthName(d, "short")}${d.getMonth() === 0 ? " " + d.getFullYear() : ""}`);
+    s("text", { x: x + 2, y: H - 8 }, axis, unit === "month" ? y : `${monthName(y, m, "short")}${m === 1 ? " " + y : ""}`);
   });
-  $("#time-sub").textContent = t("ana.timeSub." + unit, { date: fmtDay(cur.from) });
+  $("#time-sub").textContent = t("ana.timeSub." + unit, { date: fmtISO(cur.from) });
 }
 
 function heatMap(geo, byV) {
@@ -207,7 +174,7 @@ async function main() {
   function draw() {
     const p = period === "all" ? "all" : Number(period);
     const now = new Date();
-    const cur = inPeriod(all, p, now);
+    const cur = analyticsPeriod(all, p, now);
     btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === period)));
     stats(cur, p);
     timeChart(cur, p, now);
@@ -223,7 +190,7 @@ async function main() {
     ranked($("#c-pow"), Object.entries(byP).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([p, n]) => ({ p, n })),
       (i) => `${names[i.p] || i.p} · ${VOIV[i.p.split("/")[0]]}`, (i) => "historia.html?powiat=" + encodeURIComponent(i.p));
     hourChart(cur);
-    $("#span-note").textContent = tn(all.length, "ana.archive", { n: fmtN(all.length), date: fmtDay(new Date(all[all.length - 1].started_at)) });
+    $("#span-note").textContent = tn(all.length, "ana.archive", { n: fmtN(all.length), date: fmtISO(warsawDay(all[all.length - 1].started_at)) });
   }
   btns.forEach((b) => b.addEventListener("click", () => {
     period = b.dataset.p;
