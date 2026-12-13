@@ -33,8 +33,8 @@ HOSTS = {
 
 # a URL that is only a link: an attribution anchor (href="…") or a navigation link (href: `…`) in the scripts
 LINK = re.compile(r"""href[=:]\s*["'`]$""")
-# links and a namespace too far from their `href:` for LINK to see: the OSM links of the ternary in shelters.js,
-# the SVG namespace of analytics.js
+# links and a namespace too far from their `href:` for LINK to see: the OSM links of the ternary in common.js
+# (RCB.shelterNavLinks, the navigation sheet of shelters.js), the SVG namespace of analytics.js
 LINK_ONLY = {"www.openstreetmap.org", "www.w3.org"}
 # a whole line of comment is prose: the home page of Nominatim is named in one (geosearch.js)
 COMMENT_LINE = re.compile(r"^[ \t]*//.*$", re.M)
