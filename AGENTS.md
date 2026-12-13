@@ -167,9 +167,9 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of the agent output is product work (feat, fix, perf, refactor, test):
   merged PRs that change the map, history, analytics, parser, tests or site check. Data commits,
-  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-11: 41% (16 product PRs:
-  15 the issue-worker's, 2 the gate's pins #354 and #377 among them, and #420 the site-designer's; 23 book: 15 issues
-  the issue-worker opened, 8 reports). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge (12-04 → 12-10 merged each day).
+  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-13: 47% (20 product PRs:
+  19 the issue-worker's and #420 the site-designer's; 23 book: 15 issues the issue-worker opened,
+  7 daily-status reports, 1 ci-doctor report). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge (12-06 → 12-12 merged each day).
 - Builders (site-designer, site-fixer, parser-doctor, region-keeper, test-improver, docs-keeper):
   before your own plan, look for open issues labelled `dev-task` that name you or fit your paths, take
   the oldest and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits and your own
@@ -177,18 +177,18 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 - The gate's live parse needs gov.pl: while the last Update data run fails on `fetch failed`, hold the
   PR and say so on the issue (two shut PRs are a give-up, #73); a parser-doctor run started by that red run has nothing to parse: `noop`.
 - Lost runs are no `noop`: the quota gate skips an agent outside the pipeline at 60% of the quota, green in
-  seconds (12-05 → 12-11: docs-keeper both attempts of its weekly run and of its Sunday extra, test-improver its Thursday extra in 29 s, security-fixer 7 runs of 12 to 24 s; site-designer's one run of the window landed #420), and the table reads each as `idle`.
+  seconds (12-06 → 12-12: docs-keeper 0 runs, test-improver its 12-10 Thursday extra in 29 s, security-fixer 7 gate-skipped runs of 14 to 24 s; site-designer's run landed #420), and the table reads each as `idle`.
   #396 asks 90 for the weekly builders and waits for Casper: only a run of 5 minutes and more is a noop.
-- Dev-tasks: the retro's are the product ones, at most two open, handed to the issue-worker at once (12-11: «map:
-  the view in the URL and the comparison link get a node test», beside #417, PR #428 open; «history: the archive's filter» landed as #425). #332, #384, #411 and #412
-  are the issue-worker's own, for a file its PR cannot carry: Casper's (#332, #411) or the process-doctor's (#384, #412).
+- Dev-tasks: the retro's are the product ones, at most two open, handed to the issue-worker at once (12-13: «analytics:
+  period window and time-chart bins in Poland's calendar» and «shelters: navigation links»; 12-12 «porownaj» landed as #451).
+  #332, #411, #423, #446 (Casper's) and #384, #412, #431 (process-doctor's) are outside the issue-worker's paths.
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
   § Simpler upkeep) before a process-tooling item while both are open: 7 of its 25 merged PRs of the
   week were `fix(process)` or `test(agents)` on agent_failures, agent_health and agent_retry, which count as process.
 - Reporters (daily-status, ci-doctor, security-auditor): when a report finds something to build or
   fix, name the builder that should take it, so the next retro can turn it into a dev-task. A cause
   outside the repository that the Site check reports for 24 h or more goes under «Needs a human look»
-  with its issue: the live service answers no page in every report of 11-30 → 12-10 (#271); only Casper can restart it.
+  with its issue: the live service answers no page in every report of 11-30 → 12-12 (#271); only Casper can restart it.
 <!-- process:end -->
 
 ## Learned rules
