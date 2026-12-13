@@ -23,8 +23,8 @@ in the PR's title), the PRs of that kind the gate refused, and whether today's i
 (tests, reliability, simplicity) is still due because the queue is empty. gh-aw's detection
 tracker (`[aw] Detection Runs`, a comment per run whose threat detection failed) is left out: it
 is a log that gh-aw keeps, not work. A dev-task whose title names a file outside the paths a PR
-of the issue-worker may change, or one of the Agent PR gate's PROTECTED scripts, is `managed` as
-well: no PR of the worker can carry it, so it is left to the builder its «Who» names. A `site-error`
+of the issue-worker may change (a workflow aside: the worker files it as a workflow-change issue),
+or one of the Agent PR gate's PROTECTED scripts, is `managed` as well: no PR of the worker can carry it, so it is left to the builder its «Who» names. A `site-error`
 issue whose newest report of the Site check holds the live notification service alone is `managed` too
 (site_error_left): no PR of the worker can change `server/`, and the Site check ends the issue with its
 first clean run.
@@ -409,6 +409,9 @@ DOCTOR_LABELS = {"agent-health", "workflow-change"}
 IMPROVEMENT = re.compile(r"^\s*Improvement\b", re.I)
 # the file a dev-task's title names, as the issue-worker's own titles read: `dev-task: <file>: <change>`
 DEV_TASK_FILE = re.compile(r"\bdev-task:\s*(?P<file>[^:]+)")
+# a workflow is the worker's too: it files the change as a workflow-change issue, which the Workflow
+# maintainer lands after the PR reviewer (no human in the loop since 2026-12-13)
+WORKFLOW_SOURCE = re.compile(r"\.github/workflows/[a-z0-9][a-z0-9-]*\.(md|yml)")
 GATE = "agent-pr-gate.yml"
 SITE_ERROR = "site-error"
 # The Site check reports on an issue labelled `site-error` (scripts/site_check.mjs; the mobile audit joins
@@ -460,6 +463,8 @@ def dev_task_left(title):
     (the gate sends it back to the fixer, whose push is refused there too: shut, a give-up step)."""
     name = dev_task_file(title)
     if name is None:
+        return None
+    if WORKFLOW_SOURCE.fullmatch(name):
         return None
     allowed, protected = worker_paths()
     if protected is not None and protected.fullmatch(name):

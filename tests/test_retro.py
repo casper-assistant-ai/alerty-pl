@@ -455,14 +455,18 @@ class Queue(unittest.TestCase):
 
     def test_a_dev_task_no_pr_of_the_worker_can_carry_is_not_its_work(self):
         # run 47697748075: #373, a row of the ledger, was taken for 21 minutes and its PR refused by the
-        # safe output (process/failure-patterns.md is outside allowed-files); #332, on a PROTECTED
+        # safe output (process/failure-patterns.md was outside allowed-files until 2026-12-13); #332, on a PROTECTED
         # script, was left open in one comment by eight runs in two days. Neither is the worker's work.
-        ledger = "[issue-worker] dev-task: process/failure-patterns.md: the ledger of 12-07 (PR #379 was shut)"
+        ledger = "[issue-worker] dev-task: process/retro-log.md: the numbers of 12-07 (PR #379 was shut)"
         gate = "[issue-worker] dev-task: scripts/workflow_change.py: tests before the compile and the lock compared"
-        for t in (ledger, gate, "dev-task: AGENTS.md: reword a rule", "dev-task: .github/workflows/update.yml: a staging line"):
+        for t in (ledger, gate, "dev-task: AGENTS.md: reword a rule",
+                  "dev-task: .github/workflows/workflow-maintainer.yaml: not a workflow source"):
             self.assertEqual(retro.issue_kind(t, ["dev-task"]), "managed", t)
         # a file its PR may change, and a title that names no file: the worker's, as before
+        # since 2026-12-13 a workflow goes as a workflow-change issue, and the ledger is in its allowed-files
         for t in ("dev-task: tests/test_gate_rules.py: pin",
+                  "dev-task: .github/workflows/update.yml: a staging line",
+                  "[issue-worker] dev-task: process/failure-patterns.md: the ledger of 12-07",
                   "[issue-worker] dev-task: docs/notify.js: refuse a non-https link URL",
                   "dev-task: process/improvements.md: an item",
                   "[dev-task] analytics: an alert that overlaps the period (docs/analytics.js)",
@@ -477,7 +481,7 @@ class Queue(unittest.TestCase):
         self.assertEqual([x["kind"] for x in q["issues"]], ["dev-task", "managed", "managed"])
         self.assertIn("| #332 | managed (not the issue-worker's: scripts/workflow_change.py is one of the gate's PROTECTED scripts)"
                       " | none | none |", retro.queue_md(q))
-        self.assertIn("| #384 | managed (not the issue-worker's: process/failure-patterns.md is outside its allowed-files)"
+        self.assertIn("| #384 | managed (not the issue-worker's: process/retro-log.md is outside its allowed-files)"
                       " | none | none |", retro.queue_md(q))
         self.assertIn("| #386 | dev-task | none | none |", retro.queue_md(q))
         # opened after the last run, it starts nothing; only work the worker can do is new work
