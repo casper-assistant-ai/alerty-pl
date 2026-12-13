@@ -10,7 +10,7 @@
 // day, and NASA FIRMS fires (VIIRS 375 m) of that day. The view lives in the URL too (?srodek=lat,lng&zoom=z), and so
 // does a hand-picked Esri image (&zdjecie=<release date>) or Sentinel-2 day (&s2=<day>); porownaj.html shows two images of the view side by side.
 "use strict";
-const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, overlapping, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, fmtISO, hasTime, duration, regionText, t, tn } = RCB;
+const { CAT, PRIORITY, isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, span, alertsOf, mapAlerts, historyLink, $, h, swatch, getJSON, fmtShort, fmtDay, fmtISO, hasTime, duration, regionText, t, tn } = RCB;
 
 // ---------- days ----------
 const DAY_MS = 86400000;
@@ -54,35 +54,10 @@ const S = {
 const isToday = () => S.from === S.today && S.to === S.today;
 // «Live»: today with only the alerts that are on now; it ends with today, whatever moves the period away
 const isLive = () => S.liveView && isToday();
-function alertsOf(from = S.from, to = S.to) {
-  if (from === S.today && to === S.today) {
-    if (S.live) return S.liveActive;
-    // before the live list answers (the map is drawn first, #229), and when neither the service nor the copy on Pages
-    // gave one: what the copy marks as on, the records strip() keeps from it too. Not every alert that touched today,
-    // which showed as on now the ones that ended hours ago (#231).
-    return S.archive.filter((a) => a.status === "active" || a.status === "planned")
-      .sort((a, b) => b.started_at.localeCompare(a.started_at));
-  }
-  // the rule is the analytics page's too (overlapping, docs/common.js): the same days count the same alerts
-  return overlapping(S.archive, from, to, S.today);
-}
+// what the list and the map take from the period is chosen in docs/common.js (alertsOf, mapAlerts: under node test
+// in tests/common.test.mjs) and read from the page's state; today in «24 h» the map paints also the alerts of today
+// and of the last 24 hours that have ended, lighter, each marked ended
 const regionsOf = (a) => a.regions || { voivodeships: a.voivodeships, powiaty: a.powiaty, whole: a.whole };
-// what the map paints: the period's alerts; today («24 h») also every alert of today or of the last 24 hours, even
-// one that has ended, so the map shows what the list beside it shows (CAS-429: the 05:00 alert of 30.11 was in
-// «Ostatnie 7 dni» and the map was empty). The list «Teraz» stays the alerts that are on now (#231). «Live» paints
-// only those (CAS-432).
-function mapAlerts() {
-  const on = alertsOf();
-  if (!isToday() || isLive()) return on;
-  const ids = new Set(on.map((a) => a.id)), since = Date.now() - DAY_MS;
-  const recent = S.archive.filter((a) => {
-    if (ids.has(a.id)) return false;
-    const [, e] = span(a, S.today);
-    const last = a.last_at || a.started_at;
-    return e >= S.today || (hasTime(last) && new Date(last).getTime() >= since);
-  }).map((a) => ({ ...a, ended: true }));
-  return [...on, ...recent];
-}
 
 function paint(alerts) {
   const fill = {}; // powiat id -> the categories covering it
@@ -134,13 +109,13 @@ function setCat(c, push = true) {
     if (c) u.searchParams.set("kategoria", c); else u.searchParams.delete("kategoria");
     history.replaceState(null, "", u);
   }
-  paint(mapAlerts());
+  paint(mapAlerts(S));
   panel();
 }
 
 function tooltip(layer) {
   const p = layer.feature.properties;
-  const hits = mapAlerts().filter((a) => { const r = regionsOf(a); return (r.powiaty || []).includes(p.id) || (r.whole || []).includes(p.v); });
+  const hits = mapAlerts(S).filter((a) => { const r = regionsOf(a); return (r.powiaty || []).includes(p.id) || (r.whole || []).includes(p.v); });
   const box = h("div", {}, h("b", { text: p.city ? p.name : t("map.tip.powiat", { name: p.name }) }));
   const n = {};
   for (const a of hits) n[a.category] = (n[a.category] || 0) + 1;
@@ -184,7 +159,7 @@ function recentRow(a) {
 const LIST_MAX = 30;
 function panel() {
   const today = isToday(), one = S.from === S.to;
-  const all = alertsOf(), list = all.filter((a) => !S.cat || a.category === S.cat);
+  const all = alertsOf(S), list = all.filter((a) => !S.cat || a.category === S.cat);
   $("#now-title").textContent = today ? t("map.now") : one ? `${fmtISO(S.to)}, ${weekday(S.to)}` : `${fmtISO(S.from)} – ${fmtISO(S.to)}`;
   $("#active-count").textContent = list.length;
   const rows = list.slice(0, LIST_MAX).map((a) => (a.regions ? activeRow : archiveRow)(a));
@@ -312,7 +287,7 @@ function setPeriod(from, to, push = true, live) {
     if (isToday() && !isLive()) u.searchParams.set("tryb", "24h"); else u.searchParams.delete("tryb");
     history.replaceState(null, "", u);
   }
-  paint(mapAlerts());
+  paint(mapAlerts(S));
   panel();
   if (!moved) return;
   if (S.base === "nasa") setBase("nasa");
@@ -609,7 +584,7 @@ async function main() {
     if (S.base === "sentinel") { clearTimeout(S.s2Timer); S.s2Timer = setTimeout(sentinelList, 600); }
   });
   map.on("zoomend", s2Note);
-  $("#fires").addEventListener("change", (e) => { S.fires = e.target.checked; fires(); paint(mapAlerts()); });
+  $("#fires").addEventListener("change", (e) => { S.fires = e.target.checked; fires(); paint(mapAlerts(S)); });
 
   // ◀ ▶ shift the period by its length; the quick buttons end today
   const len = () => dayDiff(S.from, S.to) + 1;

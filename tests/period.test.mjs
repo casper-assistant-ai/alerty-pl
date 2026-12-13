@@ -1,6 +1,6 @@
 // Node test of the period logic of the map and history pages (docs/common.js: periodFromQuery, clampPeriod,
-// span, isISO; historyPeriod, inPeriod, historyLink; overlapping, the one rule of the map and the analytics page)
-// and of the map page's ?podklad= (baseFromQuery).
+// span, isISO; historyPeriod, inPeriod, historyLink; overlapping, the one rule of the map and the analytics page;
+// alertsOf, the alerts of the map's period) and of the map page's ?podklad= (baseFromQuery).
 // Alone: node --test tests/period.test.mjs ; CI runs every tests/*.test.mjs in its "Node tests" step.
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -146,9 +146,8 @@ test("the map page draws the period of the URL, rcb:ready and its layers before 
 test("alertsOf: today without the live list holds the copy's active and planned alerts, not one that ended today; a past day shows all", () => {
   // Since #229 today's map is drawn before the strip answers, with S.live null. That first paint fell back to every
   // archive alert that touched today: an air alert that ended hours ago blinked as on, under «Teraz», until the list came.
-  const app = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8");
-  const from = app.indexOf("const isToday = () =>"), to = app.indexOf("const regionsOf =");
-  assert.ok(from !== -1 && to > from, "alertsOf was not found in docs/app.js");
+  // alertsOf is RCB.alertsOf of docs/common.js and takes the page's state (the map's «24 h» overlay, mapAlerts, is in
+  // tests/common.test.mjs).
   const at = (d, hm) => `${d}T${hm}:00+01:00`;
   const S = {
     today: TODAY, from: TODAY, to: TODAY, live: null, liveActive: [],
@@ -160,9 +159,7 @@ test("alertsOf: today without the live list holds the copy's active and planned 
       { id: "old", status: "expired", started_at: at("2026-11-20", "08:00"), last_at: at("2026-11-20", "09:00") },
     ],
   };
-  // the slice names the helpers of docs/common.js as the page does (it destructures them from RCB): passed in here
-  const { alertsOf } = new Function("S", "span", "overlapping", `${app.slice(from, to)}\n;return { alertsOf };`)(S, RCB.span, RCB.overlapping);
-  const ids = () => alertsOf().map((a) => a.id);
+  const ids = () => RCB.alertsOf(S).map((a) => a.id);
   // without the live list: what strip() keeps from the copy too, newest first; the two that touched today and are over stay out
   assert.deepEqual(ids(), ["planned", "on"]);
   // with it: the live list alone
@@ -293,11 +290,13 @@ test("analytics: analyticsPeriod counts the period's days as the map's preset do
 test("the map and the analytics page both give a period to overlapping: neither keeps a rule of its own", () => {
   const read = (f) => readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
   const app = read("app.js"), ana = read("analytics.js"), common = read("common.js");
-  assert.match(app, /\{[^}]*\boverlapping\b[^}]*\}\s*=\s*RCB/, "app.js: does not take overlapping from RCB");
-  assert.match(ana, /\{[^}]*\banalyticsPeriod\b[^}]*\}\s*=\s*RCB/, "analytics.js: does not take analyticsPeriod from RCB");
-  const of = app.slice(app.indexOf("function alertsOf("), app.indexOf("const regionsOf ="));
-  assert.match(of, /\n {2}return overlapping\(S\.archive, from, to, S\.today\);\n\}/, "alertsOf does not end by giving the period to overlapping");
+  // the map: alertsOf is in common.js (with mapAlerts) and ends by giving the period to overlapping; app.js takes it from RCB
+  const of = common.slice(common.indexOf("function alertsOf("), common.indexOf("function mapAlerts("));
+  assert.match(of, /\n {4}return overlapping\(archive, from, to, today\);\n {2}\}/, "alertsOf does not end by giving the period to overlapping");
   assert.doesNotMatch(of, /return s <= to && e >= from/, "alertsOf keeps the period rule of its own");
+  assert.match(app, /\{[^}]*\balertsOf\b[^}]*\}\s*=\s*RCB/, "app.js: does not take alertsOf from RCB");
+  assert.doesNotMatch(app, /return s <= to && e >= from/, "app.js keeps a period rule of its own");
+  assert.match(ana, /\{[^}]*\banalyticsPeriod\b[^}]*\}\s*=\s*RCB/, "analytics.js: does not take analyticsPeriod from RCB");
   // the analytics page: delegates to analyticsPeriod in common.js, which takes both periods from overlapping
   assert.doesNotMatch(ana, /function inPeriod\(/, "analytics.js keeps a local inPeriod");
   const period = common.slice(common.indexOf("function analyticsPeriod("), common.indexOf("function analyticsBins("));

@@ -955,3 +955,86 @@ test("bumpOf and changeGroups are the ones of common.js: changelog.js keeps no c
   assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:bumpOf|changeGroups|ORDER)\b/, "defines its own copy");
 });
 
+// The map page (docs/app.js) chooses what it paints and what it lists from its period: today in «Live» the alerts that
+// are on now, today in «24 h» also the alerts of today and of the last 24 hours that have ended, a past day or period
+// every alert that touched it. The rules came from live incidents (#229, #231, CAS-429, CAS-432) and lived in
+// docs/app.js, which boots Leaflet on load, so nothing ran them under node. They are RCB.alertsOf and RCB.mapAlerts
+// now; the page passes its state.
+const MAP = { today: "2026-12-13", now: Date.parse("2026-12-13T03:00:00+01:00") }; // three in the morning in Warsaw
+const mapRow = (id, status, started_at, last_at) => ({ id, category: "drill", status, started_at, ...(last_at ? { last_at } : {}) });
+// what the strip keeps as on now, an active alert and a planned one alike: an exercise for tonight and an air alert
+const LIVE = [mapRow("planned", "planned", "2026-12-13T23:30:00+01:00"), { ...mapRow("air-on", "active", "2026-12-13T02:45:00+01:00"), category: "air" }];
+const COPY = [ // the archive as the copy on Pages holds it: its own rows of the two on now, and ones that are over
+  mapRow("air-on", "active", "2026-12-13T02:45:00+01:00"), // another object with the id of a live alert
+  mapRow("planned", "planned", "2026-12-13T23:30:00+01:00"),
+  mapRow("ended-today", "ended", "2026-12-13T00:00:00+01:00"), // of today, with no hour on gov.pl
+  mapRow("ended-2100", "ended", "2026-12-12T20:30:00+01:00", "2026-12-12T21:00:00+01:00"), // yesterday evening: 6 hours ago
+  mapRow("ended-0100", "ended", "2026-12-12T00:30:00+01:00", "2026-12-12T01:00:00+01:00"), // yesterday night: 26 hours ago
+  mapRow("yesterday-undated", "ended", "2026-12-12T00:00:00+01:00"), // yesterday, with no hour
+  mapRow("began-before", "ended", "2026-12-09T12:00:00+01:00", "2026-12-11T10:00:00+01:00"), // for a past period
+];
+const mapState = (over) => ({ archive: COPY, live: { alerts: [] }, liveActive: LIVE, from: MAP.today, to: MAP.today, today: MAP.today, liveView: true, nowMs: MAP.now, ...over });
+const mapIds = (rows) => rows.map((a) => a.id);
+
+test("today in «Live» with the live list loaded: alertsOf and mapAlerts give that list alone", () => {
+  const sel = mapState();
+  assert.equal(RCB.alertsOf(sel), sel.liveActive);
+  assert.equal(RCB.mapAlerts(sel), sel.liveActive);
+  // not the copy's own rows of the same two alerts, nor the drill that ended today
+  assert.deepEqual(mapIds(RCB.mapAlerts(sel)), ["planned", "air-on"]);
+});
+
+test("today in «Live» before the live list loads: only what the copy marks as on, active or planned, newest first", () => {
+  const sel = mapState({ live: null, liveActive: [] });
+  // the ones that touched today and are over stay out (#231); the exercise planned for tonight comes first, newest
+  // first, though the copy lists this morning's alert before it
+  assert.deepEqual(mapIds(RCB.alertsOf(sel)), ["planned", "air-on"]);
+  assert.equal(RCB.alertsOf(sel)[1], COPY[0], "the copy's row, not another list's");
+  assert.deepEqual(mapIds(RCB.mapAlerts(sel)), ["planned", "air-on"]);
+  assert.equal(RCB.mapAlerts(sel).some((a) => a.ended), false, "nothing is marked ended in «Live»");
+});
+
+test("today in «24 h»: the alerts on now, then every alert of today and of the last 24 hours that has ended, marked and not repeated", () => {
+  const sel = mapState({ liveView: false });
+  const painted = RCB.mapAlerts(sel);
+  assert.deepEqual(painted.map((a) => [a.id, a.ended === true]),
+    [["planned", false], ["air-on", false], ["ended-today", true], ["ended-2100", true]]);
+  // neither live alert is repeated from the copy's rows; the one from 26 hours ago and yesterday's with no hour stay out
+  assert.equal(RCB.alertsOf(sel), sel.liveActive); // the list «Teraz» stays the alerts that are on now (#231)
+  // The night the clocks go forward is 23 hours long: by its stamp yesterday's undated alert is 23.5 hours old at
+  // 00:30, and only the missing hour keeps it out; a timed one of the same night is painted.
+  const spring = mapState({
+    today: "2027-03-28", from: "2027-03-28", to: "2027-03-28", liveView: false, liveActive: [], nowMs: Date.parse("2027-03-28T00:30:00+02:00"),
+    archive: [mapRow("undated", "ended", "2027-03-27T00:00:00+01:00"), mapRow("timed", "ended", "2027-03-27T00:10:00+01:00", "2027-03-27T00:20:00+01:00")],
+  });
+  assert.deepEqual(RCB.mapAlerts(spring).map((a) => [a.id, a.ended === true]), [["timed", true]]);
+});
+
+test("a past day or a period gives every alert that touched it, as overlapping does, and marks none ended", () => {
+  // liveView false is the «24 h» flag: a period that is not today alone paints no ended rows for it
+  for (const [from, to] of [["2026-12-10", "2026-12-12"], ["2026-12-11", "2026-12-11"], ["2026-12-07", MAP.today]]) {
+    for (const liveView of [true, false]) {
+      const sel = mapState({ from, to, liveView }), want = RCB.overlapping(COPY, from, to, MAP.today);
+      assert.ok(want.length > 0, `${from}..${to}: the copy holds an alert for it`);
+      for (const rows of [RCB.alertsOf(sel), RCB.mapAlerts(sel)]) {
+        assert.deepEqual(mapIds(rows), mapIds(want), `${from}..${to}, liveView ${liveView}`);
+        assert.equal(rows.some((a) => a.ended), false, `${from}..${to}: an alert is marked ended`);
+      }
+    }
+  }
+  // the week that ends today, as «7 dni» gives it: today's alerts are in it too, among the copy's rows, newest first
+  assert.deepEqual(mapIds(RCB.mapAlerts(mapState({ from: "2026-12-07", liveView: false }))),
+    ["planned", "air-on", "ended-today", "ended-2100", "ended-0100", "yesterday-undated", "began-before"]);
+});
+
+test("alertsOf and mapAlerts are the ones of common.js: app.js keeps no copy of the selection", () => {
+  const src = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8");
+  assert.match(src, /\{[^}]*\balertsOf\b[^}]*\}\s*=\s*RCB/, "does not take alertsOf from RCB");
+  assert.match(src, /\{[^}]*\bmapAlerts\b[^}]*\}\s*=\s*RCB/, "does not take mapAlerts from RCB");
+  assert.match(src, /\bpaint\(mapAlerts\(S\)\)/, "the map is not painted what mapAlerts returns");
+  assert.match(src, /\bconst all = alertsOf\(S\)/, "the list «Teraz» does not take alertsOf");
+  assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:alertsOf|mapAlerts)\b/, "defines its own alertsOf or mapAlerts");
+  assert.doesNotMatch(src, /ended:\s*true/, "marks the ended rows itself");
+  assert.doesNotMatch(src, /a\.status === "active" \|\| a\.status === "planned"/, "filters the active rows of the copy itself");
+});
+

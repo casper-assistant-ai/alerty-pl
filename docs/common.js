@@ -429,12 +429,48 @@ const RCB = (() => {
 
   // ---------- one rule for the alerts of a period: the map's and the analytics page's (#385) ----------
   // The rows of an archive whose span overlaps the days from..to (ISO days, both in the period), newest first.
-  // The map paints these (alertsOf in app.js) and the analytics page counts them (inPeriod in analytics.js).
+  // The map paints these (alertsOf below) and the analytics page counts them (inPeriod in analytics.js).
   // Taken by the start alone, the analytics page left out an alert that began before the period and was updated
   // in it, which the map showed for the same days.
   function overlapping(all, from, to, today) {
     return all.filter((a) => { const [s, e] = span(a, today); return s <= to && e >= from; })
       .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  }
+
+  // ---------- the alerts of the map page: today in «Live» or «24 h», a past day or period (docs/app.js; shared with tests/common.test.mjs) ----------
+  // Three rules that came from live incidents (#229, #231, CAS-429, CAS-432). They lived in docs/app.js, which
+  // boots Leaflet on load, so nothing ran them under node. The page passes its state: archive (the copy on Pages),
+  // live and liveActive (what the strip got: the alerts that are on now), the period, today and liveView («Live» on).
+  // alertsOf(sel): the alerts of the period, for the list «Teraz». Today shows what is on now: the live list once
+  // the strip answered; before it answers (the map is drawn first, #229), and when neither the service nor the
+  // copy gave one, what the copy marks as on, the records strip() keeps from it too, newest first. Not every
+  // alert that touched today, which showed as on now the ones that ended hours ago (#231). A past day or a period
+  // shows every alert that touched it: the rule of the analytics page too (overlapping, #385).
+  function alertsOf({ archive, live, liveActive, from, to, today }) {
+    if (from === today && to === today) {
+      if (live) return liveActive;
+      return archive.filter((a) => a.status === "active" || a.status === "planned")
+        .sort((a, b) => b.started_at.localeCompare(a.started_at));
+    }
+    return overlapping(archive, from, to, today);
+  }
+  // mapAlerts(sel): what the map paints: the period's alerts (alertsOf), and today in «24 h» (liveView false)
+  // also every alert of today or of the last 24 hours, even one that has ended, so the map shows what the list
+  // beside it shows (CAS-429: the 05:00 alert of 30.11 was in «Ostatnie 7 dni» and the map was empty). Those
+  // come from the archive marked ended: true, to be painted lighter and still, each once: an id already among
+  // the alerts on now is not repeated. The list «Teraz» stays the alerts that are on now (#231). «Live» paints
+  // only those (CAS-432). nowMs: the page's clock, which the tests set.
+  function mapAlerts({ archive, live, liveActive, from, to, today, liveView, nowMs = Date.now() }) {
+    const on = alertsOf({ archive, live, liveActive, from, to, today });
+    if (from !== today || to !== today || liveView) return on;
+    const ids = new Set(on.map((a) => a.id)), since = nowMs - DAY;
+    const recent = archive.filter((a) => {
+      if (ids.has(a.id)) return false;
+      const [, e] = span(a, today);
+      const last = a.last_at || a.started_at;
+      return e >= today || (hasTime(last) && new Date(last).getTime() >= since);
+    }).map((a) => ({ ...a, ended: true }));
+    return [...on, ...recent];
   }
 
   function plural(n, one, few, many) {
@@ -756,7 +792,7 @@ const RCB = (() => {
     return [...CHANGE_GROUPS, "other"].filter((g) => by[g]).map((g) => ({ group: g, changes: by[g] }));
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
