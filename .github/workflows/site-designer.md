@@ -7,55 +7,28 @@ description: |
 on:
   schedule: weekly
   workflow_dispatch:
-  # zai-gate:begin
-  # z.ai quota gate (scripts/zai_gate.py writes it): skip the run when the account's 5-hour quota
-  # is used up to this agent's limit, instead of dying at turn 1 on 429 [1308]
-  steps:
-    - name: z.ai quota gate
-      id: zai_quota
-      # exit 1 = skip the run; the job itself stays green, the activation reads the outcome
-      continue-on-error: true
-      env:
-        ZAI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        LIMIT: "60"
-      run: |
-        set -u
-        r=$(curl -sS -m 20 -H "Authorization: $ZAI_KEY" https://api.z.ai/api/monitor/usage/quota/limit) || { echo "z.ai quota not read, the run goes on"; exit 0; }
-        read -r pct reset < <(printf '%s' "$r" | python3 -I -c '
-        import json, sys
-        try:
-            ls = [l for l in json.load(sys.stdin)["data"]["limits"] if l.get("type") == "TOKENS_LIMIT"]
-            print(max(int(l["percentage"]) for l in ls), max(int(l.get("nextResetTime") or 0) for l in ls))
-        except Exception:
-            print("- 0")
-        ' 2>/dev/null || echo "- 0")
-        case "${pct:--}" in -|*[!0-9]*) echo "no TOKENS_LIMIT in the answer of z.ai, the run goes on"; exit 0;; esac
-        at=$(date -u -d "@$(( ${reset:-0} / 1000 ))" +%H:%M 2>/dev/null || echo "?")
-        if [ "$pct" -ge "$LIMIT" ]; then
-          echo "::notice title=z.ai quota::5-hour quota ${pct}% used, this agent's limit is ${LIMIT}%; resets at ${at} UTC; run skipped"
-          exit 1
-        fi
-        echo "z.ai 5-hour quota ${pct}% used (limit ${LIMIT}%, resets at ${at} UTC), the run goes on"
-  # zai-gate:end
-# zai-gate:if-begin
-if: ${{ needs.pre_activation.outputs.zai_quota_result == 'success' }}
-# zai-gate:if-end
 permissions:
   contents: read
   pull-requests: read
 strict: true
 engine:
-  id: claude
-  model: glm-5.4
-  # z.ai answers 529 (1305 «temporarily overloaded») for one model at a time at peak hours;
-  # the api-proxy then retries the same request on the next model.
-  fallback-models: [glm-5.3, glm-5.1]
+  id: pi
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
+  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
+  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
+  # not switch models.
+  model: openai/moonshotai/kimi-k3.1-pro
+  model-provider: openai
+  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
   env:
-    ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
-    # gh-aw sets 0 so its harness retries; the harness does not count 1305 as overloaded.
-    CLAUDE_CODE_MAX_RETRIES: "6"
+    OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+    OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  config: |
+    {"model": {"api": "openai-completions"}}
 imports:
-  - shared/zai.md
+  - shared/nim.md
 skills:
   - heydamir/unslop/skills/unslop@main
   - googlechrome/modern-web-guidance/skills/modern-web-guidance@main
@@ -78,6 +51,16 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
+    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    engine:
+      id: pi
+      model: openai/moonshotai/kimi-k3.1-pro
+      model-provider: openai
+      env:
+        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
 timeout-minutes: 25
 ---
 

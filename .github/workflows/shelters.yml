@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the ruleset "CodeQL: no new alerts" refuses direct pushes to main except by admins and deploy
+          # keys (GH013 on every run from 2026-11-29, #446): the data commit goes with the deploy key, as in
+          # update.yml, which shares this workflow's concurrency group
+          ssh-key: ${{ secrets.UPDATE_DEPLOY_KEY }}
       - name: Tests
         run: python3 -I -m unittest discover -s tests -p 'test_shelters.py' -v
       - name: Download and rebuild

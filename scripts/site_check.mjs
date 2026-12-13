@@ -24,6 +24,11 @@ const STALE_MIN = Number(args["stale-min"] || 90);
 // Every page with a status strip opens its Server-Sent Events stream, and while the service is down
 // (server/, outside this repository) every reconnect of every page view fails.
 export const LIVE = "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/";
+// The service is retired: its VM has been off since 2026-11-26 and the owner decided on 2026-12-13 to keep it off.
+// Its silence is expected, so the report leaves the live line out (it filled #271 with 321 comments). The pages
+// fall back to the Pages copy of the data; the dev-task that takes the service out of docs/ removes LIVE,
+// liveLine and the probe below together with the pages' calls.
+export const LIVE_RETIRED = true;
 
 // What each page must show once it has loaded. Each check returns a list of problems.
 // The checks are template literals evaluated in the page, so a regex inside one writes its
@@ -572,7 +577,7 @@ async function main() {
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true }, sid);
     if (args.shots) mkdirSync(args.shots, { recursive: true });
     for (const vp of VIEWPORTS) for (const page of PAGES) results.push(await visit(cdp, sid, page, vp));
-    const service = liveLine(results);
+    const service = LIVE_RETIRED ? null : liveLine(results);
     if (service) {
       // the finding joins the line; a probe that itself broke must not take the report of the other problems with it
       service.problems.push(probeProblem(await probe().catch((e) => ({ unknown: (e && (e.code || e.name)) || String(e) }))));

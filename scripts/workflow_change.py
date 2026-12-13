@@ -16,23 +16,28 @@ them with no human in the loop, through this script:
                       working tree) and print the class.
 
 The guard sorts a change into one of three classes:
-  direct   gh-aw sources (.md): the schedule, timeout-minutes, the engine's model, fallback models,
-           max-turns and retries, safe-output limits (max) and the description; plain workflows
-           (.yml): cron schedules and job time limits. Lands on main at once.
-  review   the prompt text of a gh-aw source (agents read it as standing instructions, and the
-           process-doctor's own input quotes agent output that quotes public issues), and every
-           change the issue-worker asks for (it reads issues from the public). Lands after the PR
-           reviewer agent approves it.
-  refuse   everything else, left with the label needs-casper for Casper or the owner: `run:`
-           scripts (they run with the workflow's token and secrets, and no denylist can tell a
-           harmless line from one that sends a key away; security audit #146), permissions,
-           network, tools, steps, imports, secrets, triggers other than the schedule, other
-           safe-output settings, engine endpoints, new, deleted or shared files, the maintainer's
-           own workflow, `${{ }}` expressions or imports in new prompt lines.
+  direct   gh-aw sources (.md): the schedule, timeout-minutes, the engine's model and fallback
+           models (NVIDIA NIM ids, `openai/<org>/<model>`), max-turns, safe-output limits (max) and
+           the description; plain workflows (.yml): cron schedules and job time limits. Lands on
+           main at once.
+  review   everything else inside .github/workflows/ that no hard stop names: the prompt text of a
+           gh-aw source (agents read it as standing instructions, and the process-doctor's own
+           input quotes agent output that quotes public issues), `run:` scripts, steps, network,
+           tools, imports, triggers, other safe-output settings, new and deleted workflows, and
+           every change the issue-worker asks for (it reads issues from the public). Lands after
+           the PR reviewer agent approves it. No human reviews anything here: the team runs with no
+           human in the loop (the owner's decision of 2026-12-13; until then such changes waited
+           for Casper or the owner under the label needs-casper, and nobody came after 2026-11-26).
+  refuse   the hard stops, which no review lets through (security audit #146): a changed line that
+           names a secret, a model endpoint or key (`*_BASE_URL`, `*API_KEY`), a write permission or
+           `id-token`, a removed `permissions:` line, `${{ }}` expressions or imports in new prompt
+           lines, the maintainer's own workflow, files outside .github/workflows/, renamed files and
+           lock files that do not match their source or the repository's compiler. The issue is
+           closed with the reason and nobody applies it by hand: reach the goal another way.
 
-workflow-maintainer.yml pins this file by its SHA-256 before it hands the deploy key to it: the
-agents may change scripts/**, so a change here needs the pin changed too, which only Casper or
-the owner can push.
+workflow-maintainer.yml pins this file by its SHA-256 before it hands the deploy key to it. No
+agent can change this file (agent-pr-gate.yml protects it) or its workflow (a hard stop), so the
+guard, the gate rules and the pin change only together, in one commit made outside the agents.
 """
 import argparse
 import difflib
@@ -60,13 +65,13 @@ BOT = "github-actions[bot]"
 MARK = "<!-- workflow-maintainer:"
 DIFF_LANGS = {"diff", "patch", "udiff"}
 HEADER = re.compile(r"^(diff --git |index [0-9a-f]|--- (a/|/dev/null|\.github/)|\+\+\+ (b/|/dev/null|\.github/))")
-MODEL = re.compile(r"^glm-[0-9][a-z0-9.-]*$")
+# NVIDIA NIM model ids as Pi takes them: the provider, then the catalog id (2026-12-13)
+MODEL = re.compile(r"^openai/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$")
 # at most two runs an hour: the minute field is one or two numbers
 CRON = re.compile(r"^\d{1,2}(,\d{1,2})? [0-9*/,-]+ [0-9*/,-]+ [0-9A-Za-z*/,-]+ [0-9A-Za-z*/,-]+$")
 FUZZY = re.compile(r"^[a-z0-9 :,-]{3,60}$")
 BAD_PROMPT = re.compile(r"\$\{\{|^\s*(@include|@import|\{\{#import|\{\{#runtime-import)", re.I)
 SELF = ".github/workflows/workflow-maintainer.yml"
-NEEDS = "needs-casper"
 MISSING = object()
 TRAILER = "Workflow-Change-Issue"
 
@@ -76,7 +81,7 @@ class PatchError(Exception):
 
 
 class Refused(PatchError):
-    """The guard refused the change: it is for Casper or the owner, not for a corrected patch."""
+    """The guard refused the change: a hard stop, which no review lets through; the issue closes."""
 
 
 # ---------------------------------------------------------------- reading the patch of an issue
@@ -285,20 +290,14 @@ def check_engine(a, b):
     if not isinstance(a, dict) or not isinstance(b, dict):
         return ["the engine changed"]
     p = []
-    keep = ("model", "fallback-models", "max-turns", "env")
+    keep = ("model", "fallback-models", "max-turns")
     if _without(a, *keep) != _without(b, *keep):
-        p.append("the engine changed beyond model, fallback-models, max-turns and CLAUDE_CODE_MAX_RETRIES")
-    ae, be = a.get("env") or {}, b.get("env") or {}
-    if not isinstance(ae, dict) or not isinstance(be, dict) \
-            or _without(ae, "CLAUDE_CODE_MAX_RETRIES") != _without(be, "CLAUDE_CODE_MAX_RETRIES"):
-        p.append("the engine's env changed beyond CLAUDE_CODE_MAX_RETRIES")
-    elif "CLAUDE_CODE_MAX_RETRIES" in be and not re.fullmatch(r"\d{1,2}", str(be["CLAUDE_CODE_MAX_RETRIES"])):
-        p.append("CLAUDE_CODE_MAX_RETRIES must be a number up to 99")
+        p.append("the engine changed beyond model, fallback-models and max-turns")
     if "model" in b and not MODEL.match(str(b["model"])):
-        p.append(f"model {b['model']!r} is not a z.ai GLM model")
+        p.append(f"model {b['model']!r} is not an NVIDIA NIM model id like `openai/moonshotai/kimi-k3.1-pro`")
     fm = b.get("fallback-models", [])
     if not isinstance(fm, list) or len(fm) > 4 or not all(MODEL.match(str(x)) for x in fm):
-        p.append("fallback-models: up to four z.ai GLM models")
+        p.append("fallback-models: up to four NVIDIA NIM model ids")
     if a.get("max-turns") != b.get("max-turns") and "max-turns" in b:
         p += _int("engine.max-turns", b["max-turns"], 5, 500)
     return p
@@ -346,7 +345,7 @@ def check_md(old, new):
             p += check_safe_outputs(a, b)
         elif k != "description":
             p.append(f"`{_key(k)}` changed; only the schedule, timeout-minutes, the engine's model, fallback "
-                     "models, max-turns and retries, safe-output max, the description and the prompt may")
+                     "models, max-turns, safe-output max and the description land directly")
     for line in added_lines(obody, nbody):
         if BAD_PROMPT.search(line):
             p.append(f"a new prompt line holds an expression or an import: {line.strip()[:80]!r}")
@@ -379,7 +378,7 @@ def check_jobs(a, b):
                 p.append(f"job `{j}`, step {i}: changed beyond its run script")
             elif s.get("run") != t.get("run"):
                 p.append(f"job `{j}`, step {i}: its `run:` script changed; scripts run with the workflow's token and "
-                         "secrets, so Casper or the owner applies such a change by hand")
+                         "secrets, so the PR reviewer reads it first")
     return p, review
 
 
@@ -437,8 +436,40 @@ def changed_paths(base, head=None):
     return out + [("A", p) for p in new.splitlines() if p]
 
 
+# Hard stops: lines no review lets through. A secret, a model endpoint or key, or a wider token
+# would hand the changed code something that an agent, injected through a public issue, could send
+# away (security audit #146). Sources are scanned in their frontmatter, plain workflows whole.
+HARD_ADD = re.compile(r"secrets\s*[.\[]|_BASE_URL\s*:|API_KEY\s*:|^\s*[A-Za-z-]+\s*:\s*write\s*(#.*)?$"
+                      r"|[{,]\s*[A-Za-z-]+\s*:\s*write\b|write-all|id-token", re.I)
+HARD_DEL = re.compile(r"secrets\s*[.\[]|_BASE_URL\s*:|API_KEY\s*:|^\s*permissions\s*:", re.I)
+
+
+def _hard_lines(a, b, add, rm):
+    out = []
+    for s in difflib.unified_diff((a or "").splitlines(), (b or "").splitlines(), lineterm="", n=0):
+        if s.startswith(("+++", "---", "@@")):
+            continue
+        if (s[:1] == "+" and add.search(s[1:])) or (rm is not None and s[:1] == "-" and rm.search(s[1:])):
+            out.append(f"hard stop, {'added' if s[0] == '+' else 'removed'} line {s[1:].strip()[:90]!r}: no agent "
+                       "changes secrets, model endpoints and keys, or token permissions")
+    return out
+
+
+def hard_stops(path, old, new):
+    """Problems that refuse a change whatever the review would say (see HARD_ADD and HARD_DEL)."""
+    if path.endswith(".md"):
+        try:
+            ofm, obody = split_md(old) if old is not None else ("", "")
+            nfm, nbody = split_md(new)
+        except ValueError:
+            return _hard_lines(old, new, HARD_ADD, HARD_DEL)
+        return _hard_lines(ofm, nfm, HARD_ADD, HARD_DEL) + _hard_lines(obody, nbody, BAD_PROMPT, None)
+    return _hard_lines(old, new, HARD_ADD, HARD_DEL)
+
+
 def guard(base, head=None):
-    """('direct' | 'review' | 'refuse', problems) for the changes from base to head (None: the working tree)."""
+    """('direct' | 'review' | 'refuse', problems) for the changes from base to head (None: the working tree).
+    Only a hard stop refuses; whatever the direct class does not cover goes to the PR reviewer."""
     if yaml is None:
         return "refuse", ["no YAML parser (python3-yaml) on this runner"]
     paths = changed_paths(base, head)
@@ -447,35 +478,40 @@ def guard(base, head=None):
     names = {p for _, p in paths}
     problems, review = [], False
     for status, path in paths:
-        if status != "M":
-            what = {"A": "added", "D": "deleted"}.get(status, "renamed or copied")
-            problems.append(f"`{path}` was {what}: only existing workflows change here")
-            continue
         if not path.startswith(WF):
             problems.append(f"`{path}` is outside .github/workflows/")
+            continue
+        if status not in ("M", "A", "D"):
+            problems.append(f"`{path}` was renamed or copied")
+            continue
+        if path == SELF:
+            problems.append(f"`{path}`: the maintainer does not change its own workflow")
             continue
         old, new = _read(base, path), _read(head, path)
         if path.endswith(".lock.yml"):
             if path[:-len(".lock.yml")] + ".md" not in names:
                 problems.append(f"`{path}`: a compiled lock file changed without its source")
-            elif lock_version(old) != lock_version(new):
+            elif status == "M" and lock_version(old) != lock_version(new):
                 problems.append(f"`{path}`: compiled by gh-aw {lock_version(new)}, the repository uses {lock_version(old)}")
             continue
         if not TARGET.match(path):
             problems.append(f"`{path}`: only .github/workflows/<name>.md and .yml change here")
             continue
-        if path == SELF:
-            problems.append(f"`{path}`: the maintainer does not change its own workflow")
+        if status == "D":
+            review = True  # a deleted workflow hands nothing out
+            continue
+        problems += [f"`{path}`: {x}" for x in hard_stops(path, old, new)]
+        if status == "A":
+            review = True
             continue
         if path.endswith(".md"):
             q, r = check_md(old, new)
             lock = path[:-3] + ".lock.yml"
             if lock not in names and _read(base, lock) is not None:
-                q.append(f"changed, but `{lock}` was not compiled again")
+                problems.append(f"`{path}`: changed, but `{lock}` was not compiled again")
         else:
             q, r = check_yml(old, new)
-        problems += [f"`{path}`: {x}" for x in q]
-        review = review or r
+        review = review or r or bool(q)
     if problems:
         return "refuse", problems
     return ("review" if review else "direct"), []
@@ -545,6 +581,35 @@ def handled(comments, h):
     open the caller skips the issue, and when the PR is gone without a result the patch is tried again."""
     return any((c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")
                and f" body={h} " in c.get("body") and " result=review " not in c.get("body") for c in comments)
+
+
+STALE_DAYS = 3
+
+
+def stale(issue, now=None):
+    """True for an issue nobody touched for STALE_DAYS days (its updated_at, ISO 8601 in UTC)."""
+    from datetime import datetime
+    t = issue.get("updated_at")
+    if not t:
+        return False
+    return ((now or datetime.now(UTC)) - datetime.fromisoformat(t.replace("Z", "+00:00"))).days >= STALE_DAYS
+
+
+def stale_issues(plan):
+    """Open workflow-change issues whose patch the maintainer already ended unapplied, with no PR in review,
+    untouched for STALE_DAYS days, and not handled in this run. Only the process-doctor's own issues can be
+    closed by an agent (close-issue takes `agentic-workflows`), so the issue-worker's waited for a human."""
+    seen = {i.get("issue") for i in plan}
+    in_review = {p["head"]["ref"] for p in gh_items(f"repos/{repo()}/pulls?state=open&per_page=100")}
+    out = []
+    for issue in gh_api(f"repos/{repo()}/issues?labels=workflow-change&state=open&per_page=100") or []:
+        n = issue["number"]
+        if "pull_request" in issue or n in seen or f"workflow-change/{n}" in in_review \
+                or not source_of(issue) or not stale(issue):
+            continue
+        if handled(gh_items(f"repos/{repo()}/issues/{n}/comments?per_page=100"), digest(issue.get("body"))):
+            out.append(issue)
+    return out
 
 
 def identity():
@@ -807,8 +872,10 @@ def verdict_of(pr, sha):
 
 
 def refuse_note():
-    return ("This change is outside what lands with no human. Casper or the owner reads the patch and applies it by "
-            "hand (label `needs-casper`); the process-doctor does not file it again.\n\n")
+    return ("A hard stop: no agent changes secrets, model endpoints and keys, token permissions, the maintainer's own "
+            "workflow or files outside .github/workflows/, reviewed or not, and nobody applies such a change by hand "
+            "(the team runs with no human in the loop since 2026-12-13). The issue is closed: reach the goal another "
+            "way, within what the guard lets through, and do not file this change again.\n\n")
 
 
 def report(item, extra=""):
@@ -819,7 +886,6 @@ def report(item, extra=""):
     body = head + "\n\n" + (f"Reason: {item.get('reason', '')}\n\n" if item.get("reason") else "")
     if res == "refused":
         body += refuse_note()
-        sh("gh", "issue", "edit", str(n), "-R", repo(), "--add-label", NEEDS, check=False, tries=4)
     if res == "failed":
         body += ("The issue stays open. The process-doctor closes it and opens a corrected one: each change as a "
                  "```diff block with `--- a/<path>` and `+++ b/<path>` lines and unchanged context lines copied "
@@ -827,6 +893,8 @@ def report(item, extra=""):
     body += f"Run: {run_url()}\n\n{marker(n, h, res)}" + extra
     if res == "already":
         close(n, body)
+    elif res == "refused":
+        close(n, body, "not planned")
     else:
         comment(n, body)
 
@@ -899,9 +967,7 @@ def land(d):
                    f"Run: {run_url()}\n\n{marker(n, item['digest'], 'review')}")
         review_started = True
         print(f"#{n}: in review as #{pr}")
-    # 3. review PRs from earlier runs (a refused one gets the label needs-casper, made here)
-    sh("gh", "label", "create", NEEDS, "-R", repo(), "--force", "--color", "b60205",
-       "--description", "Casper or the owner applies this by hand", check=False)
+    # 3. review PRs from earlier runs (a refused one closes with its issue)
     for pr in gh_items(f"repos/{repo()}/pulls?state=open&per_page=100"):
         ref = pr["head"]["ref"]
         m = re.fullmatch(r"workflow-change/(\d+)", ref)
@@ -915,8 +981,8 @@ def land(d):
             text = "Workflow maintainer: closed without landing, the guard refuses it: " + "; ".join(problems)
             close_pr(num, ref, text)
             issue = gh_api(f"repos/{repo()}/issues/{n}") or {}
-            sh("gh", "issue", "edit", str(n), "-R", repo(), "--add-label", NEEDS, check=False, tries=4)
-            comment(n, f"{text}\n\nPR: #{num}\n\n{refuse_note()}{marker(n, digest(issue.get('body')), 'refused')}")
+            close(n, f"{text}\n\nPR: #{num}\n\n{refuse_note()}{marker(n, digest(issue.get('body')), 'refused')}",
+                  "not planned")
             print(f"#{n}: PR #{num} closed, refused by the guard")
             continue
         approve_ci(sha)
@@ -970,6 +1036,13 @@ def land(d):
         report(item)
         doctor = doctor or (item["result"] == "failed" and item.get("source") == "process-doctor")
         print(f"#{item['issue']}: {item['result']}")
+    # 4b. an issue whose patch ended unapplied and that nobody replaced closes after STALE_DAYS: no human
+    # closes it any more (2026-12-13)
+    for issue in stale_issues(plan):
+        close(issue["number"], f"Workflow maintainer: closed, the patch ended unapplied and nothing changed for "
+              f"{STALE_DAYS} days. File it again against current main if the change is still needed.\n\n"
+              f"Run: {run_url()}", "not planned")
+        print(f"#{issue['number']}: closed after {STALE_DAYS} quiet days")
     # 5. the process-doctor answers a refused or partial patch with a corrected issue; start it rather
     # than wait up to 4 hours for agent-health, at most once in 2 hours
     if doctor and not busy("process-doctor.lock.yml") and not started_within("process-doctor.lock.yml", 120):

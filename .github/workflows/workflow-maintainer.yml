@@ -14,14 +14,15 @@ name: Workflow maintainer
 #            after the PR reviewer approves it. It comments the result on the issue, closes it, and
 #            starts once each failing agent whose workflow changed, so its health issue closes after
 #            the next good run.
-# The guard refuses `run:` scripts (they run with the workflow's token and secrets; security audit
-# #146), permissions, network, tools, steps, imports, secrets, triggers other than the schedule,
-# safe outputs other than their max, engine endpoints, new, deleted or shared files, this workflow
-# itself, and expressions in new prompt lines: such an issue gets the label needs-casper, for Casper
-# or the owner. A patch that does not apply gets one comment, and the process-doctor files a
-# corrected one. Both jobs run scripts/workflow_change.py only at the SHA-256 pinned below: the
-# agents may change scripts/**, so a new version needs this pin changed too, which only Casper or
-# the owner can push.
+# No human reviews anything here (the owner's decision of 2026-12-13): `run:` scripts, steps, network,
+# tools, imports, triggers and other safe-output settings go to the PR reviewer like prompts. The
+# guard refuses only hard stops (security audit #146): lines with secrets, model endpoints or keys,
+# write permissions or id-token, removed permissions, expressions in new prompt lines, this workflow
+# itself and files outside .github/workflows/. Such an issue is closed with the reason, never left
+# for a human. A patch that does not apply gets one comment, and the process-doctor files a
+# corrected one. Both jobs run scripts/workflow_change.py only at the SHA-256 pinned below; no agent
+# can change that script (agent-pr-gate.yml) or this workflow, so the pin changes with them, outside
+# the agents.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -42,7 +43,7 @@ concurrency:
 
 env:
   # sha256sum scripts/workflow_change.py of the reviewed version
-  SCRIPT_SHA256: 7fd0d79979409e512ca91d5428292b097a53c910720c7a5236fcafaa12018db5
+  SCRIPT_SHA256: 6bea5614b05b598c94126667994c227dfea54f7c2aee6c1af98d933422e7ee4c
 
 jobs:
   prepare:
@@ -63,7 +64,7 @@ jobs:
         run: echo "$SCRIPT_SHA256  scripts/workflow_change.py" | sha256sum -c -
       - name: Tools (gh-aw at the version of the lock files, PyYAML for the guard)
         run: |
-          gh extension install github/gh-aw --pin v1.2.2
+          gh extension install github/gh-aw --pin v1.4.8
           gh aw version
           python3 -I -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q python3-yaml; }
       - name: Apply, compile, check and test the open workflow-change issues

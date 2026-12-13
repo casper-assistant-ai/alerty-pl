@@ -16,39 +16,6 @@ on:
   schedule:
     - cron: "25 */2 * * *"
   workflow_dispatch:
-  # zai-gate:begin
-  # z.ai quota gate (scripts/zai_gate.py writes it): skip the run when the account's 5-hour quota
-  # is used up to this agent's limit, instead of dying at turn 1 on 429 [1308]
-  steps:
-    - name: z.ai quota gate
-      id: zai_quota
-      # exit 1 = skip the run; the job itself stays green, the activation reads the outcome
-      continue-on-error: true
-      env:
-        ZAI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        LIMIT: "90"
-      run: |
-        set -u
-        r=$(curl -sS -m 20 -H "Authorization: $ZAI_KEY" https://api.z.ai/api/monitor/usage/quota/limit) || { echo "z.ai quota not read, the run goes on"; exit 0; }
-        read -r pct reset < <(printf '%s' "$r" | python3 -I -c '
-        import json, sys
-        try:
-            ls = [l for l in json.load(sys.stdin)["data"]["limits"] if l.get("type") == "TOKENS_LIMIT"]
-            print(max(int(l["percentage"]) for l in ls), max(int(l.get("nextResetTime") or 0) for l in ls))
-        except Exception:
-            print("- 0")
-        ' 2>/dev/null || echo "- 0")
-        case "${pct:--}" in -|*[!0-9]*) echo "no TOKENS_LIMIT in the answer of z.ai, the run goes on"; exit 0;; esac
-        at=$(date -u -d "@$(( ${reset:-0} / 1000 ))" +%H:%M 2>/dev/null || echo "?")
-        if [ "$pct" -ge "$LIMIT" ]; then
-          echo "::notice title=z.ai quota::5-hour quota ${pct}% used, this agent's limit is ${LIMIT}%; resets at ${at} UTC; run skipped"
-          exit 1
-        fi
-        echo "z.ai 5-hour quota ${pct}% used (limit ${LIMIT}%, resets at ${at} UTC), the run goes on"
-  # zai-gate:end
-# zai-gate:if-begin
-if: ${{ needs.pre_activation.outputs.zai_quota_result == 'success' }}
-# zai-gate:if-end
 permissions:
   contents: read
   actions: read
@@ -62,17 +29,23 @@ concurrency:
   group: "gh-aw-${{ github.workflow }}"
   queue: max
 engine:
-  id: claude
-  model: glm-5.4
-  # z.ai answers 529 (1305 «temporarily overloaded») for one model at a time at peak hours;
-  # the api-proxy then retries the same request on the next model.
-  fallback-models: [glm-5.3, glm-5.1]
+  id: pi
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
+  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
+  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
+  # not switch models.
+  model: openai/moonshotai/kimi-k3.1-pro
+  model-provider: openai
+  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
   env:
-    ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
-    # gh-aw sets 0 so its harness retries; the harness does not count 1305 as overloaded.
-    CLAUDE_CODE_MAX_RETRIES: "6"
+    OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+    OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  config: |
+    {"model": {"api": "openai-completions"}}
 imports:
-  - shared/zai.md
+  - shared/nim.md
 network:
   allowed: [defaults, python, node, "www.gov.pl"]
 steps:
@@ -94,7 +67,7 @@ safe-outputs:
     title-prefix: "[issue-worker] "
     labels: [agent]
     draft: false
-    allowed-files: ["scripts/**", "tests/**", "docs/*.html", "docs/*.js", "docs/*.css", "README.md", "process/improvements.md", "codeql/**", "ruff.toml", "eslint.config.mjs"]
+    allowed-files: ["scripts/**", "tests/**", "docs/*.html", "docs/*.js", "docs/*.css", "README.md", "process/improvements.md", "process/failure-patterns.md", "codeql/**", "ruff.toml", "eslint.config.mjs"]
     # gh-aw protects README.md by default even when allowed-files lists it; two runs lost their
     # PR to that on 25.11.2026 (#163, #165). Agent PR gate still checks every path.
     protected-files:
@@ -132,6 +105,16 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
+    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    engine:
+      id: pi
+      model: openai/moonshotai/kimi-k3.1-pro
+      model-provider: openai
+      env:
+        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
 timeout-minutes: 50
 ---
 
@@ -217,10 +200,13 @@ your PR cannot change it. Open one issue with `create-issue` and the label `work
 file, starting with `--- a/.github/workflows/<file>` and `+++ b/.github/workflows/<file>`, every
 change between unchanged context lines copied exactly from the file on `main`, hunks separated by
 `@@`. The Workflow maintainer applies it within 30 minutes and lands it after the PR reviewer
-approves it; prose is not applied. Schedules, time limits, models, safe-output limits and prompt
-text land this way. A `run:` script line (such as a staging line in `update.yml`) is refused and
-labelled `needs-casper`: Casper or the owner applies it by hand, so the issue it serves stays open
-until then. Never ask for a permission, a secret, a network domain, a trigger or a new step. Link
+approves it; prose is not applied. Schedules, time limits, models, safe-output limits, prompt
+text, `run:` script lines (such as a staging line in `update.yml`), steps and triggers land this
+way; nobody applies anything by hand (the owner's decision of 2026-12-13). The maintainer refuses
+hard stops and closes such an issue: a line with a secret, a model endpoint or key, a write
+permission or `id-token`, a removed permission. Never ask for a wider permission, a secret or a
+looser check; ask for a new network domain or a new step only when the issue cannot be done
+without it, and say why in the issue. Link
 the new issue in your comment on the issue it serves; that issue closes once the change is on
 `main`. Do not open one when an open `workflow-change` issue already asks for the same change.
 

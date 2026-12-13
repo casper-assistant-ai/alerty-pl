@@ -21,39 +21,6 @@ on:
       issue:
         description: "Number of the agent-health issue that started this run"
         required: false
-  # zai-gate:begin
-  # z.ai quota gate (scripts/zai_gate.py writes it): skip the run when the account's 5-hour quota
-  # is used up to this agent's limit, instead of dying at turn 1 on 429 [1308]
-  steps:
-    - name: z.ai quota gate
-      id: zai_quota
-      # exit 1 = skip the run; the job itself stays green, the activation reads the outcome
-      continue-on-error: true
-      env:
-        ZAI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        LIMIT: "60"
-      run: |
-        set -u
-        r=$(curl -sS -m 20 -H "Authorization: $ZAI_KEY" https://api.z.ai/api/monitor/usage/quota/limit) || { echo "z.ai quota not read, the run goes on"; exit 0; }
-        read -r pct reset < <(printf '%s' "$r" | python3 -I -c '
-        import json, sys
-        try:
-            ls = [l for l in json.load(sys.stdin)["data"]["limits"] if l.get("type") == "TOKENS_LIMIT"]
-            print(max(int(l["percentage"]) for l in ls), max(int(l.get("nextResetTime") or 0) for l in ls))
-        except Exception:
-            print("- 0")
-        ' 2>/dev/null || echo "- 0")
-        case "${pct:--}" in -|*[!0-9]*) echo "no TOKENS_LIMIT in the answer of z.ai, the run goes on"; exit 0;; esac
-        at=$(date -u -d "@$(( ${reset:-0} / 1000 ))" +%H:%M 2>/dev/null || echo "?")
-        if [ "$pct" -ge "$LIMIT" ]; then
-          echo "::notice title=z.ai quota::5-hour quota ${pct}% used, this agent's limit is ${LIMIT}%; resets at ${at} UTC; run skipped"
-          exit 1
-        fi
-        echo "z.ai 5-hour quota ${pct}% used (limit ${LIMIT}%, resets at ${at} UTC), the run goes on"
-  # zai-gate:end
-# zai-gate:if-begin
-if: ${{ needs.pre_activation.outputs.zai_quota_result == 'success' }}
-# zai-gate:if-end
 permissions:
   contents: read
   actions: read
@@ -61,17 +28,23 @@ permissions:
   pull-requests: read
 strict: true
 engine:
-  id: claude
-  model: glm-5.4
-  # z.ai answers 529 (1305 «temporarily overloaded») for one model at a time at peak hours;
-  # the api-proxy then retries the same request on the next model.
-  fallback-models: [glm-5.3, glm-5.1]
+  id: pi
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
+  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
+  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
+  # not switch models.
+  model: openai/moonshotai/kimi-k3.1-pro
+  model-provider: openai
+  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
   env:
-    ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
-    # gh-aw sets 0 so its harness retries; the harness does not count 1305 as overloaded.
-    CLAUDE_CODE_MAX_RETRIES: "6"
+    OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+    OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  config: |
+    {"model": {"api": "openai-completions"}}
 imports:
-  - shared/zai.md
+  - shared/nim.md
 network: defaults
 steps:
   - name: Gather the agents' failures
@@ -116,6 +89,16 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
+    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    engine:
+      id: pi
+      model: openai/moonshotai/kimi-k3.1-pro
+      model-provider: openai
+      env:
+        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
 timeout-minutes: 35
 ---
 
@@ -140,7 +123,7 @@ Read `process/failure-patterns.md` (the ledger: what was seen, when, what fixed 
 of each failing agent. Use the GitHub tools for a run's full log only when the signal lines do not
 show the cause.
 
-Signatures: `provider-overload` (z.ai 529/1305 or 429), `timeout` (a step or the job hit its
+Signatures: `provider-overload` (NVIDIA NIM 429 or 5xx; z.ai 529/1305 or 429 until 2026-12-13), `timeout` (a step or the job hit its
 limit), `turn-limit`, `network` (firewall or DNS), `auth`, `permission`, `safe-outputs` (the
 safe-output job failed), `engine-crash` (the CLI exited with no clearer line), `unknown`, `unread`
 (an older run whose log was not read: count it, do not diagnose it). gh-aw's step-summary parser
@@ -176,13 +159,15 @@ Group by agent and signature. For each group decide, in one line with the run id
   file, starting with `--- a/.github/workflows/<file>` and `+++ b/.github/workflows/<file>`, every
   change between unchanged context lines copied exactly from the file on `main`, hunks separated by
   `@@` lines. A change given only in prose is not applied. The maintainer lands at once the schedule,
-  `timeout-minutes`, the model, fallback models, `max-turns`, retries and safe-output `max` of an
-  agent's `.md`, and the cron and job time limits of a plain `.yml`; prompt text (no GitHub
-  expressions in new lines) lands after the PR reviewer approves it. It refuses a `run:` script,
-  permissions, network, tools, steps and triggers, and labels such an issue `needs-casper`: Casper or
-  the owner applies it by hand, so ask for a script change only when nothing else fixes the cause.
+  `timeout-minutes`, the model, fallback models, `max-turns` and safe-output `max` of an agent's
+  `.md`, and the cron and job time limits of a plain `.yml`; everything else inside
+  `.github/workflows/` (prompt text, `run:` scripts, steps, network, tools, triggers) lands after
+  the PR reviewer approves it. It refuses hard stops and closes such an issue: a line with a
+  secret, a model endpoint or key, a write permission or `id-token`, a removed permission, a GitHub
+  expression in a new prompt line, its own workflow. No human applies anything (the owner's
+  decision of 2026-12-13), so ask for a script change only when nothing simpler fixes the cause.
   Skip it when an open `workflow-change` issue already asks for the same.
-  Never ask for a wider permission, a new secret, a new network domain or a looser check.
+  Never ask for a wider permission, a new secret or a looser check.
 - **Code fixes:** an item in `process/improvements.md` (see step 2); the issue-worker builds it.
 
 ## 4. A failure that comes back becomes a rule
@@ -212,8 +197,8 @@ dates of every row you saw this run. Rows unchanged for 30 days go to the `## Ar
   the same: one comment with the cause, and close it when the cause is fixed or was one-off with
   good runs after it (link them).
 - **Your `workflow-change` issues:** the Workflow maintainer closes the ones it lands; close one
-  yourself when its patch is on `main` (the workflow source shows it). An issue labelled
-  `needs-casper` waits for Casper or the owner: leave it open and do not file it again. When the
+  yourself when its patch is on `main` (the workflow source shows it). An issue the
+  maintainer refused for a hard stop is closed: do not file it again. When the
   maintainer commented that a patch was not applied (its comment starts with `Workflow maintainer:`)
   or the PR reviewer sent it back, the maintainer will not try that issue again: close it, and open a
   corrected issue when the change is still

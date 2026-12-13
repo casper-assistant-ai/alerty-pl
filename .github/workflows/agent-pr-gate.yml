@@ -53,7 +53,7 @@ jobs:
       SECURITY_ALLOWED: '^dashboard/'
       DEPENDABOT_ALLOWED: '^server/requirements[a-z0-9-]*\.txt$'
       OWNER_FORBIDDEN: '^\.github/workflows/'
-      # scripts only Casper or the owner changes; the gate runs its own copies from main
+      # the team's guardrail scripts, which no agent changes; the gate runs its own copies from main
       PROTECTED: 'scripts/(workflow_change|gate_rules|pr_rules|lock_patches)\.py'
       # GitHub logins whose PRs the pipeline takes: the owner (kloba) and Casper (casper-assistant-ai)
       OWNERS: 'kloba casper-assistant-ai'
@@ -197,10 +197,11 @@ jobs:
                   echo "::endgroup::"; continue
                 fi
                 # the Workflow maintainer's script (runs with the deploy key, pinned by hash in
-                # workflow-maintainer.yml) and the rules this gate merges by: only Casper or the owner changes them
+                # workflow-maintainer.yml) and the rules this gate merges by: the team's guardrails, which no
+                # agent changes and nobody changes for the agents (no human in the loop since 2026-12-13)
                 prot=$(echo "$files" | grep -xE "$PROTECTED" || true)
                 if [ -n "$prot" ]; then
-                  request_fix "It changes $(echo $prot), which only Casper or the owner changes (the gate's own rules, or the Workflow maintainer's script that runs with the deploy key). Revert it."
+                  request_fix "It changes $(echo $prot): the gate's own rules or the Workflow maintainer's script, which runs with the deploy key. These are the team's guardrails: no agent changes them and no human applies such a change. Revert it and reach the goal within them."
                   echo "::endgroup::"; continue
                 fi;;
               dependabot)
