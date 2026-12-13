@@ -2,11 +2,19 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.7 (2026-12-13)
+
+### fix
+
+- **process:** a workflow dev-task is the issue-worker's ([d958939](https://github.com/casper-assistant-ai/alerty-pl/commit/d958939))
 
 ### test
 
 - **map:** node tests for the «24 h» and «Live» alert selection, moved to common.js (#459) ([ae6d3f7](https://github.com/casper-assistant-ai/alerty-pl/commit/ae6d3f7))
+
+### chore
+
+- **agents:** run on NVIDIA NIM with no human in the loop ([957e351](https://github.com/casper-assistant-ai/alerty-pl/commit/957e351))
 
 ## 1.37.6 (2026-12-13)
 

@@ -15,11 +15,29 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.37.7",
    "date": "2026-12-13",
-   "time": "2026-12-13T09:49:40Z",
-   "sha": "ae6d3f7",
+   "time": "2026-12-13T22:05:18+01:00",
+   "sha": "d958939",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "process",
+     "breaking": false,
+     "text": "a workflow dev-task is the issue-worker's",
+     "sha": "d958939",
+     "date": "2026-12-13",
+     "time": "2026-12-13T22:05:18+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "agents",
+     "breaking": false,
+     "text": "run on NVIDIA NIM with no human in the loop",
+     "sha": "957e351",
+     "date": "2026-12-13",
+     "time": "2026-12-13T22:01:34+01:00"
+    },
     {
      "type": "test",
      "scope": "map",
