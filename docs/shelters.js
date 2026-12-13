@@ -16,7 +16,6 @@ const DATA = "data/shelters/";
 const ACCESS = [0, 1, 2].map((i) => T("shel.acc." + i));
 const DETAIL_ZOOM = 12;   // from this zoom on the points themselves are drawn
 const NEAREST = 10;
-const WALK_KM = 2.5;      // up to this distance the navigation asks for a walking route
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
 const UA = navigator.userAgent;
@@ -259,27 +258,17 @@ function togglePick(on = !S.picking) {
 
 // ---------- navigation ----------
 // iOS has no system chooser for map apps, so the sheet is the chooser; on Android the geo: link
-// opens the system chooser of the installed map apps.
+// opens the system chooser of the installed map apps. The links, their order for the device and the
+// walking or driving route (RCB.WALK_KM) are the ones of common.js (RCB.shelterNavLinks).
 function navApps(p) {
-  const ll = `${p.lat},${p.lon}`;
-  const d = S.me ? RCB.km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
-  const walk = d != null && d <= WALK_KM;
-  const name = p.addr || T("shel.point");
-  const apple = { name: "Apple Maps", href: `https://maps.apple.com/?daddr=${ll}&dirflg=${walk ? "w" : "d"}&q=${encodeURIComponent(name)}` };
-  const google = { name: "Google Maps", href: `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${walk ? "walking" : "driving"}` };
-  const waze = { name: "Waze", href: `https://waze.com/ul?ll=${ll}&navigate=yes` };
-  const osm = { name: "OpenStreetMap", href: S.me
-    ? `https://www.openstreetmap.org/directions?engine=${walk ? "fossgis_osrm_foot" : "fossgis_osrm_car"}&route=${S.me.lat.toFixed(5)},${S.me.lon.toFixed(5)};${ll}`
-    : `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}` };
-  if (ANDROID) return [{ name: T("shel.nav.phone"), sub: T("shel.nav.phoneSub"), href: `geo:${ll}?q=${ll}(${encodeURIComponent(name)})`, main: true }, google, waze, osm];
-  if (IOS) return [{ ...apple, main: true }, google, waze];
-  return [{ ...google, main: true }, osm, apple];
+  return RCB.shelterNavLinks(p, S.me, ANDROID ? "android" : IOS ? "ios" : "other",
+    { point: T("shel.point"), phone: T("shel.nav.phone"), phoneSub: T("shel.nav.phoneSub") });
 }
 
 function navigate(p) {
   const dlg = $("#nav-sheet");
   const d = S.me ? RCB.km(S.me.lat, S.me.lon, p.lat, p.lon) : null;
-  $("#nav-to").textContent = (p.addr || T("shel.point")) + (d != null ? ` · ${fmtKm(d)}` : "") + (d != null ? " · " + T(d <= WALK_KM ? "shel.route.walk" : "shel.route.drive") : "");
+  $("#nav-to").textContent = (p.addr || T("shel.point")) + (d != null ? ` · ${fmtKm(d)}` : "") + (d != null ? " · " + T(d <= RCB.WALK_KM ? "shel.route.walk" : "shel.route.drive") : "");
   const ul = $("#nav-apps");
   ul.replaceChildren(...navApps(p).map((a) => {
     const link = h("a", { href: a.href, class: "app" + (a.main ? " main" : ""), target: a.href.startsWith("http") ? "_blank" : "_self", rel: "noopener" },

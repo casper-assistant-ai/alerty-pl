@@ -141,6 +141,33 @@ const RCB = (() => {
     return found.slice(0, k);
   }
 
+  // ---------- the navigation sheet of the shelters page (docs/shelters.js; shared with tests/common.test.mjs) ----------
+  // Up to this distance from the visitor, in km, the map apps are asked for a walking route; beyond it, for a
+  // driving one. The sheet's own line on the route (shel.route.walk / shel.route.drive) reads the same number.
+  const WALK_KM = 2.5;
+  // shelterNavLinks(point, me, platform, labels): the links the sheet under «Nawiguj» offers, in the order of the
+  // visitor's device. platform is "android" (the geo: link comes first: the system asks which installed map app
+  // to open), "ios" (Apple Maps first: iOS has no such chooser, so the sheet is the chooser) or anything else
+  // (Google Maps first: a desktop opens a web page). me is the visitor's location { lat, lon } or null: without
+  // it no distance is known, so the apps are set to driving and OpenStreetMap gets a pin of the point instead of
+  // a route. labels holds the page's texts: point (a point with no address), phone and phoneSub (the first entry
+  // on Android). Each entry is { name, href, main, sub? }; main marks the sheet's primary link.
+  function shelterNavLinks(point, me, platform, labels) {
+    const ll = `${point.lat},${point.lon}`;
+    const d = me ? km(me.lat, me.lon, point.lat, point.lon) : null;
+    const walk = d != null && d <= WALK_KM;
+    const name = point.addr || labels.point;
+    const apple = { name: "Apple Maps", href: `https://maps.apple.com/?daddr=${ll}&dirflg=${walk ? "w" : "d"}&q=${encodeURIComponent(name)}` };
+    const google = { name: "Google Maps", href: `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=${walk ? "walking" : "driving"}` };
+    const waze = { name: "Waze", href: `https://waze.com/ul?ll=${ll}&navigate=yes` };
+    const osm = { name: "OpenStreetMap", href: me
+      ? `https://www.openstreetmap.org/directions?engine=${walk ? "fossgis_osrm_foot" : "fossgis_osrm_car"}&route=${me.lat.toFixed(5)},${me.lon.toFixed(5)};${ll}`
+      : `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lon}#map=18/${point.lat}/${point.lon}` };
+    if (platform === "android") return [{ name: labels.phone, sub: labels.phoneSub, href: `geo:${ll}?q=${ll}(${encodeURIComponent(name)})`, main: true }, google, waze, osm];
+    if (platform === "ios") return [{ ...apple, main: true }, google, waze];
+    return [{ ...google, main: true }, osm, apple];
+  }
+
   const pad = (n) => String(n).padStart(2, "0");
   const fmtDay = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   // "2026-11-07" -> "07.11.2026"
@@ -684,7 +711,7 @@ const RCB = (() => {
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
-    readView, viewURL, compareQuery, compareURL, compareBack };
+    readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks };
 })();
 
 // docs/i18n.js (loaded before this file) brings the dictionaries; without them nothing is translated.

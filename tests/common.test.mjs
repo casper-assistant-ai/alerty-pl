@@ -672,6 +672,118 @@ test("km and the nearest search are the ones of common.js: shelters.js keeps no 
   assert.match(src, /\bRCB\.nearestPoints\(/, "does not take nearestPoints from RCB");
 });
 
+// The shelters page (docs/shelters.js) offers the map apps of the phone under «Nawiguj»: the links, their order
+// for the device and the walking or driving route lived in the page's navApps(), which needs Leaflet and the
+// page on load, so nothing ran them under node (dev-task #454). They are RCB.shelterNavLinks now; the page
+// passes its point, the visitor's location (or null), the platform and the texts of the interface language.
+const SHELTER = { lat: 52.2297, lon: 21.0122, addr: "Szkoła Podstawowa nr 5, ul. Grunwaldzka 15" };
+const LABELS = { point: "Punkt schronienia", phone: "Aplikacja z telefonu…", phoneSub: "system zapyta: Google Maps, Waze i inne" };
+const ADDRESS = "Szko%C5%82a%20Podstawowa%20nr%205%2C%20ul.%20Grunwaldzka%2015"; // the address as a link carries it
+// a visitor the given number of km due south of the shelter (a degree of latitude is about 111.19 km)
+const southOf = (p, km) => ({ lat: p.lat - km / 111.19, lon: p.lon });
+// how a link writes a location: latitude and longitude with five decimals
+const at = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+const hrefOf = (links, name) => links.find((a) => a.name === name).href;
+const namesOf = (links) => links.map((a) => a.name);
+const mainsOf = (links) => links.filter((a) => a.main).map((a) => a.name);
+
+test("shelterNavLinks orders the apps for the device and marks one as main: Android's geo: chooser first, iOS's Apple Maps, anything else Google Maps", () => {
+  const me = southOf(SHELTER, 5);
+  const android = RCB.shelterNavLinks(SHELTER, me, "android", LABELS);
+  assert.deepEqual(namesOf(android), ["Aplikacja z telefonu…", "Google Maps", "Waze", "OpenStreetMap"]);
+  assert.deepEqual(mainsOf(android), ["Aplikacja z telefonu…"], "the first entry alone is the main link");
+  assert.equal(android[0].sub, LABELS.phoneSub, "the geo: entry says that the system will ask which app");
+  assert.match(android[0].href, /^geo:52\.2297,21\.0122\?q=52\.2297,21\.0122\(/, "the geo: link carries the point");
+  const ios = RCB.shelterNavLinks(SHELTER, me, "ios", LABELS);
+  assert.deepEqual(namesOf(ios), ["Apple Maps", "Google Maps", "Waze"]);
+  assert.deepEqual(mainsOf(ios), ["Apple Maps"]);
+  assert.equal(ios.some((a) => a.sub !== undefined), false, "no entry of the iOS sheet carries a sub-line");
+  assert.equal(hrefOf(ios, "Waze"), hrefOf(android, "Waze"), "the device changes the order of the links, not a link");
+  for (const other of ["other", undefined]) {
+    const desktop = RCB.shelterNavLinks(SHELTER, me, other, LABELS);
+    assert.deepEqual(namesOf(desktop), ["Google Maps", "OpenStreetMap", "Apple Maps"], `platform ${other}`);
+    assert.deepEqual(mainsOf(desktop), ["Google Maps"], `platform ${other}`);
+    assert.equal(hrefOf(desktop, "Apple Maps"), hrefOf(ios, "Apple Maps"), `platform ${other}`);
+    assert.equal(hrefOf(desktop, "OpenStreetMap"), hrefOf(android, "OpenStreetMap"), `platform ${other}`);
+  }
+});
+
+test("shelterNavLinks asks for a walking route to a shelter 1 km away and for a driving one to a shelter 5 km away, in Apple Maps, Google Maps and OpenStreetMap alike", () => {
+  const near = southOf(SHELTER, 1), far = southOf(SHELTER, 5);
+  assert.ok(Math.abs(RCB.km(near.lat, near.lon, SHELTER.lat, SHELTER.lon) - 1) < 0.001, "the visitor is 1 km from the shelter");
+  assert.ok(Math.abs(RCB.km(far.lat, far.lon, SHELTER.lat, SHELTER.lon) - 5) < 0.001, "the visitor is 5 km from the shelter");
+  const walk = RCB.shelterNavLinks(SHELTER, near, "ios", LABELS), drive = RCB.shelterNavLinks(SHELTER, far, "ios", LABELS);
+  assert.equal(hrefOf(walk, "Apple Maps"), `https://maps.apple.com/?daddr=52.2297,21.0122&dirflg=w&q=${ADDRESS}`);
+  assert.equal(hrefOf(drive, "Apple Maps"), `https://maps.apple.com/?daddr=52.2297,21.0122&dirflg=d&q=${ADDRESS}`);
+  assert.equal(hrefOf(walk, "Google Maps"), "https://www.google.com/maps/dir/?api=1&destination=52.2297,21.0122&travelmode=walking");
+  assert.equal(hrefOf(drive, "Google Maps"), "https://www.google.com/maps/dir/?api=1&destination=52.2297,21.0122&travelmode=driving");
+  // OpenStreetMap is on the Android sheet (near) and on the desktop one (far): on foot near, by car far
+  assert.equal(hrefOf(RCB.shelterNavLinks(SHELTER, near, "android", LABELS), "OpenStreetMap"), `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${at(near)};52.2297,21.0122`);
+  assert.equal(hrefOf(RCB.shelterNavLinks(SHELTER, far, "other", LABELS), "OpenStreetMap"), `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${at(far)};52.2297,21.0122`);
+  // Waze picks the mode itself: the same link near and far
+  assert.equal(hrefOf(walk, "Waze"), "https://waze.com/ul?ll=52.2297,21.0122&navigate=yes");
+  assert.equal(hrefOf(drive, "Waze"), hrefOf(walk, "Waze"));
+});
+
+test("the switch sits at RCB.WALK_KM, 2.5 km: a visitor 2.4 km away is still on foot, one 2.6 km away goes by car", () => {
+  assert.equal(RCB.WALK_KM, 2.5);
+  const mode = (km) => new URL(hrefOf(RCB.shelterNavLinks(SHELTER, southOf(SHELTER, km), "ios", LABELS), "Google Maps")).searchParams.get("travelmode");
+  assert.equal(mode(2.4), "walking");
+  assert.equal(mode(2.6), "driving");
+});
+
+test("shelterNavLinks without the visitor's location sets Apple Maps and Google Maps to driving and gives OpenStreetMap a pin of the point", () => {
+  for (const me of [null, undefined]) for (const platform of ["android", "ios", "other"]) {
+    const how = `me ${me}, platform ${platform}`;
+    const links = RCB.shelterNavLinks(SHELTER, me, platform, LABELS);
+    assert.equal(hrefOf(links, "Google Maps"), "https://www.google.com/maps/dir/?api=1&destination=52.2297,21.0122&travelmode=driving", how);
+    assert.equal(links.some((a) => /\/directions|[?&]route=|dirflg=w|travelmode=walking/.test(a.href)), false, `${how}: no link asks for a route of the visitor`);
+    // Apple Maps is on the iOS sheet and the desktop one; OpenStreetMap on the Android sheet and the desktop one
+    if (platform !== "android") assert.equal(hrefOf(links, "Apple Maps"), `https://maps.apple.com/?daddr=52.2297,21.0122&dirflg=d&q=${ADDRESS}`, how);
+    // no route from nowhere: the pin of the point, at zoom 18
+    if (platform !== "ios") assert.equal(hrefOf(links, "OpenStreetMap"), "https://www.openstreetmap.org/?mlat=52.2297&mlon=21.0122#map=18/52.2297/21.0122", how);
+  }
+  // with a location, even 100 m away, the pin becomes a route on foot
+  const close = southOf(SHELTER, 0.1);
+  assert.equal(hrefOf(RCB.shelterNavLinks(SHELTER, close, "other", LABELS), "OpenStreetMap"), `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${at(close)};52.2297,21.0122`);
+});
+
+test("shelterNavLinks names the point by its address in the links, URL-encoded, or by the label the page passes when it has none", () => {
+  const android = RCB.shelterNavLinks(SHELTER, null, "android", LABELS);
+  assert.equal(android[0].href, `geo:52.2297,21.0122?q=52.2297,21.0122(${ADDRESS})`);
+  // an app reads the address back from its q parameter: the spaces, the comma and the Polish letter survive
+  assert.equal(new URL(android[0].href).searchParams.get("q"), `52.2297,21.0122(${SHELTER.addr})`);
+  const ios = RCB.shelterNavLinks(SHELTER, null, "ios", LABELS);
+  assert.equal(new URL(hrefOf(ios, "Apple Maps")).searchParams.get("q"), SHELTER.addr);
+  // an ampersand in an address stays part of the name and does not start a parameter of its own
+  const amp = { ...SHELTER, addr: "Piwnice & garaże, ul. Mickiewicza 2/4" };
+  const href = hrefOf(RCB.shelterNavLinks(amp, null, "other", LABELS), "Apple Maps");
+  assert.equal(new URL(href).searchParams.get("q"), amp.addr);
+  assert.deepEqual([...new URL(href).searchParams.keys()], ["daddr", "dirflg", "q"]);
+  // no address, or an empty one: the label of the page, in the language of the visitor
+  for (const point of ["Punkt schronienia", "Shelter point", "Пункт сховища"]) {
+    for (const p of [{ lat: 52.2297, lon: 21.0122 }, { lat: 52.2297, lon: 21.0122, addr: "" }]) {
+      const first = RCB.shelterNavLinks(p, null, "android", { ...LABELS, point })[0];
+      assert.equal(first.href, `geo:52.2297,21.0122?q=52.2297,21.0122(${encodeURIComponent(point)})`, JSON.stringify(p));
+    }
+  }
+  // nothing of a name stays raw in a link: no space and no letter outside ASCII
+  for (const a of [...android, ...ios, { href }]) assert.doesNotMatch(a.href, /[^!-~]/, a.href);
+});
+
+test("shelterNavLinks and WALK_KM are the ones of common.js: no page script keeps a map-app link or a walking limit of its own", () => {
+  // docs/shelters.js built the five links in its navApps(), under a `const WALK_KM = 2.5` of its own
+  const pages = readdirSync(new URL("../docs", import.meta.url)).filter((f) => f.endsWith(".js") && f !== "common.js");
+  for (const f of pages) {
+    const src = readFileSync(new URL("../docs/" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /maps\.apple\.com|google\.com\/maps|waze\.com|openstreetmap\.org\/directions|openstreetmap\.org\/\?mlat|`geo:\$/, `${f}: keeps a map-app link of its own`);
+  }
+  const src = readFileSync(new URL("../docs/shelters.js", import.meta.url), "utf8");
+  assert.match(src, /RCB\.shelterNavLinks\(\s*p,\s*S\.me,\s*ANDROID \? "android" : IOS \? "ios" : "other",/, "does not pass the point, the visitor's location and the platform to RCB.shelterNavLinks");
+  assert.doesNotMatch(src, /(?:^|[^\w.{])(?:const|let|var|function)\s+(?:shelterNavLinks|WALK_KM)\b/, "defines its own shelterNavLinks or WALK_KM");
+  assert.match(src, /d <= RCB\.WALK_KM/, "the sheet's line on the route does not read RCB.WALK_KM");
+});
+
 // The changelog page (docs/changelog.js) labels each release as major/minor/patch and groups its changes in the
 // page's order (breaking, feat, fix, perf, revert, other): both lived in docs/changelog.js where nothing ran them
 // under node. They are RCB.bumpOf and RCB.changeGroups now.
