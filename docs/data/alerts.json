@@ -4157,46 +4157,6 @@
    "started_at": "2026-10-15T00:00:00+02:00",
    "last_at": "2026-10-15T00:00:00+02:00",
    "parser": 1
-  },
-  {
-   "title": "Alert RCB - ćwiczenia (powiat łaski)",
-   "date": "2026-10-14",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIE: Dziś (14.10) w godz. 10:00-13:00 na terenie powiatu łaskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "lodzkie"
-      ],
-      "powiaty": [
-       "lodzkie/laski"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "wysłano do odbiorców na terenie powiatu łaskiego (woj.łódzkie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "lodzkie"
-    ],
-    "powiaty": [
-     "lodzkie/laski"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---cwiczenia-powiat-laski",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---cwiczenia-powiat-laski",
-   "intro": "",
-   "status": "ended",
-   "started_at": "2026-10-14T10:00:00+02:00",
-   "last_at": "2026-10-14T00:00:00+02:00",
-   "parser": 1
   }
  ]
 }
