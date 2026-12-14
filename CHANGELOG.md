@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** daily-status, parser-doctor, process-retro, process-doctor, agent-coach: timeout-minutes + (#471) ([05f6853](https://github.com/casper-assistant-ai/alerty-pl/commit/05f6853))
+
 ## 1.37.7 (2026-12-13)
 
 ### fix

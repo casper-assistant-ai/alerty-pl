@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-14",
+   "time": "2026-12-14T06:30:29Z",
+   "sha": "05f6853",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "daily-status, parser-doctor, process-retro, process-doctor, agent-coach: timeout-minutes + (#471)",
+     "sha": "05f6853",
+     "date": "2026-12-14",
+     "time": "2026-12-14T06:30:29Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.7",
    "date": "2026-12-13",
    "time": "2026-12-13T22:05:18+01:00",
