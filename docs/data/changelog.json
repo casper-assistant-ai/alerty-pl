@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-14",
-   "time": "2026-12-14T06:30:29Z",
-   "sha": "05f6853",
+   "time": "2026-12-14T15:16:34Z",
+   "sha": "c989c36",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "agent-pr-gate.yml: Dependabot may update the dashboard lock file (#474)",
+     "sha": "c989c36",
+     "date": "2026-12-14",
+     "time": "2026-12-14T15:16:34Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",

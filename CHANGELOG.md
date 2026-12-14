@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **workflows:** agent-pr-gate.yml: Dependabot may update the dashboard lock file (#474) ([c989c36](https://github.com/casper-assistant-ai/alerty-pl/commit/c989c36))
 - **workflows:** daily-status, parser-doctor, process-retro, process-doctor, agent-coach: timeout-minutes + (#471) ([05f6853](https://github.com/casper-assistant-ai/alerty-pl/commit/05f6853))
 
 ## 1.37.7 (2026-12-13)
