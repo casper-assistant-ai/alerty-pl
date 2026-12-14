@@ -266,6 +266,7 @@ with its evidence (runs, issues). Its ledger is `process/failure-patterns.md`. E
   provider-overload rows of `process/failure-patterns.md` [provider-overload, issue-worker run
   45528108383 lost 73 turns and 17 minutes; process-doctor run 45458842781 ended green with issue
   #113 sent and the rule it cites never pushed].
+- every agent: several agents dying at once in activation («Neither CODEX_API_KEY nor OPENAI_API_KEY secret is set») is a missing API-key secret on the runner, not a task to diagnose: one ledger row, no per-agent hunting, and it clears with the secret [engine-crash, 11 runs of 6 agents on 2026-12-13 21:02-21:06 UTC at the switch to NIM, every later run of the report green]
 - region-keeper: take at most 5 items of `unmatched.json` a run (the first five; the rest wait for
   the next day), never audit `alerts.json`, and call `noop` at once when the file is empty
   [timeout, region-keeper runs 45227118220 and 45447715342: 22 minutes on the 20-minute limit,
