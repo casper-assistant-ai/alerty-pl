@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-14",
-   "time": "2026-12-14T15:16:34Z",
-   "sha": "c989c36",
+   "date": "2026-12-15",
+   "time": "2026-12-15T02:53:18Z",
+   "sha": "c4ff458",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger the activation engine-crash wave and its rule (#479)",
+     "sha": "c4ff458",
+     "date": "2026-12-15",
+     "time": "2026-12-15T02:53:18Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
