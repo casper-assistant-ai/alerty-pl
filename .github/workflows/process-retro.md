@@ -85,7 +85,7 @@ safe-outputs:
         OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-timeout-minutes: 45
+timeout-minutes: 55
 ---
 
 # Process retro
