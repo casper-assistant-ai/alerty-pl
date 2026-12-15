@@ -219,12 +219,10 @@ function locate() {
 }
 
 async function geocode(q) {
-  const url = "https://nominatim.openstreetmap.org/search?" + new URLSearchParams({
-    q, format: "jsonv2", countrycodes: "pl", limit: "5", "accept-language": "pl", addressdetails: "0",
-  });
+  const url = "https://nominatim.openstreetmap.org/search?" + RCB.geocodeQuery(q);
   const r = await fetch(url, { headers: { Accept: "application/json" } });
   if (!r.ok) throw new Error(T("shel.err.geosvc", { status: r.status }));
-  return (await r.json()).map((x) => ({ lat: +x.lat, lon: +x.lon, name: x.display_name.split(", ").filter((t) => !/^(Polska|województwo |\d\d-\d{3}$)/.test(t)).slice(0, 3).join(", ") }));
+  return (await r.json()).map((x) => ({ lat: +x.lat, lon: +x.lon, name: RCB.placeLabel(x.display_name) }));
 }
 
 async function onSearch(e) {

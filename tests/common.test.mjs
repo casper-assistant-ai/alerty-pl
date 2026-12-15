@@ -1038,3 +1038,34 @@ test("alertsOf and mapAlerts are the ones of common.js: app.js keeps no copy of 
   assert.doesNotMatch(src, /a\.status === "active" \|\| a\.status === "planned"/, "filters the active rows of the copy itself");
 });
 
+test("geocodeQuery asks Nominatim for five results of Poland, in Polish, with no address breakdown", () => {
+  // the query the shelters page's address search sends (dev-task #481): one place per line below
+  const params = new URLSearchParams(RCB.geocodeQuery("Marszałkowska 1, Warszawa"));
+  assert.deepEqual([...params.keys()].sort(),
+    ["accept-language", "addressdetails", "countrycodes", "format", "limit", "q"]);
+  assert.equal(params.get("q"), "Marszałkowska 1, Warszawa");
+  assert.equal(params.get("format"), "jsonv2");
+  assert.equal(params.get("countrycodes"), "pl");
+  assert.equal(params.get("limit"), "5");
+  assert.equal(params.get("accept-language"), "pl");
+  assert.equal(params.get("addressdetails"), "0");
+});
+
+test("placeLabel drops the country, the voivodeship and postal codes, and keeps at most three parts", () => {
+  assert.equal(RCB.placeLabel("Marszałkowska 1, Śródmieście, Warszawa, województwo mazowieckie, 00-001, Polska"),
+    "Marszałkowska 1, Śródmieście, Warszawa");
+  // more than three parts left after the cleanup: the label is cut at three
+  assert.equal(RCB.placeLabel("Rynek, Stare Miasto, Gliwice, śląskie, województwo śląskie, 44-100, Polska"),
+    "Rynek, Stare Miasto, Gliwice");
+  // nothing to drop: the name comes back whole
+  assert.equal(RCB.placeLabel("Kraków, małopolskie"), "Kraków, małopolskie");
+});
+
+test("geocodeQuery and placeLabel are the ones of common.js: shelters.js keeps no copy of them", () => {
+  const src = readFileSync(new URL("../docs/shelters.js", import.meta.url), "utf8");
+  assert.match(src, /RCB\.geocodeQuery\(q\)/, "geocode() does not build its query with RCB.geocodeQuery");
+  assert.match(src, /RCB\.placeLabel\(x\.display_name\)/, "the results are not labelled with RCB.placeLabel");
+  assert.doesNotMatch(src, /display_name\.split/, "splits display_name itself");
+  assert.doesNotMatch(src, /countrycodes/, "builds the Nominatim query itself");
+});
+
