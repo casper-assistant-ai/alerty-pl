@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### test
+
+- **parser:** add tests for three uncovered alert kinds (#507) ([304e6ff](https://github.com/casper-assistant-ai/alerty-pl/commit/304e6ff))
+
 ### build
 
 - **deps:** vite 8.3.7 and cross-spawn 7.1.2 in the vendored dashboard, and Dependabot may do it next time ([ac3c4cf](https://github.com/casper-assistant-ai/alerty-pl/commit/ac3c4cf))

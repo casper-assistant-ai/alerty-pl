@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T22:42:03+01:00",
-   "sha": "ac3c4cf",
+   "time": "2026-12-16T21:44:27Z",
+   "sha": "304e6ff",
    "changes": [
+    {
+     "type": "test",
+     "scope": "parser",
+     "breaking": false,
+     "text": "add tests for three uncovered alert kinds (#507)",
+     "sha": "304e6ff",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:44:27Z"
+    },
     {
      "type": "build",
      "scope": "deps",
