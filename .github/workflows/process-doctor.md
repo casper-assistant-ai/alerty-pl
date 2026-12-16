@@ -147,12 +147,15 @@ not a failure.
 ## 2. Find the cause of each failure group
 
 Group by agent and signature. For each group decide, in one line with the run ids as evidence:
-- **Outside, already handled:** the model's signatures above, a network blip with green runs after
-  it, or a cause the ledger marks fixed and no failure came after the fix. Nothing to change.
+- **Outside, already handled:** the model's signatures above, one failure or a network blip with a good
+  run after it (the report says so beside the run), or a cause the ledger marks fixed and no failure
+  came after the fix. Nothing to change.
 - **Process cause:** the agent's job is too big for its time (`timeout`, or the longest good run
   near the limit), it loops or exhausts turns, its prompt asks for something its tools or
   safe outputs cannot do, a limit (`max:`) is too low, two agents fight over the same issue or PR.
-- **Plain workflow:** its last lines name the step and the error. A wrong step, permission or argument
+- **Plain workflow:** when «Its last run» is `success`, it works again: count it and ask for no change
+  (#501 asked for one half an hour after the fix). Otherwise its last lines name the step and the
+  error. A wrong step, permission or argument
   in the `.yml` is a workflow change (step 3); a broken script is a code cause; a service outside
   (gov.pl, OpenStreetMap) that answers again by now is outside.
 - **Code cause:** a script the agent runs is broken (scripts/**): that is product work, put it in

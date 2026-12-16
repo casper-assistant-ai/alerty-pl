@@ -438,6 +438,17 @@ class Summary(unittest.TestCase):
         self.assertIn("#96", md)
         self.assertIn("timed out after 20 minutes", md)
 
+    def test_a_failure_with_a_good_run_after_it_says_so(self):
+        # #501 (2026-12-16): the doctor asked for a change to «CAO validation», which had been green for half an hour
+        bad, good = run(1, "failure", CRASH, at="2026-11-23T08:00:00Z", signals=["exited with code 1"]), run(2, "success", [job("agent", "success")], at="2026-11-24T09:30:00Z")
+        md = af.markdown(self.rep([good, bad]))
+        self.assertIn("| 1 | 1 | good, 11-24 09:30 |", md)
+        self.assertIn("`engine-crash`, a good run came after it", md)
+        md = af.markdown(self.rep([bad, dict(good, created_at="2026-11-22T09:30:00Z")]))
+        self.assertIn("| 1 | 1 | failed, 11-23 08:00 |", md)
+        self.assertNotIn("a good run came after it", md)
+        self.assertIn("| 0 | 0 | - |", af.markdown(self.rep([])))
+
     def test_step_limit_is_a_timeout_without_a_log(self):
         # site-fixer 45248741714: no log read, the step's 25m12s of 25 minutes name the signature
         rep = self.rep([run(1, "failure", STEP_LIMIT, at="2026-11-23T19:35:00Z")], timeout=25)

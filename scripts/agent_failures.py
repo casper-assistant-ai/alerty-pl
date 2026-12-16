@@ -470,6 +470,7 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
                          for r, steps in runs if r.get("signals") is not None]
             continue
         ok = bad = 0
+        ends = []               # when each run started and whether it was good
         mins, own = [], []      # the agent job's minutes; `own` without the runs that the model ended
         for r in wf["runs"]:
             if r.get("status") != "completed" or r.get("conclusion") in NEUTRAL:
@@ -479,6 +480,7 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
             if m is not None:
                 mins.append(m)
             steps = failed_steps(r.get("jobs"), wf["timeout"]) if r.get("conclusion") != "success" else []
+            ends.append((r.get("created_at") or "", "failed" if steps else "good"))
             if not steps:
                 ok += 1
                 own += [m] if m is not None else []
@@ -503,7 +505,7 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
         agents.append({"workflow": wf["name"], "file": wf["file"], "ok": ok, "failed": bad,
                        "fail_rate": round(bad / (ok + bad), 2) if ok + bad else 0.0,
                        "median_minutes": statistics.median(mins) if mins else None,
-                       "longest_minutes": longest, "timeout_minutes": wf["timeout"],
+                       "longest_minutes": longest, "timeout_minutes": wf["timeout"], "last": max(ends, default=None),
                        "near_timeout": longest is not None and longest >= 0.85 * wf["timeout"]})
     signatures = []
     for s in sorted(sigs.values(), key=lambda x: -x["runs"]):
@@ -525,10 +527,11 @@ def markdown(rep):
     if rep.get("long_rows"):
         L += [f"(rows of process/failure-patterns.md over {ROW_LIMIT} characters, shorten them in this run's PR: {'; '.join(rep['long_rows'])})"]
     L += ["## Agents", "",
-         "| Agent | OK | Failed | Fail rate | Median agent min | Longest | Timeout | Near timeout |",
-         "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+         "| Agent | OK | Failed | Last run | Fail rate | Median agent min | Longest | Timeout | Near timeout |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for a in sorted(rep["agents"], key=lambda a: (-a["failed"], a["workflow"])):
-        L.append(f"| {a['workflow']} | {a['ok']} | {a['failed']} | {int(a['fail_rate'] * 100)}% | "
+        last = f"{a['last'][1]}, {a['last'][0][5:16].replace('T', ' ')}" if a.get("last") else "-"
+        L.append(f"| {a['workflow']} | {a['ok']} | {a['failed']} | {last} | {int(a['fail_rate'] * 100)}% | "
                  f"{a['median_minutes'] if a['median_minutes'] is not None else '-'} | "
                  f"{a['longest_minutes'] if a['longest_minutes'] is not None else '-'} | {a['timeout_minutes']} | "
                  f"{'**yes**' if a['near_timeout'] else 'no'} |")
@@ -548,12 +551,14 @@ def markdown(rep):
     L += ["", "## Open agent-tooling issues", ""]
     L += [f"- #{i['number']} {i['title']} (labels: {', '.join(i['labels'])}; "
           f"process-doctor commented: {'yes' if i['doctor_commented'] else 'no'})" for i in rep["open_issues"]] or ["None."]
+    well = {w["workflow"] for w in rep.get("plain") or [] if w["last"] == "success"} | {a["workflow"] for a in rep["agents"] if a.get("last") and a["last"][1] == "good"}
     L += ["", "## Failed runs, newest first", ""]
     for f in rep["failures"][:40]:
         L.append(f"### {f['workflow']}: run {f['run']}, {(f['created_at'] or '')[:16].replace('T', ' ')} UTC, {f['event']}, "
                  + ("plain workflow" if f.get("plain") else f"agent {f['agent_minutes'] if f['agent_minutes'] is not None else '?'} min")
                  + f", `{f['signature']}`"
-                 f"{', the first attempt of a re-run that was under way' if f.get('rerun') else ''}")
+                 f"{', the first attempt of a re-run that was under way' if f.get('rerun') else ''}"
+                 f"{', a good run came after it' if f['workflow'] in well else ''}")
         L.append(f"{f['url']}  ")
         L.append("Failed steps: " + "; ".join(f["steps"]))
         if f["errors"]:
