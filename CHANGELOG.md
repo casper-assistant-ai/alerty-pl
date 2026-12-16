@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### test
 
+- **toolchain:** no argument named after secrets, which CodeQL took for a stored one ([f192114](https://github.com/casper-assistant-ai/alerty-pl/commit/f192114))
 - **shelters:** the geocode query and label come from common.js, with node tests (#486) ([dd82970](https://github.com/casper-assistant-ai/alerty-pl/commit/dd82970))
 
 ### ci

@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T12:58:35+01:00",
-   "sha": "b523f66",
+   "time": "2026-12-16T21:36:49+01:00",
+   "sha": "f192114",
    "changes": [
+    {
+     "type": "test",
+     "scope": "toolchain",
+     "breaking": false,
+     "text": "no argument named after secrets, which CodeQL took for a stored one",
+     "sha": "f192114",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:36:49+01:00"
+    },
     {
      "type": "ci",
      "scope": "clock",
