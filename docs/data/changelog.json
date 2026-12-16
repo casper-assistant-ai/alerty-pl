@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T21:52:16Z",
-   "sha": "f11f501",
+   "time": "2026-12-16T23:36:02Z",
+   "sha": "b054141",
    "changes": [
+    {
+     "type": "test",
+     "scope": "agents",
+     "breaking": false,
+     "text": "add prompt injection test cases for agent workflows (#518)",
+     "sha": "b054141",
+     "date": "2026-12-16",
+     "time": "2026-12-16T23:36:02Z"
+    },
+    {
+     "type": "docs",
+     "scope": "process",
+     "breaking": false,
+     "text": "add WORKFLOW_DEPLOY_KEY rotation policy to improvements backlog (#519)",
+     "sha": "de3e7be",
+     "date": "2026-12-16",
+     "time": "2026-12-16T23:35:26Z"
+    },
     {
      "type": "style",
      "scope": "site",

@@ -4,12 +4,17 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### docs
+
+- **process:** add WORKFLOW_DEPLOY_KEY rotation policy to improvements backlog (#519) ([de3e7be](https://github.com/casper-assistant-ai/alerty-pl/commit/de3e7be))
+
 ### style
 
 - **site:** remove blink animation, improve skip link & raid-tick focus (#508) ([f11f501](https://github.com/casper-assistant-ai/alerty-pl/commit/f11f501))
 
 ### test
 
+- **agents:** add prompt injection test cases for agent workflows (#518) ([b054141](https://github.com/casper-assistant-ai/alerty-pl/commit/b054141))
 - **parser:** add tests for three uncovered alert kinds (#507) ([304e6ff](https://github.com/casper-assistant-ai/alerty-pl/commit/304e6ff))
 
 ### build
