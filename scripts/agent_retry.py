@@ -257,16 +257,18 @@ def explain(repo, jobs):
 
 
 def outdated(repo, workflow, run):
-    """Whether a scheduled or dispatched run should be dispatched anew: its lock file changed on main after it
-    started. The new run starts after that change, so it is re-run, not dispatched, when it fails in turn."""
+    """Whether a scheduled or dispatched run should be dispatched anew: main has another lock file than the commit
+    it ran on. The files are compared, not the dates: a commit's date says when it was made, and the repair made at
+    11:32 UTC on 2026-12-16 reached main at 20:33, so a run of 19:49 was re-run with the old models. The new run
+    has main's lock file, so it is re-run, not dispatched, when it fails in turn."""
     if run.get("event") not in ("schedule", "workflow_dispatch") or workflow["name"] in NEEDS_INPUT:
         return False
     try:
-        last = gh(f"repos/{repo}/commits?path={workflow['path']}&per_page=1")
+        own, main = (gh(f"repos/{repo}/contents/{workflow['path']}?ref={ref}")["sha"] for ref in (run["head_sha"], "main"))
     except RuntimeError as e:
-        print(f"  the commits of {workflow['path']} not read: {e}", file=sys.stderr)
+        print(f"  {workflow['path']} of run {run['id']} and of main not compared: {e}", file=sys.stderr)
         return False
-    return bool(last) and _time(last[0]["commit"]["committer"]["date"]) > _time(run["created_at"])
+    return own != main
 
 
 def dispatch(repo, workflow_id, post=None):

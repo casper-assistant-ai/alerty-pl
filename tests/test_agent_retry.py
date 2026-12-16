@@ -81,7 +81,8 @@ STOPPED_LOG = answer("10:00:00", "10:00:30") + answer("10:00:31", "10:01:00", "s
 
 def run(i, at, conclusion="failure", status="completed", event="schedule", attempt=1, title="Issue worker", ended=None):
     return {"id": i, "created_at": at, "updated_at": ended or at, "status": status, "conclusion": conclusion,
-            "event": event, "run_attempt": attempt, "display_title": title, "html_url": f"https://example.test/{i}"}
+            "event": event, "run_attempt": attempt, "display_title": title, "html_url": f"https://example.test/{i}",
+            "head_sha": "0ld"}
 
 
 class ApiError(unittest.TestCase):
@@ -215,14 +216,14 @@ class Pi(unittest.TestCase):
         self.assertIsNone(ar.superseded(self.run, [dict(tried, id=2, created_at="2026-12-16T10:40:00Z")]))
 
     def scan(self, event, changed, name="Process doctor", keeper="2026-12-16T10:20:00Z", now=None, log=REFUSED_LOG):
-        """One scan over one failed run of `event` whose lock file changed on main at `changed`: what it started.
-        The Model keeper ran last at `keeper`."""
+        """One scan over one failed run of `event`: what it started. `changed`: main has another lock file than the
+        commit of the run. The Model keeper ran last at `keeper`."""
         asked, started = [], []
         saved = (ar.agents, ar.gh, ar._post)
         answers = {"/workflows/5/runs?": {"workflow_runs": [dict(self.run, event=event)]}, "/jobs?": {"jobs": json.loads(json.dumps(GREEN))},
                    "/check-runs/72/annotations": NO_OUTPUT, "/jobs/71/logs": log,
                    "/agent-models.yml/runs": {"workflow_runs": [{"created_at": keeper}] if keeper else []},
-                   "/commits?path=x.lock.yml": [{"commit": {"committer": {"date": changed}}}]}
+                   "/contents/x.lock.yml?ref=0ld": {"sha": "a"}, "/contents/x.lock.yml?ref=main": {"sha": "b" if changed else "a"}}
         try:
             ar.agents = lambda repo: [{"id": 5, "name": name, "path": "x.lock.yml"}]
             ar.gh = lambda path, raw=False: (asked.append(path), next(v for k, v in answers.items() if k in path))[1]
@@ -234,28 +235,27 @@ class Pi(unittest.TestCase):
 
     def test_a_run_whose_workflow_changed_since_is_dispatched_anew(self):
         # a re-run keeps the lock file of its own commit, so it would meet the same model again
-        started, lines = self.scan("schedule", "2026-12-16T10:45:00Z")
+        started, lines = self.scan("schedule", True)
         self.assertEqual(started, ["repos/o/r/actions/workflows/5/dispatches"])
         self.assertIn("a new run started on main", lines[0])
-        self.assertEqual(self.scan("workflow_dispatch", "2026-12-16T10:45:00Z")[0], started)
+        self.assertEqual(self.scan("workflow_dispatch", True)[0], started)
         rerun = ["repos/o/r/actions/runs/1/rerun"]
-        self.assertEqual(self.scan("schedule", "2026-12-16T09:45:00Z")[0], rerun)            # not changed since
-        self.assertEqual(self.scan("workflow_run", "2026-12-16T10:45:00Z")[0], rerun)         # only a re-run keeps its event
-        self.assertEqual(self.scan("workflow_dispatch", "2026-12-16T10:45:00Z", "CI doctor")[0], rerun)  # and its input
+        self.assertEqual(self.scan("schedule", False)[0], rerun)                             # the same file
+        self.assertEqual(self.scan("workflow_run", True)[0], rerun)                          # only a re-run keeps its event
+        self.assertEqual(self.scan("workflow_dispatch", True, "CI doctor")[0], rerun)        # and its input
 
 
     def test_a_run_its_model_ended_starts_the_model_keeper(self):
         rerun, wake = "repos/o/r/actions/runs/1/rerun", "repos/o/r/actions/workflows/agent-models.yml/dispatches"
-        late = "2026-12-16T09:45:00Z"
-        started, lines = self.scan("schedule", late, keeper="2026-12-16T09:25:00Z")
+        started, lines = self.scan("schedule", False, keeper="2026-12-16T09:25:00Z")
         self.assertEqual(started, [rerun, wake])
         self.assertIn("the Model keeper started", lines[-1])
-        self.assertEqual(self.scan("schedule", late, keeper=None)[0], [rerun, wake])        # it never ran
-        self.assertEqual(self.scan("schedule", late)[0], [rerun])                           # it ran within the hour
+        self.assertEqual(self.scan("schedule", False, keeper=None)[0], [rerun, wake])        # it never ran
+        self.assertEqual(self.scan("schedule", False)[0], [rerun])                           # it ran within the hour
         day = dt.datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
-        self.assertEqual(self.scan("schedule", late, keeper=None, now=day)[0], [rerun])     # the failure is hours old
+        self.assertEqual(self.scan("schedule", False, keeper=None, now=day)[0], [rerun])     # the failure is hours old
         gave_up = answer("10:00:00", "10:00:30") + call("10:00:30", "mcp__safeoutputs__report_incomplete", reason="no access") + SETTLED
-        self.assertEqual(self.scan("schedule", late, keeper=None, log=gave_up)[0], [])      # not the model's doing
+        self.assertEqual(self.scan("schedule", False, keeper=None, log=gave_up)[0], [])      # not the model's doing
 
 
 class Stagger(unittest.TestCase):
@@ -270,7 +270,7 @@ class Stagger(unittest.TestCase):
         saved = (ar.agents, ar.gh, ar.agent_log, ar.rerun)
         try:
             ar.agents = lambda repo: wfs
-            ar.gh = lambda path, raw=False: ([] if "/commits?" in path else {"jobs": AGENT_FAILED} if "/jobs" in path
+            ar.gh = lambda path, raw=False: ({"sha": "a"} if "/contents/" in path else {"jobs": AGENT_FAILED} if "/jobs" in path
                                              else {"workflow_runs": [{"created_at": "2026-11-25T20:00:00Z"}]} if ar.KEEPER in path
                                              else {"workflow_runs": runs[int(path.split("/workflows/")[1].split("/")[0])]})
             ar.agent_log = lambda repo, jobs: QUOTA_LOG
