@@ -17,6 +17,8 @@ on:
       run_id:
         description: "Id of the failed run"
         required: true
+# a good run needs no doctor: until 2026-12-16 each run of the three that ended well cost a session of ten minutes too
+if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out'
 permissions:
   actions: read
   contents: read

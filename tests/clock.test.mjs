@@ -1,7 +1,7 @@
 // The chain of .github/workflows/clock.yml: its script is read from the workflow file and run against a stand-in for GitHub.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const FILE = readFileSync(new URL("../.github/workflows/clock.yml", import.meta.url), "utf8");
 const SCRIPT = FILE.slice(FILE.indexOf("script: |\n") + 10).split("\n").map((l) => l.slice(12)).join("\n");
@@ -55,4 +55,15 @@ test("the run waits in the environment «clock», makes no deployment and runs o
   assert.match(FILE, /\n {4}environment:\n {6}name: clock\n {6}deployment: false/);
   assert.match(FILE, /\n {4}if: github\.ref == 'refs\/heads\/main'\n/);
   assert.doesNotMatch(FILE, /\n {2}schedule:/);      // a scheduled run would wait behind the chain and be cancelled by its next link
+});
+
+test("no agent opens a session after a good run of another workflow: the Clock alone ends fifty of them a day", () => {
+  // until 2026-12-16 the CI doctor spent ten minutes of the model on every run of CI, Update data and the gate that ended well
+  const dir = new URL("../.github/workflows/", import.meta.url);
+  const woken = readdirSync(dir).filter((f) => f.endsWith(".lock.yml") && /\n {2}workflow_run:\n/.test(readFileSync(new URL(f, dir), "utf8")));
+  assert.ok(woken.includes("ci-doctor.lock.yml"));
+  for (const f of woken) {
+    const job = /\n {2}pre_activation:\n(.*?)\n {4}steps:/s.exec(readFileSync(new URL(f, dir), "utf8"));
+    assert.match(job[1], /\n {4}if: >?[^]*github\.event\.workflow_run\.conclusion == 'failure'/, f);
+  }
 });
