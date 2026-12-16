@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-15",
-   "time": "2026-12-15T08:47:42Z",
-   "sha": "a9818aa",
+   "date": "2026-12-16",
+   "time": "2026-12-16T02:33:45Z",
+   "sha": "dd82970",
    "changes": [
+    {
+     "type": "test",
+     "scope": "shelters",
+     "breaking": false,
+     "text": "the geocode query and label come from common.js, with node tests (#486)",
+     "sha": "dd82970",
+     "date": "2026-12-16",
+     "time": "2026-12-16T02:33:45Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",

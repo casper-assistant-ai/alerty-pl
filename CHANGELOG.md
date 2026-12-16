@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### test
+
+- **shelters:** the geocode query and label come from common.js, with node tests (#486) ([dd82970](https://github.com/casper-assistant-ai/alerty-pl/commit/dd82970))
+
 ### ci
 
 - **workflows:** process-retro, daily-status: timeout-minutes +10 (#480) ([a9818aa](https://github.com/casper-assistant-ai/alerty-pl/commit/a9818aa))
