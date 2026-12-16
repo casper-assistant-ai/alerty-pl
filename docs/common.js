@@ -168,6 +168,17 @@ const RCB = (() => {
     return [{ ...google, main: true }, osm, apple];
   }
 
+  // ---------- the address search of the shelters page (docs/shelters.js; shared with tests/common.test.mjs) ----------
+  // geocodeQuery(q): the Nominatim request for a place in Poland: five results, Poland only, in Polish, no
+  // address breakdown (the page keeps its own short label instead, placeLabel below).
+  const geocodeQuery = (q) => new URLSearchParams({
+    q, format: "jsonv2", countrycodes: "pl", limit: "5", "accept-language": "pl", addressdetails: "0",
+  }).toString();
+  // placeLabel(display_name): the Nominatim name shortened for the page: «Polska», every «województwo ...» part
+  // and every postal code dropped, at most three of the remaining parts kept.
+  const placeLabel = (displayName) => String(displayName).split(", ")
+    .filter((part) => !/^(Polska|województwo |\d\d-\d{3}$)/.test(part)).slice(0, 3).join(", ");
+
   const pad = (n) => String(n).padStart(2, "0");
   const fmtDay = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
   // "2026-11-07" -> "07.11.2026"
@@ -796,7 +807,7 @@ const RCB = (() => {
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
-    readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks };
+    readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks, geocodeQuery, placeLabel };
 })();
 
 // docs/i18n.js (loaded before this file) brings the dictionaries; without them nothing is translated.
