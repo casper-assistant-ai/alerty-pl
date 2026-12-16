@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T06:58:35Z",
-   "sha": "ad7e39d",
+   "time": "2026-12-16T12:58:35+01:00",
+   "sha": "b523f66",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "clock",
+     "breaking": false,
+     "text": "the repository keeps its own time, since GitHub drops most scheduled runs",
+     "sha": "b523f66",
+     "date": "2026-12-16",
+     "time": "2026-12-16T12:58:35+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "agents",
+     "breaking": false,
+     "text": "the models, the retries and the compiler look after themselves",
+     "sha": "e522ecf",
+     "date": "2026-12-16",
+     "time": "2026-12-16T12:32:52+01:00"
+    },
     {
      "type": "chore",
      "scope": "process",

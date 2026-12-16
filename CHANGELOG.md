@@ -10,6 +10,8 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **clock:** the repository keeps its own time, since GitHub drops most scheduled runs ([b523f66](https://github.com/casper-assistant-ai/alerty-pl/commit/b523f66))
+- **agents:** the models, the retries and the compiler look after themselves ([e522ecf](https://github.com/casper-assistant-ai/alerty-pl/commit/e522ecf))
 - **workflows:** ci-doctor, issue-triage, site-fixer, parser-doctor, issue-worker, process-doctor: timeout- (#491) ([5bb5cf1](https://github.com/casper-assistant-ai/alerty-pl/commit/5bb5cf1))
 - **workflows:** process-retro, daily-status: timeout-minutes +10 (#480) ([a9818aa](https://github.com/casper-assistant-ai/alerty-pl/commit/a9818aa))
 - **workflows:** agent-pr-gate.yml: Dependabot may update the dashboard lock file (#474) ([c989c36](https://github.com/casper-assistant-ai/alerty-pl/commit/c989c36))
