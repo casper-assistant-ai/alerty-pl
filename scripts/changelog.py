@@ -206,6 +206,27 @@ def cut(subject):
     return i if i >= 0 else None
 
 
+DANGLING = set("a an and as at but by for from in into its no not of on or over so than that the then to when which while with without".split())
+
+
+def whole(title):
+    """The finished parts of a title that the tooling cut, or the title itself: up to its last comma or semicolon, or to
+    its last finished word when that would lose more than half. The Agent PR gate puts it on the PR: the subject on main
+    is made of it, and a fix attempt of a model for a few characters would be a waste (#502, 2026-12-16)."""
+    n = cut(title)
+    if n is None:
+        return title
+    head = title[:n].rstrip()
+    stop = max(head.rfind(", "), head.rfind("; "))
+    head = head[:stop] if stop > len(head) // 2 else head.rpartition(" ")[0]
+    if head.count("(") > head.count(")"):
+        head = head[:head.rfind("(")]
+    words = head.rstrip(" ,;:-").split(" ")
+    while len(words) > 2 and words[-1].lower() in DANGLING:
+        words.pop()
+    return " ".join(words).rstrip(" ,;:-")
+
+
 def lint_subjects(subjects):
     bad = [(s, cut(s)) for s in subjects if not SKIP.match(s) and (parse(s) is None or cut(s) is not None)]
     whole = [s for s, n in bad if n is None]
@@ -233,6 +254,7 @@ def main():
     lt = sub.add_parser("lint")
     lt.add_argument("range", nargs="?")
     lt.add_argument("--title")
+    sub.add_parser("whole").add_argument("--title", required=True)
     a = ap.parse_args()
     if a.cmd == "build":
         print(build(a.repo), "releases")
@@ -250,6 +272,8 @@ def main():
             return lint_subjects([a.title])
         subjects = [s for s in git("log", "--no-merges", "--format=%s", a.range or "HEAD~1..HEAD").splitlines()]
         return lint_subjects(subjects)
+    elif a.cmd == "whole":
+        print(whole(a.title))
     return 0
 
 

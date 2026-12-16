@@ -381,6 +381,22 @@ async function stalled({ github, owner, repo, core, table, ref = "main", now = D
   return done;
 }
 
+/** Start the Agent PR gate for an agent's pull request that none of its runs has seen. Its schedule is half an hour on paper and
+ * two hours in practice, and a PR needs it twice: the ledger PRs of 2026-12-16 waited longer than the agent had worked. */
+const GATE = "agent-pr-gate.yml";
+const BOT = "github-actions[bot]";
+async function gateNewPull({ github, owner, repo, core, ref = "main", runsOf = lister(github, owner, repo) }) {
+  const { data } = await github.rest.pulls.list({ owner, repo, state: "open", sort: "created", direction: "desc", per_page: 30 });
+  const labels = (p) => (p.labels || []).map((l) => l.name);
+  const newest = data.find((p) => p.user && p.user.login === BOT && labels(p).includes("agent") && !labels(p).includes("gate-stopped"));
+  if (!newest) return [];
+  const unseen = (runs) => !runs.some((r) => BUSY.has(r.status) || r.created_at > newest.created_at);
+  if (!unseen(await runsOf(GATE)) || !unseen(await runsOf(GATE, true))) return [];
+  await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id: GATE, ref });
+  core.info(`${GATE} started for #${newest.number}`);
+  return [`${GATE} started for the new #${newest.number}`];
+}
+
 // The plain workflows fail too, and nobody looked: «Update shelters» failed every day from 2026-11-29 to 12-13, the CAO
 // validation on every change of a workflow since 11-26. One failed run is often GitHub's own (a 5xx), so the issue opens
 // at the second in a row. Left out: the three whose failures start the CI doctor (ci-doctor.md), and this one itself.
@@ -428,8 +444,9 @@ async function main({ github, context, core }) {
   const ref = (context.payload.repository || {}).default_branch || "main";
   done.push(await dispatchDoctor({ github, owner, repo, core, ref }));
   const off = new Map(all.filter((w) => OFF.has(w.state)).map((w) => [fileOf(w), w.state]));
+  if (!off.has(GATE)) done.push(...(await gateNewPull({ github, owner, repo, core, ref, runsOf })));
   done.push(...(await stalled({ github, owner, repo, core, ref, off, runsOf, table: scheduleTable(fs) })));
   await core.summary.addList(done.length ? done : ["nothing to do"]).write();
 }
 
-module.exports = { main, pick, reconcile, reconcilePlain, isAgent, isPlain, retireLegacy, dispatchDoctor, stalled, scheduleTable, periodOf, isLegacy, streakOf, countedRuns, lister, failedSteps, agentFailed, noteUnfinished, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
+module.exports = { main, pick, reconcile, reconcilePlain, isAgent, isPlain, retireLegacy, dispatchDoctor, gateNewPull, stalled, scheduleTable, periodOf, isLegacy, streakOf, countedRuns, lister, failedSteps, agentFailed, noteUnfinished, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };

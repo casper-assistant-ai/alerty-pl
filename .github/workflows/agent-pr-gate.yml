@@ -143,7 +143,7 @@ jobs:
           gh label create gate-stopped --color d93f0b --description "The Agent PR gate handed this PR back to its author" 2>/dev/null || true
           for round in 1 2 3 4 5 6 7 8; do
           echo "::notice::round $round"
-          need_review=0; requeue=0; need_fix=0
+          need_review=0; requeue=0; need_fix=0; need_codeql=0
           fixer_busy=$(busy pr-fixer.lock.yml)
           # "<number>:<kind>" for agent PRs, Dependabot PRs from this repo and the owners' ready PRs;
           # a PR with the label gate-stopped waits for its owner
@@ -158,6 +158,15 @@ jobs:
             echo "::group::PR #$n ($kind)"
             # the label tells the reviewer and the fixer that the gate took this PR
             gh pr edit "$n" --add-label pipeline >/dev/null 2>&1 || true
+            # gh-aw cuts a title at 128 characters and leaves its marker in it: the finished parts stay. Before the
+            # approval of CI below, because CI reads the title, and the subject on main is made of it
+            if [ "$kind" = agent ]; then
+              title=$(gh pr view "$n" --json title --jq .title)
+              whole=$(python3 -I scripts/changelog.py whole --title "$title") || whole=$title
+              if [ -n "$whole" ] && [ "$whole" != "$title" ]; then
+                gh pr edit "$n" --title "$whole" >/dev/null && echo "its title was cut, now it is: $whole"
+              fi
+            fi
             [ "$kind" = agent ] && { gh pr ready "$n" 2>/dev/null || true; }
             # CI on a PR by github-actions[bot] waits for an approval; nobody else gives it
             sha=$(gh pr view "$n" --json headRefOid --jq .headRefOid)
@@ -278,6 +287,7 @@ jobs:
                      --jq 'if length == 0 then "none" else ([.[] | select(.status != "completed")] | length | tostring) end' 2>/dev/null || echo none)
             if [ "$cqbusy" != 0 ]; then
               echo "CodeQL has not finished on $sha (runs not completed: $cqbusy): the next round looks again"
+              need_codeql=1
               echo "::endgroup::"; continue
             fi
             cq=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=CodeQL&per_page=20" \
@@ -291,6 +301,7 @@ jobs:
                 echo "::endgroup::"; continue;;
               *)
                 echo "CodeQL has not finished on $sha ($cq): the next round looks again"
+                need_codeql=1
                 echo "::endgroup::"; continue;;
             esac
             mergeable() {  # GitHub computes it lazily: ask again while it says UNKNOWN
@@ -380,11 +391,15 @@ jobs:
           if [ "$requeue" = 1 ]; then
             gh workflow run issue-worker.lock.yml && echo "started the issue-worker for the returned issues"
           fi
-          [ "$need_review" = 1 ] || [ "$need_fix" = 1 ] || break
-          # wait (up to 40 minutes) until the reviewer and the fixer are idle, then look again
+          # CodeQL takes two minutes after the approval above, and this run is the one that goes on after it: until
+          # 2026-12-16 it ended here, and the PR waited for the next gate run. Three rounds at most wait for CodeQL alone
+          if [ "$need_codeql" = 1 ] && [ "$round" -gt 3 ]; then need_codeql=0; fi
+          [ "$need_review" = 1 ] || [ "$need_fix" = 1 ] || [ "$need_codeql" = 1 ] || break
+          # wait (up to 40 minutes) until the reviewer, the fixer and CodeQL are idle, then look again
           sleep 30
           for _ in $(seq 1 80); do
-            [ "$(busy pr-reviewer.lock.yml)" = 0 ] && [ "$(busy pr-fixer.lock.yml)" = 0 ] && break
+            [ "$(busy pr-reviewer.lock.yml)" = 0 ] && [ "$(busy pr-fixer.lock.yml)" = 0 ] \
+              && { [ "$need_codeql" = 0 ] || [ "$(busy codeql.yml)" = 0 ]; } && break
             sleep 30
           done
           done

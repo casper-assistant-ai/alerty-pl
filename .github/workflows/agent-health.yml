@@ -23,6 +23,8 @@ permissions:
   checks: read
   contents: read
   issues: write
+  # an agent's new pull request starts the gate
+  pull-requests: read
 
 concurrency:
   group: agent-health

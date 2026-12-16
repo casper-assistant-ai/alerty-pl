@@ -109,6 +109,25 @@ class LintCli(unittest.TestCase):
         self.assertIsNotNone(changelog.parse(title))  # CC alone takes the marker for a description
         self.assertEqual(changelog.lint_subjects([title]), 1)
 
+    def test_the_finished_parts_of_a_cut_title(self):
+        # the gate puts them on the PR; #502 (2026-12-16) had red checks and a doctor's session for its cut title
+        for cut, whole in (
+                ("[process-doctor] chore(process): ledger of 2026-12-16: slow-model 24, provider-overload 12, cut-answer 4, CAO engine-crash 4, un\n[Content truncat",
+                 "[process-doctor] chore(process): ledger of 2026-12-16: slow-model 24, provider-overload 12, cut-answer 4, CAO engine-crash 4"),
+                ("chore(process): issue-worker runs of managed issues call noop, a python clock for the 80% rule, the ledger of t\n[Content truncat",
+                 "chore(process): issue-worker runs of managed issues call noop, a python clock for the 80% rule"),
+                ("fix(map): a day slider over the whole archive of the regi[Content truncat", "fix(map): a day slider over the whole archive"),
+                ("fix(map): a day slider over the whole archive of every region (the counties of one voi\n[Con",
+                 "fix(map): a day slider over the whole archive of every region"),
+                ("fix(map): one, a long clause that nothing separates from the beginning of this title and goes on and o\n[Con",
+                 "fix(map): one, a long clause that nothing separates from the beginning of this title and goes")):
+            self.assertEqual(changelog.whole(cut), whole)
+            self.assertEqual(changelog.lint_subjects([whole.removeprefix("[process-doctor] ")]), 0)
+        for title in ("fix(map): a day slider, with the archive", "no type, but whole"):
+            self.assertEqual(changelog.whole(title), title)
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "whole", "--title", "fix(map): a slider, the archive o\n[Content truncat"], capture_output=True, text=True)
+        self.assertEqual(r.stdout, "fix(map): a slider\n")
+
     def test_a_long_whole_title_passes(self):
         # 128 is a rule for agents, not a limit of the lint: a commit subject has none
         title = ("fix(changelog): the lint names a PR title that the tooling cut, with its length and "

@@ -19,10 +19,14 @@ jobs:
           fetch-depth: 0
       - name: Conventional Commits
         env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
           BEFORE: ${{ github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # the title as it is now: before the Agent PR gate lets this run start it shortens one that gh-aw cut
+            now=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title) && TITLE=$now
             # agent PRs carry a "[agent-name] " prefix; the squash subject is the rest
             python3 -I scripts/changelog.py lint --title "$(printf '%s' "$TITLE" | sed -E 's/^\[[a-z0-9-]+\] //')"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \

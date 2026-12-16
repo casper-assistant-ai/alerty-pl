@@ -357,6 +357,20 @@ def token_problems(gate):
     return problems
 
 
+class GateRounds(unittest.TestCase):
+    def test_the_gate_waits_for_the_codeql_it_has_just_released(self):
+        # until 2026-12-16 it said «the next round looks again» and ended, so each agent PR waited for another gate run
+        waits = re.findall(r'echo "CodeQL has not finished[^\n]*\n *([^\n]*)', GATE)
+        self.assertEqual(waits, ["need_codeql=1"] * 2)
+        self.assertIn('[ "$need_codeql" = 1 ] || break', GATE)
+        self.assertIn('[ "$(busy codeql.yml)" = 0 ]', GATE)
+
+    def test_a_cut_title_is_shortened_before_ci_reads_it(self):
+        self.assertLess(GATE.index("changelog.py whole --title"), GATE.index("/approve\" >/dev/null && echo \"approved CI run"))
+        ci = (WF / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn('gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title) && TITLE=$now', ci)     # a re-run has the old title in its event
+
+
 class GateToken(unittest.TestCase):
     """#177 (security audit #173, finding 1): the gate's write token never reaches the PR's own code."""
 

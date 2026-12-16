@@ -414,6 +414,27 @@ test("a workflow's runs are asked from GitHub once per pass, and anew only befor
   assert.deepEqual(calls, [["dispatch", "agent-pr-gate.yml"]]);
 });
 
+test("an agent's pull request that no gate run has seen starts the gate", async () => {
+  // #502 (2026-12-16): opened at 21:00:01, the gate of 20:39 was too young for its limit, and the next one came at 21:15
+  const pull = (number, created_at, labels = ["agent", "process"], login = "github-actions[bot]") => ({ number, created_at, labels: labels.map((name) => ({ name })), user: { login } });
+  const pass = async (pulls, runs) => {
+    const { calls, args } = plainGithub({ "agent-pr-gate.yml": runs });
+    args.github.rest.pulls = { list: async () => ({ data: pulls }) };
+    return [await H.gateNewPull(args), calls];
+  };
+  const seen = plain(1, "completed", "2026-12-04T11:00:00Z");
+  const late = pull(502, "2026-12-04T11:05:00Z");
+  assert.deepEqual(await pass([late], [seen]), [["agent-pr-gate.yml started for the new #502"], [["dispatch", "agent-pr-gate.yml"]]]);
+  assert.deepEqual(await pass([late], []), [["agent-pr-gate.yml started for the new #502"], [["dispatch", "agent-pr-gate.yml"]]]);
+  for (const [pulls, runs] of [
+    [[], [seen]],
+    [[pull(502, "2026-12-04T10:59:00Z")], [seen]],                                                  // the gate saw it
+    [[late], [plain(2, "in_progress", "2026-12-04T10:50:00Z"), seen]],                              // its next round sees it
+    [[pull(503, "2026-12-04T11:05:00Z", ["agent"], "somebody")], [seen]],                           // an outsider's
+    [[pull(504, "2026-12-04T11:05:00Z", ["agent", "gate-stopped"])], [seen]],                       // waits for its owner
+  ]) assert.deepEqual(await pass(pulls, runs), [[], []]);
+});
+
 test("a workflow that this pass has started already is not started twice", async () => {
   // dispatchDoctor starts the process-doctor, and the list that stalled() remembers is older than that
   const { calls, args } = plainGithub({
