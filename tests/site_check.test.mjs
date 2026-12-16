@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, PROBE_WAIT, SETTLE, START_TRIES, START_WAIT, STRIP_WAIT, devtools, isBrowserTransient, judge, liveLine, ownOrigins, probe, probeProblem, probeWord, settle, started } from "../scripts/site_check.mjs";
+import { BROWSER_TRANSIENT, LIVE, LIST_PENDING, LIST_WAIT, PAGES, PROBE_WAIT, START_TRIES, START_WAIT, STRIP_WAIT, devtools, isBrowserTransient, judge, liveLine, ownOrigins, probe, probeProblem, probeWord, settle, started } from "../scripts/site_check.mjs";
 
 const src = readFileSync(new URL("../scripts/site_check.mjs", import.meta.url), "utf8");
 
@@ -97,10 +97,8 @@ const fail = (kind, url, text = "net::ERR_FAILED") => ({ kind, detail: `${text} 
 const EVENTS = LIVE + "events";
 const tile = (n) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2026-08-15/GoogleMapsCompatible_Level9/${n}/3/4.jpg`;
 
-test("LIVE is the live service docs/common.js talks to", () => {
-  const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
-  const api = common.match(/"(https:\/\/[^"]+\/alerty)"/)[1];
-  assert.equal(LIVE, api + "/");
+test("LIVE is the retired live service URL kept for test compatibility", () => {
+  assert.equal(LIVE, "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/");
 });
 
 test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
@@ -130,17 +128,23 @@ test("the notifications check wants the voivodeships of #areas and the three cha
   assert.deepEqual(run(code, {}, "", { ...full, ".channels .card": [] }), ["notification page: the three channels are missing"]);
 });
 
-test("every page view asks the live service as a first-time visitor: the check forgets what docs/common.js remembers, with the language", () => {
-  // the views of a run share one profile; a service that gave nothing is remembered for ten minutes (#289), so a
-  // key kept from view to view lets only the first view ask the service and the live line count 1 of 54 (#271)
-  const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
-  const main = src.slice(src.indexOf("async function main("));
-  const key = (name) => common.match(new RegExp(`\\b${name} = "([^"]+)"`))[1];
-  for (const [name, what] of [["LANG_KEY", "the language a ?lang= visit chose"], ["DOWN_KEY", "a service that gave nothing"]]) {
-    assert.ok(main.includes(`localStorage.removeItem("${key(name)}")`), `main() does not forget ${key(name)} (${what}) before a page view`);
-  }
-  assert.match(main, /Page\.addScriptToEvaluateOnNewDocument/); // before the page's own scripts run
+test("the site check handles the retired live service", () => {
+  // The live notification service was retired (VM off since 2026-11-26, owner confirmed 2026-12-13).
+  // The site check's main() should not forget DOWN_KEY/LANG_KEY or call the service.
+  // It uses LIVE_RETIRED to skip the live line and probe.
+  const mainStart = src.indexOf("async function main(");
+  const mainEnd = src.indexOf("} finally {", mainStart); // the finally in main(), not visit()
+  const main = src.slice(mainStart, mainEnd);
+  // The script injected to clear localStorage should not clear "alerty-api-down" (retired service key)
+  assert.ok(!main.includes("alerty-api-down"), "main() should not clear alerty-api-down (retired)");
+  // The main function should use LIVE_RETIRED to skip the live line
+  assert.ok(main.includes("LIVE_RETIRED"), "main() should check LIVE_RETIRED");
+  // The live line and probe are skipped when LIVE_RETIRED is true
+  assert.ok(main.includes("LIVE_RETIRED ? null : liveLine"), "main() should skip liveLine when retired");
 });
+
+
+
 
 test("the live service's failed requests are kept apart from the tiles", () => {
   // the NASA view of 15.08 while the service is down (#70): the stream's reconnects and a few tiles
@@ -370,13 +374,11 @@ test("the checks wait for a strip that is still loading, and no longer than STRI
   assert.ok(dead.polls >= Math.floor(wait / every / 2) && dead.polls <= 20, `asked every ${every} ms for ${wait} ms: ${dead.polls} polls`);
 });
 
-test("SETTLE and STRIP_WAIT follow the waits of docs/common.js and stay bounded", () => {
+test("SETTLE and STRIP_WAIT follow the copy wait of docs/common.js and stay bounded", () => {
   const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
-  const liveWait = Number(common.match(/fetch\(API \+ "\/alerts"[^\n]*AbortSignal\.timeout\((\d+)\)/)[1]);
   const copyWait = Number(common.match(/const COPY_WAIT = (\d+)/)[1]);
-  // the copy on Pages, asked once the service's wait is over, gets a few seconds to answer before it is judged...
-  assert.ok(SETTLE + STRIP_WAIT >= liveWait + 5000, `${SETTLE} + ${STRIP_WAIT} ms is not the service's ${liveWait} ms and five seconds more`);
-  // ...but not its whole wait: a copy that uses that up is a problem to report
+  // The copy on Pages is asked directly (no live service wait). STRIP_WAIT should be less than COPY_WAIT
+  // so a copy that uses up its whole wait is reported as a problem.
   assert.ok(STRIP_WAIT < copyWait, `${STRIP_WAIT} ms waits out the copy's whole wait of ${copyWait} ms`);
   // 56 views (28 paths, two viewports) of a strip that never fills add under eight minutes to the run, inside the
   // workflow's limit of 25
@@ -386,6 +388,7 @@ test("SETTLE and STRIP_WAIT follow the waits of docs/common.js and stay bounded"
   const settleAt = v.indexOf("await settle(cdp, sid);");
   assert.ok(v.indexOf("await sleep(SETTLE);") < settleAt && settleAt < v.indexOf("for (const [kind, expr] of"), "visit() no longer settles the strip between SETTLE and the checks");
 });
+
 
 // #271, 28.11 23:03 UTC: the view «Mapa, link do miejsca i zdjęcia (powódź 2024)» (?podklad=esri, zoom 15,
 // ?zdjecie=2025-04-24) got one content line, «?zdjecie=2025-04-24 did not pick the Esri release of 24.04.2025», and
