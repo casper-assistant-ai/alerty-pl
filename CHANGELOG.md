@@ -11,6 +11,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **ci-doctor:** it starts after a failed run only ([a2e9262](https://github.com/casper-assistant-ai/alerty-pl/commit/a2e9262))
 - **clock:** the repository keeps its own time, since GitHub drops most scheduled runs ([b523f66](https://github.com/casper-assistant-ai/alerty-pl/commit/b523f66))
 - **agents:** the models, the retries and the compiler look after themselves ([e522ecf](https://github.com/casper-assistant-ai/alerty-pl/commit/e522ecf))
 - **workflows:** ci-doctor, issue-triage, site-fixer, parser-doctor, issue-worker, process-doctor: timeout- (#491) ([5bb5cf1](https://github.com/casper-assistant-ai/alerty-pl/commit/5bb5cf1))

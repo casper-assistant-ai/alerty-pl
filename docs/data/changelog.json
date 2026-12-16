@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T21:36:49+01:00",
-   "sha": "f192114",
+   "time": "2026-12-16T21:38:36+01:00",
+   "sha": "a2e9262",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "ci-doctor",
+     "breaking": false,
+     "text": "it starts after a failed run only",
+     "sha": "a2e9262",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:38:36+01:00"
+    },
     {
      "type": "test",
      "scope": "toolchain",
