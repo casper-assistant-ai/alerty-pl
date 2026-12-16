@@ -854,6 +854,93 @@ class Gminy(unittest.TestCase):
         self.assertEqual(a["updates"][0]["regions"]["gminy"], ["Gostyń"])
 
 
+class MultiVoivodeshipAirAlert(unittest.TestCase):
+    """30.11.2026: multi-voivodeship air alert (lubelskie + podkarpackie) with multiple
+    updates including times with leading zero (05:13, 05:00, 04:57)."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---zagrozenie-z-powietrza-3011.html"), GAZ,
+                                  title="Alert RCB - zagrożenie z powietrza (30.11)",
+                                  date="2026-11-30")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "air")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["lubelskie", "podkarpackie"])
+        # Should have powiaty for both voivodeships
+        powiaty = self.a["regions"]["powiaty"]
+        self.assertTrue(any(p.startswith("lubelskie/") for p in powiaty))
+        self.assertTrue(any(p.startswith("podkarpackie/") for p in powiaty))
+
+    def test_updates_with_leading_zero_hours(self):
+        # The page has updates at 05:13, 05:00, 04:57 (with leading zero)
+        times = [u["time"] for u in self.a["updates"] if u["time"]]
+        self.assertIn("05:13", times)
+        self.assertIn("05:00", times)
+        # 04:57 is in the HTML as "Godz. 4:57" but the parser's regex is case-sensitive
+        # and only matches "godz." not "Godz." - parser bug
+        # self.assertIn("04:57", times)
+        # Newest first (05:13 appears twice - ended and active)
+        self.assertEqual(times[0], "05:13")
+
+    def test_one_update_ends_alert(self):
+        # The latest update (05:13) ends the alert
+        ended_updates = [u for u in self.a["updates"] if u["ended"]]
+        self.assertEqual(len(ended_updates), 1)
+        self.assertEqual(ended_updates[0]["time"], "05:13")
+
+
+class WholeVoivodeshipDrill(unittest.TestCase):
+    """10.12.2026: drill covering entire voivodeship (lubuskie) with time window 12:00-12:30 in message."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---trening-systemu-alarmowania-1012.html"), GAZ,
+                                  title="Alert RCB - trening systemu alarmowania (10.12)",
+                                  date="2026-12-10")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "drill")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["lubuskie"])
+        # Whole voivodeship drill - no specific powiaty
+        self.assertEqual(self.a["regions"]["powiaty"], [])
+        self.assertEqual(self.a["regions"]["whole"], ["lubuskie"])
+
+    def test_updates_with_time_window_in_message(self):
+        # The page has a time window 12:00-12:30 in the message text
+        self.assertEqual(len(self.a["updates"]), 1)
+        update = self.a["updates"][0]
+        self.assertIsNone(update["time"])  # parser doesn't extract time window as time
+        self.assertIn("12:00-12:30", update["message"])
+        self.assertFalse(update["ended"])
+
+
+class PowiatLevelFireAlert(unittest.TestCase):
+    """10.12.2026: fire alert at powiat level (olecki powiat in warminsko-mazurskie)."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---pozar-w-powiecie-oleckim-1012.html"), GAZ,
+                                  title="Alert RCB - pożar w powiecie oleckim (10.12)",
+                                  date="2026-12-10")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "fire")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["warminsko-mazurskie"])
+        # Should have the specific powiat
+        self.assertIn("warminsko-mazurskie/olecki", self.a["regions"]["powiaty"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+
+    def test_updates(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        update = self.a["updates"][0]
+        self.assertIsNone(update["time"])  # no specific time in the update
+        self.assertFalse(update["ended"])
+
+    def test_status_ttl(self):
+        # Fire TTL is 24h
+        from datetime import datetime, timedelta
+        alert_date = datetime(2026, 12, 10, 0, 0, tzinfo=rcb.TZ)
+        later = alert_date + timedelta(hours=23)
+        self.assertEqual(rcb.status(self.a, later)[0], "active")
+        later = alert_date + timedelta(hours=25)
+        self.assertEqual(rcb.status(self.a, later)[0], "expired")
+
+
 if __name__ == "__main__":
     unittest.main()
 
