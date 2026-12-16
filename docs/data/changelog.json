@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.37.8",
    "date": "2026-12-16",
-   "time": "2026-12-16T21:38:36+01:00",
-   "sha": "a2e9262",
+   "time": "2026-12-16T21:52:06+01:00",
+   "sha": "722efbb",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "agent-retry",
+     "breaking": false,
+     "text": "the workflow file itself says whether a run is out of date",
+     "sha": "722efbb",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:52:06+01:00"
+    },
     {
      "type": "ci",
      "scope": "ci-doctor",
