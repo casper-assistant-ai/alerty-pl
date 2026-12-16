@@ -115,7 +115,7 @@ safe-outputs:
         OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-timeout-minutes: 50
+timeout-minutes: 60
 ---
 
 # Issue worker
