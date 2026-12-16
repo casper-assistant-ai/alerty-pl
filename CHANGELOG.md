@@ -17,6 +17,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** ledger the NIM timeouts, rule the +10 limit raise (#492) ([ad7e39d](https://github.com/casper-assistant-ai/alerty-pl/commit/ad7e39d))
 - **process:** ledger the activation engine-crash wave and its rule (#479) ([c4ff458](https://github.com/casper-assistant-ai/alerty-pl/commit/c4ff458))
 
 ## 1.37.7 (2026-12-13)

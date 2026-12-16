@@ -3,6 +3,46 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - Trening z wykorzystaniem syren (Katowice) - 16.12",
+   "date": "2026-12-16",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (16.12) o godz. 11:00 na terenie Katowic odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "slaskie"
+      ],
+      "powiaty": [
+       "slaskie/katowice"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie miasta Katowice (woj. śląskie).\nAlert RCB o tej treści został wysłany do odbiorców na terenie miasta Katowice (woj. śląskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "slaskie"
+    ],
+    "powiaty": [
+     "slaskie/katowice"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-z-wykorzystaniem-syren-katowice---1612",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-z-wykorzystaniem-syren-katowice---1612",
+   "intro": "„ĆWICZENIA: Dziś (16.12) o godz. 11:00 na terenie Katowic odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój”.",
+   "status": "active",
+   "started_at": "2026-12-16T00:00:00+01:00",
+   "last_at": "2026-12-16T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - Trening z wykorzystaniem syren (pow. krakowski) - 15.12",
    "date": "2026-12-15",
    "category": "drill",

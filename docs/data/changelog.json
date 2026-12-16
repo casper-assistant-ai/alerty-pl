@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T05:54:59Z",
-   "sha": "5bb5cf1",
+   "time": "2026-12-16T06:58:35Z",
+   "sha": "ad7e39d",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger the NIM timeouts, rule the +10 limit raise (#492)",
+     "sha": "ad7e39d",
+     "date": "2026-12-16",
+     "time": "2026-12-16T06:58:35Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
