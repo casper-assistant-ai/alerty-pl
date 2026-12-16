@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T21:44:27Z",
-   "sha": "304e6ff",
+   "time": "2026-12-16T21:52:16Z",
+   "sha": "f11f501",
    "changes": [
+    {
+     "type": "style",
+     "scope": "site",
+     "breaking": false,
+     "text": "remove blink animation, improve skip link & raid-tick focus (#508)",
+     "sha": "f11f501",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:52:16Z"
+    },
     {
      "type": "test",
      "scope": "parser",

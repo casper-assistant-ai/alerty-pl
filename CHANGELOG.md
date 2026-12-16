@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### style
+
+- **site:** remove blink animation, improve skip link & raid-tick focus (#508) ([f11f501](https://github.com/casper-assistant-ai/alerty-pl/commit/f11f501))
+
 ### test
 
 - **parser:** add tests for three uncovered alert kinds (#507) ([304e6ff](https://github.com/casper-assistant-ai/alerty-pl/commit/304e6ff))
