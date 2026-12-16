@@ -16,7 +16,7 @@ name: Agent PR gate
 # The owner's own PRs (authors in OWNERS, not drafts) and Dependabot's PRs go through the same
 # pipeline (owner's wish, 2026-11-25): the gate puts the label "pipeline" on every PR it takes, and
 # the reviewer and the fixer work only on PRs with that label. Differences: a Dependabot PR may
-# change only server/requirements*.txt or dashboard/site/package-lock.json; an owner PR may change
+# change only server/requirements*.txt or the two package files of dashboard/site; an owner PR may change
 # anything except .github/workflows/
 # (GITHUB_TOKEN cannot merge those); a PR that changes server/ must also start the live service.
 # The gate never closes an owner PR: where it would close one, it comments "Agent PR gate: stopped"
@@ -52,7 +52,7 @@ jobs:
       RUFF: ruff==0.17.6
       ESLINT: eslint@10.15.0 @eslint/js@10.0.1 globals@17.14.0
       SECURITY_ALLOWED: '^dashboard/'
-      DEPENDABOT_ALLOWED: '^server/requirements[a-z0-9-]*\.txt$'
+      DEPENDABOT_ALLOWED: '^(server/requirements[a-z0-9-]*\.txt|dashboard/site/package(-lock)?\.json)$'
       OWNER_FORBIDDEN: '^\.github/workflows/'
       # the team's guardrail scripts, which no agent changes; the gate runs its own copies from main
       PROTECTED: 'scripts/(workflow_change|gate_rules|pr_rules|lock_patches|agent_models|toolchain)\.py'
@@ -215,9 +215,9 @@ jobs:
                   echo "::endgroup::"; continue
                 fi;;
               dependabot)
-                bad=$(echo "$files" | grep -Ev "$DEPENDABOT_ALLOWED|^dashboard/site/package-lock\.json$" || true)
+                bad=$(echo "$files" | grep -Ev "$DEPENDABOT_ALLOWED" || true)
                 if [ -n "$bad" ]; then
-                  close_pr "A Dependabot PR may change only server/requirements*.txt or dashboard/site/package-lock.json; this one changes $(echo $bad)."
+                  close_pr "A Dependabot PR may change only server/requirements*.txt or the two package files of dashboard/site; this one changes $(echo $bad)."
                   echo "::endgroup::"; continue
                 fi;;
               owner)

@@ -357,6 +357,18 @@ def token_problems(gate):
     return problems
 
 
+class DependabotFiles(unittest.TestCase):
+    def test_what_a_dependabot_pr_may_change(self):
+        # #349 (2026-12-05) was shut, and four alerts of the vendored dashboard, two of them critical, stayed open until 12-16: no
+        # agent may touch a lock file. vite's version stands in package.json too («overrides»), so that file is allowed as well
+        allowed = re.compile(gate_env("DEPENDABOT_ALLOWED"))
+        for f in ("server/requirements.txt", "server/requirements-dev.txt", "dashboard/site/package.json", "dashboard/site/package-lock.json"):
+            self.assertTrue(allowed.search(f), f)
+        for f in ("package.json", "dashboard/site/src/package.json", "dashboard/site/scripts/build.mjs", "server/app.py", ".github/workflows/ci.yml", "x/server/requirements.txt"):
+            self.assertFalse(allowed.search(f), f)
+        self.assertIn('grep -Ev "$DEPENDABOT_ALLOWED" || true)', GATE)
+
+
 class GateRounds(unittest.TestCase):
     def test_the_gate_waits_for_the_codeql_it_has_just_released(self):
         # until 2026-12-16 it said «the next round looks again» and ended, so each agent PR waited for another gate run
