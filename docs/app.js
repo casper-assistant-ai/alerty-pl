@@ -78,10 +78,9 @@ function paint(alerts) {
     const id = l.feature.properties.id, cat = on(id);
     const el = l.getElement();
     if (!el) return;
-    // today: an alert that has ended is painted lighter and still; only the ones on now blink
+    // today: an alert that has ended is painted lighter and still
     const ended = today && cat && !live[id]?.has(cat);
-    el.setAttribute("class", "pow leaflet-interactive" + (cat ? " hit c-" + cat : "") + (ended ? " ended" : "")
-      + (cat === "air" && today && !ended ? " blink" : ""));
+    el.setAttribute("class", "pow leaflet-interactive" + (cat ? " hit c-" + cat : "") + (ended ? " ended" : ""));
   });
   const used = new Set(Object.values(fill).flatMap((s) => [...s]));
   let cats = used.size ? PRIORITY.filter((c) => used.has(c)) : ["air", "water", "weather", "drill"];
