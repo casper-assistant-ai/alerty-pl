@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.37.10 (2026-12-16)
+
+### fix
+
+- **agent-pr-gate:** an agent's pull request is merged by the first gate run, not the third ([9f5bbc2](https://github.com/casper-assistant-ai/alerty-pl/commit/9f5bbc2))
+
 ## 1.37.9 (2026-12-16)
 
 ### fix
