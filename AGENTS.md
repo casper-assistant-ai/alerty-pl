@@ -58,6 +58,10 @@ alerty-pl is a static site: a map of Poland that shows active RCB alerts, like a
   changes (timeouts, limits, prompts, steps) in `workflow-change` issues with the patch, since agent
   tokens cannot change `.github/`.
 - The team keeps itself running with plain code, since no agent can repair anything while the agents are down:
+  - Clock (`clock.yml`) starts Update data and Agent health every 25 minutes and then itself, because GitHub gives
+    a cron line about two runs a day, whatever it asks. Agent health (`scripts/agent_health.cjs`) starts every
+    workflow whose last run is older than its `schedule:` asks; a new one needs only that and a `workflow_dispatch:`
+    whose defaults do the real work.
   - Agent retry (`agent-retry.yml`, `scripts/agent_retry.py`) starts again a run that its model refused,
     kept waiting past the time limit or cut short.
   - Model keeper (`agent-models.yml`, `scripts/agent_models.py`) asks NVIDIA NIM's free models every three

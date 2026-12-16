@@ -18,7 +18,7 @@ on:
       dry_run:
         description: "List the retries without starting them"
         type: boolean
-        default: true
+        default: false # Agent health starts a missed run without inputs
 
 permissions:
   # write: it re-runs failed agent runs, and starts anew those whose workflow changed since

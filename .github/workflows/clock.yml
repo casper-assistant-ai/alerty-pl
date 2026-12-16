@@ -1,0 +1,45 @@
+# The repository's own clock. GitHub starts a scheduled run only when it has room: from 2026-12-02 to 12-16 every
+# half-hourly or hourly schedule here got about two runs a day («Update data» 54 of some 1,390), so the site's data were
+# older than 90 minutes half of the time, and Agent health, which starts what was missed, lost its own slots as well.
+# A run that another workflow starts is never dropped, so this one starts itself: each run waits 25 minutes, starts
+# Update data and Agent health, then the next run. The wait is the wait timer of the environment «clock» (Settings,
+# Environments): it holds no runner. Agent health starts the clock again when the chain broke, and every workflow whose
+# own schedule was missed (scripts/agent_health.cjs, scheduleTable). To stop the clock, disable this workflow.
+name: Clock
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: clock
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: clock
+      deployment: false # only its wait timer is wanted, no entry in the list of deployments
+    steps:
+      - name: Start Update data, Agent health and the next run
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 3
+          script: |
+            const { owner, repo } = context.repo;
+            const start = (workflow_id) => github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref: "main" });
+            for (const file of ["update.yml", "agent-health.yml"]) {
+              await start(file).catch((e) => core.warning(`${file} was not started: ${e.message}`));
+            }
+            const { data: { workflow_runs: runs } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: "clock.yml", per_page: 20 });
+            const me = runs.find((r) => r.id === context.runId);
+            const waited = me ? Math.floor((Date.now() - Date.parse(me.created_at)) / 60000) : 0;
+            // without the wait timer the chain would spin, a run every few seconds
+            if (waited < 10) return core.setFailed(`This run waited ${waited} minutes, so the next one is not started: the environment «clock» has lost its wait timer. An admin sets it again: Settings, Environments, clock, wait timer 25 minutes.`);
+            if (runs.some((r) => r.id !== context.runId && r.status !== "completed")) return core.info("another run waits already");
+            await start("clock.yml");

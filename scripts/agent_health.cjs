@@ -20,8 +20,6 @@ const BAD = new Set(["failure", "timed_out", "cancelled"]);
 // 2026-11-26 had sent its `no fix`, while a Pi session that its model refused for good ends green with nothing done.
 const HANDLER_STEP = "Handle agent failure";
 const SHOWN = 10;
-// Runs are listed by status: the completed ones, and those still going, of which a re-run counts (countedRuns).
-const LISTED = ["completed", "in_progress", "queued"];
 
 const marker = (path) => `<!-- agent-health: ${path} -->`;
 
@@ -74,18 +72,31 @@ function firstAttempt(run, jobs) {
 }
 
 /**
- * The runs of a workflow that count, newest first: its completed runs and, for a run being re-run, that run's
- * first attempt. On 2026-11-25 the issue worker's 45684338261 and 45690181810 were in progress on attempt 2,
- * `status=completed` showed the good run 45663764218 of 17:35 first, and issue 158 was closed as recovered.
+ * The newest runs of a workflow on main, whatever their state; a try on a branch (toolchain.yml) says nothing about it.
+ * One question per workflow and call of main(), `again` asks anew: all workflows together have 1,000 requests an hour,
+ * and with a list per state this script took 150 of them each time, twice an hour since the Clock starts it.
  */
-async function countedRuns(github, owner, repo, workflowId) {
-  const list = async (status, per_page) => (await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: workflowId, status, per_page })).data.workflow_runs;
-  const [done, ...going] = await Promise.all(LISTED.map((s) => list(s, s === "completed" ? 40 : 100)));
-  // a try of a changed workflow on a branch (toolchain.yml) says nothing about the agent
-  const main = (r) => !r.head_branch || r.head_branch === "main";
-  const firsts = await Promise.all(going.flat().filter((r) => main(r) && (r.run_attempt || 1) > 1).map(async (run) =>
-    firstAttempt(run, (await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: 1, per_page: 100 })).data.jobs)));
-  return [...done.filter(main), ...firsts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+function lister(github, owner, repo) {
+  const known = new Map();
+  return (file, again = false) => {
+    if (again || !known.has(file)) {
+      known.set(file, github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: file, branch: "main", per_page: 100 })
+        .then(({ data }) => [...data.workflow_runs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))));
+    }
+    return known.get(file);
+  };
+}
+
+/**
+ * The runs of a workflow that count, newest first: its completed runs and, for a run being re-run, that run's
+ * first attempt. On 2026-11-25 the issue worker's 45684338261 and 45690181810 were in progress on attempt 2, the
+ * completed ones showed the good run 45663764218 of 17:35 first, and issue 158 was closed as recovered.
+ */
+async function countedRuns(github, owner, repo, listed) {
+  const counted = await Promise.all(listed.filter((r) => r.status === "completed" || (r.run_attempt || 1) > 1).map(async (run) =>
+    run.status === "completed" ? run
+      : firstAttempt(run, (await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: 1, per_page: 100 })).data.jobs)));
+  return counted;
 }
 
 /** The failures an issue's table names, newest first: [{id, at}] from its rows `| [id](url) | 2026-11-25 19:23 UTC |`. */
@@ -157,8 +168,8 @@ function body(name, path, streak) {
 }
 
 /** Reconcile one workflow ({id, name, path}) with its issue, which opens at `least` failed runs in a row. Returns what was done. */
-async function reconcile({ github, owner, repo, workflow, openIssues, closedIssues = [], core, least = 1 }) {
-  const runs = await countedRuns(github, owner, repo, workflow.id);
+async function reconcile({ github, owner, repo, workflow, openIssues, closedIssues = [], core, least = 1, runsOf = lister(github, owner, repo) }) {
+  const runs = await countedRuns(github, owner, repo, await runsOf(fileOf(workflow)));
   const jobsOf = async (run) => {
     const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: run.run_attempt || 1, per_page: 100 });
     const alone = handlerAlone(jobs);
@@ -290,17 +301,14 @@ async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = D
   return fresh.length ? `doctor: dispatched for #${issue}` : `doctor: recheck of #${issue}`;
 }
 
-// The plain workflows the schedule starts lose their slots when GitHub delays and drops events under load
-// (daily status #336: Update data 4 of 96 slots and the gate 2 of 48 on 03.12-04.12). All take
-// workflow_dispatch, and a dispatch made with GITHUB_TOKEN does start a workflow, so agent-health, which runs
-// on every agent's workflow_run, starts one whose last run is old. [workflow file, minutes without a run].
-const PLAIN = [
-  ["update.yml", 65], ["agent-pr-gate.yml", 120],
-  ["workflow-maintainer.yml", 120], ["agent-models.yml", 420], ["toolchain.yml", 2 * 1440],
-];
-// The scheduled agent workflows lose their slots the same way (daily status #342: Daily status, Parser doctor,
-// Process retro and Site designer queued since 2026-12-02, so the retro never ran and #327 had no check run).
-const GRACE = 120;
+// GitHub gives each cron line of this repository about two runs a day, whatever it asks (2026-12-02 to 12-16: Update data 54 of
+// some 1,390 slots, the site check and Agent retry 26 or 27), and moves a daily one by up to six hours (20 to 30 hours between
+// two). A start made with GITHUB_TOKEN is never dropped, so agent-health, which the Clock starts twice an hour, starts every
+// workflow whose last run is older than its period and this slack, in minutes: two hours for an agent, since its second run is a
+// model session, and eight for a daily or weekly workflow, which would run twice when its late slot comes after all.
+const SLACK = { plain: 5, agent: 120, daily: 480 };
+// The Clock has no schedule, it starts itself every 25 minutes (clock.yml): [its file, the minutes after which the chain is broken].
+const CLOCK = ["clock.yml", 75];
 
 /** The minutes between two runs of a cron line of the lock files: a week when a weekday is named, the hour step
  * (every n hours, or a list of hours), else a day; a list of minutes spreads the runs over the hour. */
@@ -310,12 +318,16 @@ function periodOf(cron) {
   return dow !== "*" ? 7 * 1440 : hour !== "*" ? hours : Math.round(60 / min.split(",").length);
 }
 
-/** Every scheduled agent of the checkout, as [lock file, its period and two hours of grace]. Read from the lock files:
- * a table here that a test held against them refused every new schedule the process-doctor asked for. */
-function agentTable(fs, dir = ".github/workflows") {
-  return fs.readdirSync(dir).filter((f) => AGENT_FILE.test(f) && fs.existsSync(`${dir}/${f.replace(AGENT_FILE, ".md")}`)).sort()
-    .map((f) => [f, /^ {2}schedule:\n(?:\s*#.*\n)*\s*- cron: "([^"]+)"/m.exec(fs.readFileSync(`${dir}/${f}`, "utf8"))])
-    .filter(([, cron]) => cron).map(([f, cron]) => [f, periodOf(cron[1]) + GRACE]);
+/** Every workflow of the checkout with a schedule, and the Clock, as [file, the minutes it may go without a run], the plain ones first.
+ * Read from the files: a table here that a test held against them refused every new schedule the process-doctor asked for. */
+function scheduleTable(fs, dir = ".github/workflows") {
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".yml") && (!AGENT_FILE.test(f) || fs.existsSync(`${dir}/${f.replace(AGENT_FILE, ".md")}`))).sort();
+  const rows = files.map((f) => [f, /^ {2}schedule:\n(?:\s*#.*\n)*\s*- cron: "([^"]+)"/m.exec(fs.readFileSync(`${dir}/${f}`, "utf8"))])
+    .filter(([, cron]) => cron).map(([f, cron]) => {
+      const period = periodOf(cron[1]);
+      return [f, period + (period >= 1440 ? SLACK.daily : AGENT_FILE.test(f) ? SLACK.agent : SLACK.plain)];
+    });
+  return [...(files.includes(CLOCK[0]) ? [CLOCK] : []), ...rows.filter(([f]) => !AGENT_FILE.test(f)), ...rows.filter(([f]) => AGENT_FILE.test(f))];
 }
 
 // A start of an agent workflow is a model session, and a burst of sessions met 429 [1302] (2026-11-27 07:21 and
@@ -335,21 +347,22 @@ const OFF = new Set(["disabled_manually", "disabled_inactivity", "disabled_fork"
  * run, which finds the started one young and starts the next. A refused start began no session, so it takes
  * no slot: one refused for good (a 403, a 422) must not hold the others back. Returns what was done.
  */
-async function stalled({ github, owner, repo, core, ref = "main", now = Date.now(), table = PLAIN, off = new Map() }) {
+async function stalled({ github, owner, repo, core, table, ref = "main", now = Date.now(), off = new Map(), runsOf = lister(github, owner, repo) }) {
   const done = [];
   let started = false;
   for (const [workflow_id, limit] of table) {
     if (off.has(workflow_id)) { done.push(`${workflow_id}: not started (${off.get(workflow_id)})`); continue; }
+    const alive = (list) => list.some((r) => r.status === "in_progress") || (list.length > 0 && now - Date.parse(list[0].created_at) < limit * 60000);
     let runs;
     try {
-      ({ data: { workflow_runs: runs } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id, per_page: 5 }));
+      runs = await runsOf(workflow_id);
+      if (alive(runs)) continue;
+      runs = await runsOf(workflow_id, true); // dispatchDoctor may have started it a moment ago
+      if (alive(runs)) continue;
     } catch (e) {
       if (e.status === 404) { done.push(`${workflow_id}: not installed`); continue; }
       throw e;
     }
-    runs.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    if (runs.some((r) => r.status === "in_progress")) continue;
-    if (runs.length && now - Date.parse(runs[0].created_at) < limit * 60000) continue;
     const mins = runs.length ? Math.round((now - Date.parse(runs[0].created_at)) / 60000) : null;
     const last = mins === null ? "no run" : `last run ${mins} min old`;
     if (started && AGENT_FILE.test(workflow_id)) { done.push(`${workflow_id}: waits for the next run (${last})`); continue; }
@@ -380,12 +393,12 @@ const CANARY = "agent-canary.lock.yml";
 const isAgent = (w) => AGENT_FILE.test(w.path) && fileOf(w) !== CANARY;
 const isPlain = (w) => /^\.github\/workflows\/[\w.-]+\.yml$/.test(w.path) && !AGENT_FILE.test(w.path) && !OFF.has(w.state) && !OTHERS_WATCH.has(fileOf(w));
 
-/** Reconcile one plain workflow. Its newest run on main tells most of the time that there is nothing to do: one request. */
+/** Reconcile one plain workflow. Its newest run on main tells most of the time that there is nothing to do: no look at its jobs. */
 async function reconcilePlain(a) {
-  const { github, owner, repo, workflow, openIssues } = a;
-  const { data: { workflow_runs: [last] } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: workflow.id, branch: "main", status: "completed", per_page: 1 });
+  const { workflow, openIssues, runsOf = lister(a.github, a.owner, a.repo) } = a;
+  const last = (await runsOf(fileOf(workflow))).find((r) => r.status === "completed");
   if ((!last || !BAD.has(last.conclusion)) && !openIssues.some((i) => (i.body || "").includes(marker(workflow.path)))) return "ok";
-  return reconcile({ ...a, least: PLAIN_LEAST });
+  return reconcile({ ...a, runsOf, least: PLAIN_LEAST });
 }
 
 /** Entry point for actions/github-script: the gh-aw agents (workflows with a .md source), then the plain workflows. */
@@ -407,15 +420,16 @@ async function main({ github, context, core }) {
   const todo = pick(agents, only, openIssues);
   const { data: closedIssues } = await github.rest.issues.listForRepo({ owner, repo, state: "closed", labels: LABEL, sort: "updated", direction: "desc", per_page: 100 });
   const done = [];
-  for (const workflow of todo) done.push(`${workflow.name}: ${await reconcile({ github, owner, repo, workflow, openIssues, closedIssues, core })}`);
+  const runsOf = lister(github, owner, repo);
+  for (const workflow of todo) done.push(`${workflow.name}: ${await reconcile({ github, owner, repo, workflow, openIssues, closedIssues, core, runsOf })}`);
   const plain = pick(all.filter((w) => isPlain(w) && fs.existsSync(w.path)), only, openIssues);
-  for (const workflow of plain) done.push(`${workflow.name}: ${await reconcilePlain({ github, owner, repo, workflow, openIssues, closedIssues, core })}`);
+  for (const workflow of plain) done.push(`${workflow.name}: ${await reconcilePlain({ github, owner, repo, workflow, openIssues, closedIssues, core, runsOf })}`);
   done.push(...(await retireLegacy({ github, owner, repo, core })));
   const ref = (context.payload.repository || {}).default_branch || "main";
   done.push(await dispatchDoctor({ github, owner, repo, core, ref }));
   const off = new Map(all.filter((w) => OFF.has(w.state)).map((w) => [fileOf(w), w.state]));
-  done.push(...(await stalled({ github, owner, repo, core, ref, off, table: [...PLAIN, ...agentTable(fs)] })));
+  done.push(...(await stalled({ github, owner, repo, core, ref, off, runsOf, table: scheduleTable(fs) })));
   await core.summary.addList(done.length ? done : ["nothing to do"]).write();
 }
 
-module.exports = { main, pick, reconcile, reconcilePlain, isAgent, isPlain, retireLegacy, dispatchDoctor, stalled, PLAIN, agentTable, periodOf, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, noteUnfinished, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
+module.exports = { main, pick, reconcile, reconcilePlain, isAgent, isPlain, retireLegacy, dispatchDoctor, stalled, scheduleTable, periodOf, isLegacy, streakOf, countedRuns, lister, failedSteps, agentFailed, noteUnfinished, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };

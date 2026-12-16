@@ -1,8 +1,8 @@
 name: Update data
 
 # Every 30 minutes: read gov.pl/web/rcb/komunikaty, rebuild docs/data (archive, history, analytics), deploy the site.
-# Live alerts no longer wait for this: the live service (server/, casper-infra deploy/alerty-api) polls gov.pl every
-# 20 s and streams them to open pages, Telegram, e-mail and Web Push. docs/data stays the fallback and the archive.
+# The Clock starts it (clock.yml): GitHub drops most runs of the schedule below. The live service (server/) is off since
+# 2026-12-13, so the site is as fresh as the last run of this.
 on:
   schedule:
     - cron: "0,30 * * * *"
@@ -75,8 +75,10 @@ jobs:
       - id: deploy2
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
-      - name: Check the live site after a deploy of new code
-        if: github.event_name != 'schedule'
+      - name: Check the live site after a push of new code
+        # the rest waits for the site check's own hour, which Agent health keeps: the check takes nine minutes, and the
+        # Clock starts this workflow twice an hour
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site-check.yml || true

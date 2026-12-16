@@ -30,7 +30,7 @@ function fakeGithub(runs, jobsById, issues = [], going = [], annotationsById = {
   const github = {
     rest: {
       actions: {
-        listWorkflowRuns: async ({ status }) => ({ data: { workflow_runs: status === "completed" ? runs : status === "in_progress" ? going : [] } }),
+        listWorkflowRuns: async ({ branch }) => ({ data: { workflow_runs: [...going, ...runs].filter((r) => (r.head_branch || "main") === branch) } }),
         listJobsForWorkflowRunAttempt: async ({ run_id, attempt_number }) => ({ data: { jobs: structuredClone(jobsById[`${run_id}/${attempt_number}`] ?? jobsById[run_id] ?? []) } }),
       },
       checks: {
@@ -350,8 +350,8 @@ test("a workflow_run event also rechecks workflows with an open issue", () => {
   assert.deepEqual(H.pick([a, b, c], c.path, []), [c]);
 });
 
-// The plain workflows (Update data, the Agent PR gate) lose their slots when GitHub drops scheduled events
-// (daily status #336: 4 of 96 and 2 of 48 on 03.12-04.12); agent-health starts one whose last run is old.
+// GitHub drops most scheduled events (daily status #336: 4 of 96 slots of Update data and 2 of 48 of the gate on
+// 03.12-04.12); agent-health starts a workflow whose last run is old.
 const plain = (id, status, at) => ({ id, status, conclusion: status === "completed" ? "success" : null, event: "schedule", created_at: at, updated_at: at });
 const NOW = "2026-12-04T11:17:00Z";
 function plainGithub(byWorkflow, refuse = {}) {
@@ -368,7 +368,7 @@ function plainGithub(byWorkflow, refuse = {}) {
       return { data: {} };
     },
   } } };
-  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse(NOW), table: H.PLAIN.slice(0, 2) } };
+  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse(NOW), table: [["update.yml", 65], ["agent-pr-gate.yml", 120]] } };
 }
 
 test("a plain workflow whose last run is older than its limit is started again; a younger one is left alone", async () => {
@@ -397,6 +397,34 @@ test("a run queued for longer than the limit never got a runner: cancelled befor
   });
   assert.deepEqual(await H.stalled(args), ["stalled: update.yml started again (last run 197 min old)", "stalled: agent-pr-gate.yml started again (no run)"]);
   assert.deepEqual(calls, [["cancel", 46877940504], ["dispatch", "update.yml"], ["dispatch", "agent-pr-gate.yml"]]);
+});
+
+test("a workflow's runs are asked from GitHub once per pass, and anew only before a start", async () => {
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(1, "completed", "2026-12-04T11:00:00Z")],
+    "agent-pr-gate.yml": [plain(2, "completed", "2026-12-04T09:00:00Z")],             // 137 min: over its 120
+  });
+  const asked = [];
+  const list = args.github.rest.actions.listWorkflowRuns;
+  args.github.rest.actions.listWorkflowRuns = (a) => { asked.push(`${a.workflow_id}@${a.branch}`); return list(a); };
+  args.runsOf = H.lister(args.github, "o", "r");
+  for (const file of ["update.yml", "agent-pr-gate.yml"]) await args.runsOf(file);    // as reconcile() did before
+  await H.stalled(args);
+  assert.deepEqual(asked, ["update.yml@main", "agent-pr-gate.yml@main", "agent-pr-gate.yml@main"]);
+  assert.deepEqual(calls, [["dispatch", "agent-pr-gate.yml"]]);
+});
+
+test("a workflow that this pass has started already is not started twice", async () => {
+  // dispatchDoctor starts the process-doctor, and the list that stalled() remembers is older than that
+  const { calls, args } = plainGithub({
+    "update.yml": [plain(1, "completed", "2026-12-04T09:00:00Z")], "agent-pr-gate.yml": [plain(2, "completed", "2026-12-04T11:00:00Z")],
+  });
+  args.runsOf = H.lister(args.github, "o", "r");
+  await args.runsOf("update.yml");
+  await args.github.rest.actions.createWorkflowDispatch({ workflow_id: "update.yml" });
+  calls.length = 0;
+  assert.deepEqual(await H.stalled(args), []);
+  assert.deepEqual(calls, []);
 });
 
 test("a scheduled agent workflow is watched by its period: one queued past it is cancelled and started again; a younger and a weekly one are left alone", async () => {
@@ -446,18 +474,29 @@ test("stalled agents are started one per run, as agent-retry re-runs one run per
   assert.deepEqual(calls, []);
 });
 
-test("every scheduled agent workflow is watched, each with the minutes between two of its runs and two hours of grace", () => {
-  // Read from the lock files, so a new scheduled agent cannot be left out (process retro and parser doctor, #342) and
-  // a new schedule needs no change of the script
+test("every workflow with a schedule is watched by its own period, and the Clock with them", () => {
+  // Read from the files, so a new scheduled workflow cannot be left out (process retro and parser doctor, #342) and a new
+  // schedule needs no change of the script
   assert.deepEqual(["0 */2 * * *", "20 11 * * *", "51 9 * * 1", "10 1,5,9,13,17,21 * * *", "7,37 * * * *"].map(H.periodOf), [120, 1440, 10080, 240, 30]);
   const fs = require("fs");
-  const table = new Map(H.agentTable(fs));
-  const scheduled = fs.readdirSync(".github/workflows").filter((f) => f.endsWith(".lock.yml") && fs.existsSync(`.github/workflows/${f.replace(/\.lock\.yml$/, ".md")}`)
-    && fs.readFileSync(`.github/workflows/${f}`, "utf8").includes("\n  schedule:\n")).sort();
-  assert.ok(scheduled.length >= 10);
-  assert.deepEqual([...table.keys()], scheduled);
-  assert.ok([...table.values()].every((m) => m >= 150 && m <= 7 * 1440 + 120), JSON.stringify([...table]));
+  const dir = ".github/workflows";
+  const read = (f) => fs.readFileSync(`${dir}/${f}`, "utf8");
+  const table = new Map(H.scheduleTable(fs));
+  const scheduled = fs.readdirSync(dir).filter((f) => f.endsWith(".yml") && read(f).includes("\n  schedule:\n")
+    && (!f.endsWith(".lock.yml") || fs.existsSync(`${dir}/${f.replace(/\.lock\.yml$/, ".md")}`)));
+  assert.ok(scheduled.length >= 20);
+  assert.deepEqual([...table.keys()].sort(), [...scheduled, "clock.yml"].sort());
+  // half-hourly, hourly and three-hourly plain workflows; daily and weekly ones wait for a late slot; agents get two hours
+  assert.deepEqual(["clock.yml", "update.yml", "site-check.yml", "agent-models.yml", "toolchain.yml", "codeql.yml", "issue-worker.lock.yml", "process-doctor.lock.yml"].map((f) => table.get(f)),
+    [75, 35, 65, 185, 1920, 10560, 240, 1920]);
   assert.equal(table.has("ci-doctor.lock.yml"), false);        // started by events alone
+  const order = [...table.keys()].map((f) => f.endsWith(".lock.yml"));
+  assert.deepEqual(order, [...order].sort());                  // a refused list of an agent's runs never keeps a plain one waiting
+  // it can start each of them, and a start without inputs does what the schedule does (three only listed what they would do)
+  for (const f of table.keys()) {
+    assert.match(read(f), /\n {2}"?workflow_dispatch"?:/, f);
+    assert.doesNotMatch(read(f), /\n {6}dry_run:\n(?: {8}.*\n)* {8}default: true/, f);
+  }
 });
 
 test("a plain workflow gets its issue at the second failed run in a row, for one request while it works", async () => {

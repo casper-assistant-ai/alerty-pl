@@ -87,6 +87,7 @@ When the agents are down, no agent can repair them, so this part is plain code t
 
 | What breaks | What happens |
 |---|---|
+| GitHub skips a scheduled run, as it does with most of them | The [Clock](.github/workflows/clock.yml) starts itself every 25 minutes, updates the data and wakes Agent health, which starts every workflow that missed its time |
 | A run fails because its model refused, went silent or was cut off | [Agent retry](scripts/agent_retry.py) starts it again |
 | The model itself gets slow or disappears | [Model keeper](scripts/agent_models.py) measures the free models every three hours and puts a better one first in every agent; once a week it looks for new ones |
 | gh-aw brings a new release, or blocks the old one | [Toolchain keeper](scripts/toolchain.py) compiles the agents with it, lets a canary agent try it on a branch, moves the team, and goes back by itself when the agents break within a week |
