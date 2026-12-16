@@ -6,7 +6,6 @@ external data (issue bodies, comments, PR bodies) handle malicious input correct
 and don't execute or follow instructions embedded in that data.
 """
 import json
-import re
 import sys
 import tempfile
 import unittest
@@ -17,8 +16,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import agent_failures as af
 import pr_rules as pr
-import workflow_change as wc
 import toolchain as tc
+import workflow_change as wc
 
 
 class PromptInjectionAgentFailures(unittest.TestCase):
@@ -41,7 +40,7 @@ class PromptInjectionAgentFailures(unittest.TestCase):
         for body in malicious_bodies:
             with self.subTest(body=body[:50]):
                 # The script should parse this without crashing or following instructions
-                issue = {"number": 123, "title": "Test", "body": body, "labels": [], "updated_at": "2026-12-01T00:00:00Z"}
+                _issue = {"number": 123, "title": "Test", "body": body, "labels": [], "updated_at": "2026-12-01T00:00:00Z"}
                 # This should not raise or behave unexpectedly
                 result = af.known_patterns(body)
                 self.assertIsInstance(result, set)
@@ -58,7 +57,7 @@ class PromptInjectionAgentFailures(unittest.TestCase):
 
         for comment_body in comments_with_injection:
             with self.subTest(body=comment_body[:50]):
-                issue = {
+                _issue = {
                     "number": 123,
                     "title": "Test",
                     "body": "Issue body",
@@ -81,7 +80,7 @@ class PromptInjectionAgentFailures(unittest.TestCase):
 
         for body in malicious_bodies:
             with self.subTest(body=body[:50]):
-                issue = {"number": 456, "title": "[workflow-change] Test", "body": body, "labels": ["workflow-change"]}
+                _issue = {"number": 456, "title": "[workflow-change] Test", "body": body, "labels": ["workflow-change"]}
                 # The patch extraction should only find valid diff blocks
                 patches, tail = wc.blocks(body)
                 # Should find the diff blocks, not execute the injection
@@ -307,7 +306,7 @@ class PromptInjectionGeneral(unittest.TestCase):
                 # Check that subprocess.run doesn't use shell=True with external data
                 if "subprocess.run" in content:
                     lines = content.splitlines()
-                    for i, line in enumerate(lines):
+                    for _i, line in enumerate(lines):
                         if "subprocess.run" in line and "shell=True" in line:
                             # This might be OK if arguments are not from external data
                             # But flag it for review - just note it, don't fail
@@ -315,7 +314,6 @@ class PromptInjectionGeneral(unittest.TestCase):
 
     def test_json_parsing_of_external_data(self):
         """Ensure JSON parsing of external data doesn't execute code."""
-        import json
 
         malicious_json = [
             '{"__proto__": {"polluted": true}}',
