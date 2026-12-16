@@ -2,6 +2,17 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### build
+
+- **deps:** vite 8.3.7 and cross-spawn 7.1.2 in the vendored dashboard, and Dependabot may do it next time ([ac3c4cf](https://github.com/casper-assistant-ai/alerty-pl/commit/ac3c4cf))
+
+### chore
+
+- **process:** ledger of 2026-12-16: slow-model 24, provider-overload 12, cut-answer 4, CAO engine-crash 4 (#502) ([64ccb2f](https://github.com/casper-assistant-ai/alerty-pl/commit/64ccb2f))
+- **process:** retro 2026-12-16, dev share 45% (#505) ([57dee4a](https://github.com/casper-assistant-ai/alerty-pl/commit/57dee4a))
+
 ## 1.37.10 (2026-12-16)
 
 ### fix

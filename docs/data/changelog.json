@@ -15,6 +15,41 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-16",
+   "time": "2026-12-16T22:42:03+01:00",
+   "sha": "ac3c4cf",
+   "changes": [
+    {
+     "type": "build",
+     "scope": "deps",
+     "breaking": false,
+     "text": "vite 8.3.7 and cross-spawn 7.1.2 in the vendored dashboard, and Dependabot may do it next time",
+     "sha": "ac3c4cf",
+     "date": "2026-12-16",
+     "time": "2026-12-16T22:42:03+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "ledger of 2026-12-16: slow-model 24, provider-overload 12, cut-answer 4, CAO engine-crash 4 (#502)",
+     "sha": "64ccb2f",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:35:45Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-16, dev share 45% (#505)",
+     "sha": "57dee4a",
+     "date": "2026-12-16",
+     "time": "2026-12-16T21:35:11Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.10",
    "date": "2026-12-16",
    "time": "2026-12-16T22:25:22+01:00",
