@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-16",
-   "time": "2026-12-16T02:33:45Z",
-   "sha": "dd82970",
+   "time": "2026-12-16T05:54:59Z",
+   "sha": "5bb5cf1",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "ci-doctor, issue-triage, site-fixer, parser-doctor, issue-worker, process-doctor: timeout- (#491)",
+     "sha": "5bb5cf1",
+     "date": "2026-12-16",
+     "time": "2026-12-16T05:54:59Z"
+    },
     {
      "type": "test",
      "scope": "shelters",
