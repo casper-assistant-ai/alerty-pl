@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.37.9 (2026-12-16)
+
+### fix
+
+- **process-doctor:** the report says which workflow runs well again ([0656df6](https://github.com/casper-assistant-ai/alerty-pl/commit/0656df6))
+
 ## 1.37.8 (2026-12-16)
 
 ### fix
