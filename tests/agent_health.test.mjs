@@ -25,13 +25,16 @@ const handlerOnly = [job("agent", "success", [["Execute Claude Code CLI", "succe
 const listed = (id, status, conclusion, run_attempt, at) => ({ id, status, conclusion, run_attempt, event: "schedule", created_at: at, updated_at: at, html_url: `https://example.test/runs/${id}` });
 
 // runs: the completed runs; going: the in-progress ones. jobsById: by run id, or by "run id/attempt".
-function fakeGithub(runs, jobsById, issues = [], going = []) {
+function fakeGithub(runs, jobsById, issues = [], going = [], annotationsById = {}) {
   const calls = [];
   const github = {
     rest: {
       actions: {
         listWorkflowRuns: async ({ status }) => ({ data: { workflow_runs: status === "completed" ? runs : status === "in_progress" ? going : [] } }),
-        listJobsForWorkflowRunAttempt: async ({ run_id, attempt_number }) => ({ data: { jobs: jobsById[`${run_id}/${attempt_number}`] ?? jobsById[run_id] ?? [] } }),
+        listJobsForWorkflowRunAttempt: async ({ run_id, attempt_number }) => ({ data: { jobs: structuredClone(jobsById[`${run_id}/${attempt_number}`] ?? jobsById[run_id] ?? []) } }),
+      },
+      checks: {
+        listAnnotations: async ({ check_run_id }) => ({ data: annotationsById[check_run_id] ?? [] }),
       },
       issues: {
         create: async (a) => { calls.push(["create", a]); return { data: { number: 200 } }; },
@@ -57,6 +60,33 @@ test("a failed handler step alone is no failure of the agent", async () => {
   const { calls, args } = fakeGithub([r], { [r.id]: handlerOnly }, [{ number: 232, title: "x", body: H.marker(WF.path) }]);
   assert.equal(await H.reconcile(args), "closed #232");
   assert.equal(calls.at(-1)[1].state, "closed");
+});
+
+test("a green agent job whose session ended unfinished is a failure: gh-aw's annotation says so", async () => {
+  // process-doctor 49742388864 on 2026-12-16: its model cut the last answer, Pi exited 0, and agent-health took the
+  // run for a recovery
+  const said = { message: "The workflow recorded a report_incomplete signal; … Collector classification: missing_terminal_safe_output." };
+  const other = { message: "Unable to download artifact(s): Artifact not found for name: detection" };
+  const bad = run("failure", "2026-12-16T08:00:00Z"), good = run("success", "2026-12-16T09:00:00Z");
+  const jobs = handlerOnly.map((j, i) => ({ ...j, id: 900 + i }));
+  const issue = { number: 493, title: "x", body: H.marker(WF.path) };
+  let { calls, args } = fakeGithub([bad], { [bad.id]: jobs }, [issue], [], { 901: [other, said] });
+  assert.equal(await H.reconcile(args), "updated #493");
+  assert.match(calls[0][1].body, /conclusion \/ Handle agent failure \(unfinished session\)/);
+  // without those words the agent did its work, and a good run after it recovers as before
+  ({ args } = fakeGithub([bad], { [bad.id]: jobs }, [issue], [], { 901: [other] }));
+  assert.equal(await H.reconcile(args), "closed #493");
+  ({ args } = fakeGithub([good, bad], { [bad.id]: jobs, [good.id]: [job("agent", "success")] }, [issue], [], { 901: [said] }));
+  assert.equal(await H.reconcile(args), "closed #493");
+  assert.deepEqual(H.failedSteps(H.noteUnfinished(structuredClone(crashed), [said])), ["agent / Execute Claude Code CLI"]);
+});
+
+test("a run on a branch is no run of the agent", async () => {
+  const tried = { ...run("failure", "2026-12-16T10:00:00Z"), head_branch: "toolchain/v1.5.0" };
+  const good = { ...run("success", "2026-12-16T09:00:00Z"), head_branch: "main" };
+  const { calls, args } = fakeGithub([tried, good], { [tried.id]: crashed, [good.id]: [job("agent", "success")] });
+  assert.equal(await H.reconcile(args), "ok");
+  assert.equal(calls.length, 0);
 });
 
 test("a run being re-run counts by its first attempt, so an older good run recovers nothing", async () => {
@@ -242,6 +272,8 @@ test("the process-doctor is dispatched once for health issues it has not seen, w
   t = make({ issues: [seen, change, notice], comments: said, runs: [{ status: "completed", created_at: "2026-11-24T09:00:00Z" }] });
   assert.match(await H.dispatchDoctor(t.args), /waits/);
   t = make({ issues: [seen, change], comments: said, runs: [{ status: "completed", created_at: "2026-11-24T07:30:00Z" }] });
+  assert.match(await H.dispatchDoctor(t.args), /waits/);
+  t = make({ issues: [seen, change], comments: said, runs: [{ status: "completed", created_at: "2026-11-23T10:30:00Z" }] });
   assert.equal(await H.dispatchDoctor(t.args), "doctor: recheck of #96");
   assert.equal(t.calls[0].inputs.issue, "96");
 
@@ -282,7 +314,7 @@ test("a needs-casper issue is in neither list: no recheck for it, and it does no
   // once the doctor has read the fresh issue, the recheck is for that issue alone, never for the waiting one
   const read = { number: 260, comments: 1, labels: health };
   const said = { 260: [{ body: "**Process doctor:** cause z.ai 529" }] };
-  t = make({ issues: [read, waiting], comments: said, runs: ranLongAgo });
+  t = make({ issues: [read, waiting], comments: said, runs: [{ status: "completed", created_at: "2026-11-29T11:00:00Z" }] });
   assert.equal(await H.dispatchDoctor(t.args), "doctor: recheck of #260");
   assert.equal(t.calls[0].inputs.issue, "260");
 });
@@ -336,7 +368,7 @@ function plainGithub(byWorkflow, refuse = {}) {
       return { data: {} };
     },
   } } };
-  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse(NOW), table: H.PLAIN } };
+  return { calls, args: { github, owner: "o", repo: "r", core: { info() {} }, now: Date.parse(NOW), table: H.PLAIN.slice(0, 2) } };
 }
 
 test("a plain workflow whose last run is older than its limit is started again; a younger one is left alone", async () => {
@@ -414,25 +446,45 @@ test("stalled agents are started one per run, as agent-retry re-runs one run per
   assert.deepEqual(calls, []);
 });
 
-// The minutes between two scheduled runs of a cron line of the lock files: a week when a weekday is named,
-// the hour step (every n hours, or a list of hours), else a day; a list of minutes spreads the runs over the hour.
-function periodOf(cron) {
-  const [min, hour, , , dow] = cron.split(" ");
-  const hours = hour.startsWith("*/") ? 60 * Number(hour.slice(2)) : Math.round(1440 / hour.split(",").length);
-  return dow !== "*" ? 7 * 1440 : hour !== "*" ? hours : Math.round(60 / min.split(",").length);
-}
-
 test("every scheduled agent workflow is watched, each with the minutes between two of its runs and two hours of grace", () => {
-  // So a new scheduled agent cannot be left out of the table (process retro and parser doctor, #342).
+  // Read from the lock files, so a new scheduled agent cannot be left out (process retro and parser doctor, #342) and
+  // a new schedule needs no change of the script
+  assert.deepEqual(["0 */2 * * *", "20 11 * * *", "51 9 * * 1", "10 1,5,9,13,17,21 * * *", "7,37 * * * *"].map(H.periodOf), [120, 1440, 10080, 240, 30]);
   const fs = require("fs");
-  const table = new Map(H.WATCHED);
-  const scheduled = fs.readdirSync(".github/workflows").filter((f) => f.endsWith(".lock.yml") && fs.existsSync(`.github/workflows/${f.replace(/\.lock\.yml$/, ".md")}`)).sort()
-    .map((name) => [name, fs.readFileSync(`.github/workflows/${name}`, "utf8")])
-    .filter(([, text]) => text.includes("\n  schedule:\n"));
+  const table = new Map(H.agentTable(fs));
+  const scheduled = fs.readdirSync(".github/workflows").filter((f) => f.endsWith(".lock.yml") && fs.existsSync(`.github/workflows/${f.replace(/\.lock\.yml$/, ".md")}`)
+    && fs.readFileSync(`.github/workflows/${f}`, "utf8").includes("\n  schedule:\n")).sort();
   assert.ok(scheduled.length >= 10);
-  for (const [name, text] of scheduled) {
-    const cron = /- cron: "([^"]+)"/.exec(text)[1];
-    assert.equal(table.get(name), periodOf(cron) + 120, `${name} (${cron})`);
-  }
-  assert.deepEqual(scheduled.map(([name]) => name), [...table.keys()].filter((id) => id.endsWith(".lock.yml")));
+  assert.deepEqual([...table.keys()], scheduled);
+  assert.ok([...table.values()].every((m) => m >= 150 && m <= 7 * 1440 + 120), JSON.stringify([...table]));
+  assert.equal(table.has("ci-doctor.lock.yml"), false);        // started by events alone
+});
+
+test("a plain workflow gets its issue at the second failed run in a row, for one request while it works", async () => {
+  const wf = { id: 31, name: "Update shelters", path: ".github/workflows/shelters.yml", state: "active" };
+  const broken = [job("update", "failure", [["Commit when shelters changed", "failure"]])];
+  const [first, second, good] = [run("failure", "2026-12-05T05:00:00Z"), run("failure", "2026-12-06T05:00:00Z"), run("success", "2026-12-07T05:00:00Z")];
+  const jobs = { [first.id]: broken, [second.id]: broken, [good.id]: [job("update", "success")] };
+  const of = (runs, issues) => { const t = fakeGithub(runs, jobs, issues); return { calls: t.calls, args: { ...t.args, workflow: wf } }; };
+  assert.equal(await H.reconcilePlain(of([first]).args), "failed 1 time, waits for the next run");
+  const { calls, args: twice } = of([second, first]);
+  assert.equal(await H.reconcilePlain(twice), "opened #200");
+  assert.equal(calls[0][1].title, "[aw] Update shelters: 2 failed runs in a row");
+  assert.match(calls[0][1].body, /update \/ Commit when shelters changed/);
+  const issue = { number: 333, title: "x", body: H.marker(wf.path) };
+  assert.equal(await H.reconcilePlain(of([good, second, first], [issue]).args), "closed #333");
+  const { args } = of([good, second, first]);
+  args.github.rest.actions.listJobsForWorkflowRunAttempt = () => assert.fail("a good last run needs no look at its jobs");
+  assert.equal(await H.reconcilePlain(args), "ok");
+});
+
+test("which workflows are plain", () => {
+  const is = (path, state = "active") => H.isPlain({ path: `.github/workflows/${path}`, state });
+  assert.deepEqual(["shelters.yml", "workflow-maintainer.yml", "cao-validate.yml"].map((p) => is(p)), [true, true, true]);
+  assert.deepEqual(["ci.yml", "update.yml", "agent-pr-gate.yml", "agent-health.yml", "issue-worker.lock.yml"].map((p) => is(p)), [false, false, false, false, false]);
+  assert.equal(is("shelters.yml", "disabled_manually"), false);
+  assert.equal(H.isPlain({ path: "dynamic/github-code-scanning/codeql", state: "active" }), false);
+  // the canary is neither: its runs are the Toolchain keeper's, weeks apart
+  assert.deepEqual(["pr-fixer.lock.yml", "agent-canary.lock.yml", "ci.yml"].map((f) => H.isAgent({ path: `.github/workflows/${f}` })), [true, false, false]);
+  assert.equal(is("agent-canary.lock.yml"), false);
 });

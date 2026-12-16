@@ -1,7 +1,0 @@
-{
-  "campaign": "optimization",
-  "orchestrator": "optimization",
-  "workers": {
-    "token-optimizer": "optimization-token-optimizer"
-  }
-}

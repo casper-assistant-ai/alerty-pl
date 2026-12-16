@@ -30,11 +30,6 @@
       "version": "main",
       "sha": "620163eedb3529d9cd23a3994ed8d287d06f760d"
     },
-    "microsoft/TokenEconomizer/plugin@main": {
-      "repo": "microsoft/TokenEconomizer/plugin",
-      "version": "main",
-      "sha": "1bfeccdcecf48333b22762ad1dd9e36c6dc065df"
-    },
     "microsoft/skillopt/plugins/claude-code/skills/skillopt-sleep@main": {
       "repo": "microsoft/skillopt/plugins/claude-code/skills/skillopt-sleep",
       "version": "main",

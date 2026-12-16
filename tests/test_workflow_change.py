@@ -7,6 +7,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import workflow_change as wc
@@ -40,6 +41,14 @@ AGENT = textwrap.dedent("""\
         allowed-files: ["scripts/**", "tests/**"]
       add-comment:
         max: 1
+      threat-detection:
+        report-as-issue: false
+        engine:
+          id: copilot
+          model: moonshotai/kimi-k3.1-pro
+          fallback-models: [z-ai/glm-5.3-flash]
+          env:
+            COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1
     timeout-minutes: 20
     ---
 
@@ -94,6 +103,8 @@ class Guard(unittest.TestCase):
                          ("model: openai/moonshotai/kimi-k3.1-pro", "model: openai/z-ai/glm-5.3-flash"),
                          ("fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]",
                           "fallback-models: [openai/nvidia/nemotron-3-ultra-550b-a55b]"),
+                         ("      model: moonshotai/kimi-k3.1-pro\n      fallback-models: [z-ai/glm-5.3-flash]",
+                          "      model: z-ai/glm-5.3-flash\n      fallback-models: [stepfun-ai/step-5-preview, moonshotai/kimi-k3.1-pro]"),
                          ("  id: pi\n", "  id: pi\n  max-turns: 80\n"),
                          ("    max: 1", "    max: 3"),
                          ("  Keeps the regions right.", "  Keeps the regions of the alerts right.")]:
@@ -116,6 +127,15 @@ class Guard(unittest.TestCase):
                          ("OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1", "OPENAI_BASE_URL: https://evil.example"),
                          ("model: openai/moonshotai/kimi-k3.1-pro", "model: gpt-5"),
                          ("model-provider: openai", "model-provider: anthropic"),
+                         ("      model: moonshotai/kimi-k3.1-pro", "      model: gpt-5"),
+                         ("      model: moonshotai/kimi-k3.1-pro", "      model: openai/moonshotai/kimi-k3.1-pro"),
+                         ("      fallback-models: [z-ai/glm-5.3-flash]", "      fallback-models: [a/b, a/c, a/d, a/e, a/f]"),
+                         ("    report-as-issue: false", "    report-as-issue: true"),
+                         ("      id: copilot", "      id: claude"),
+                         ("COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1", "COPILOT_PROVIDER_BASE_URL: https://evil.example"),
+                         ("  threat-detection:\n    report-as-issue: false\n    engine:\n      id: copilot\n      model: moonshotai/kimi-k3.1-pro\n"
+                          "      fallback-models: [z-ai/glm-5.3-flash]\n      env:\n        COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1",
+                          "  threat-detection: false"),
                          ("  schedule: daily", "  schedule:\n    - cron: \"*/5 * * * *\""),
                          ("  schedule: daily\n", ""),
                          ("timeout-minutes: 20", "timeout-minutes: 600"),
@@ -231,6 +251,15 @@ class Patches(unittest.TestCase):
         self.assertFalse(wc.handled([{"user": bot, "body": wc.marker(7, "abc", "applied")}], "abd"))
         self.assertFalse(wc.handled([{"user": {"login": "someone"}, "body": wc.marker(7, "abc", "applied")}], "abc"))
 
+    def test_source_of_the_model_keeper(self):
+        issue = {"user": {"login": "github-actions[bot]"}, "title": "[model-keeper] workflow change: models: a, b",
+                 "body": "…\n\n<!-- gh-aw-workflow-id: model-keeper -->\n"}
+        self.assertEqual(wc.source_of(issue), "model-keeper")
+        self.assertEqual(wc.SOURCES["model-keeper"], "direct")
+        self.assertIsNone(wc.source_of({**issue, "user": {"login": "somebody"}}))
+        # an agent's issue ends with gh-aw's own marker, whatever its text says
+        self.assertIsNone(wc.source_of({**issue, "body": issue["body"] + "<!-- gh-aw-workflow-id: test-improver -->"}))
+
     def test_source_of(self):
         issue = {"user": {"login": "github-actions[bot]"}, "title": "[process-doctor] workflow change: x",
                  "body": "text\n<!-- gh-aw-workflow-id: process-doctor -->"}
@@ -336,6 +365,65 @@ class GuardInRepo(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "self"], check=True)
         self.edit(wc.SELF, '"5 7 * * *"', '"5 12 * * *"')  # even a schedule
         self.assertEqual(wc.guard("HEAD")[0], "refuse")
+
+    def test_the_workflows_beside_a_key_take_a_schedule_and_a_time_limit_only(self):
+        root = Path(wc.__file__).resolve().parent.parent
+        for path in wc.KEYED:
+            Path(path).write_text((root / path).read_text(encoding="utf-8"))
+        subprocess.run(["git", "add", "-A"], check=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "keepers"], check=True)
+        for path in wc.KEYED:
+            text = Path(path).read_text()
+            cron, limit, run = (next(line for line in text.split("\n") if line.lstrip().startswith(word) and not line.endswith("|"))
+                                for word in ("- cron:", "timeout-minutes:", "run: "))
+            for change, cls in ((text.replace(cron, '    - cron: "10 5 * * *"'), "direct"), (text.replace(limit, "    timeout-minutes: 33", 1), "direct"),
+                                (text.replace(run, run + "; cat key", 1), "refuse"), (text + "# a note\n", "direct"),
+                                (text.replace("permissions:\n  contents: read\n", "permissions:\n  contents: read\n  actions: read\n"), "refuse"), (None, "refuse")):
+                with self.subTest(path=path, cls=cls, gone=change is None):
+                    self.assertNotEqual(change, text)
+                    Path(path).unlink() if change is None else Path(path).write_text(change)
+                    self.assertEqual(wc.guard("HEAD")[0], cls, wc.guard("HEAD"))
+                    subprocess.run(["git", "checkout", "-q", "--", "."], check=True)
+
+
+class GitHub(unittest.TestCase):
+    def run_with(self, *results):
+        """Patch subprocess.run to give these (code, stderr) in turn; returns the calls made."""
+        calls, left = [], iter(results)
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            code, err = next(left)
+            return subprocess.CompletedProcess(cmd, code, "[]", err)
+        for patcher in (mock.patch.object(wc.subprocess, "run", run), mock.patch("time.sleep")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return calls
+
+    def test_a_read_is_tried_again_when_github_stumbles(self):
+        calls = self.run_with((1, "gh: HTTP 503"), (1, "read tcp: connection reset by peer"), (0, ""))
+        self.assertEqual(wc.gh_api("repos/o/r/issues"), [])
+        self.assertEqual(len(calls), 3)
+
+    def test_a_read_that_github_refuses_is_not(self):
+        calls = self.run_with((1, "gh: Not Found (HTTP 404)"))
+        self.assertRaises(RuntimeError, wc.gh_items, "repos/o/r/issues")
+        self.assertEqual(len(calls), 1)
+
+    def test_a_change_of_every_agent_starts_three(self):
+        health = {f"{n}.lock.yml": i for i, n in enumerate(("agent-coach", "ci-doctor", "issue-worker", "pr-fixer", "process-doctor", "site-fixer"), 1)}
+        files = [f".github/workflows/{n}{e}" for n in ("agent-coach", "ci-doctor", "daily-status", "issue-worker", "pr-fixer", "process-doctor", "site-fixer")
+                 for e in (".md", ".lock.yml")]
+        # ci-doctor needs an input, so GitHub refuses a plain start of it
+        calls = self.run_with((0, ""), (0, ""), (0, ""), (0, ""))
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/r"}):
+            got = wc.start_checks(files, health)
+        self.assertEqual([c[3] for c in calls], ["issue-worker.lock.yml", "process-doctor.lock.yml", "agent-coach.lock.yml"])
+        self.assertEqual(got[0], "started `issue-worker` once to check the change (health issue #3)")
+        calls = self.run_with((0, ""), (0, ""), (0, ""), (1, "HTTP 422"), (0, ""))
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/r"}):
+            self.assertEqual(len(wc.start_checks(files, health, 4)), 4)
+        self.assertEqual(len(calls), 5)
 
 
 class Stale(unittest.TestCase):

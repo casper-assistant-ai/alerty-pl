@@ -77,11 +77,23 @@ flowchart LR
 Each agent is one Markdown file in [`.github/workflows/`](.github/workflows/): a short frontmatter
 (when it runs, what it may write) and the job in plain English. `gh aw compile` turns it into a normal
 GitHub Actions workflow. Plain-code workflows around them (site check, CI, the gate, data updates, deploys)
-do everything that needs no judgment. Two files in that folder are not team members: `optimization.md` and
-`optimization-token-optimizer.md` (with the control files in `shared/` and `.github/cao/`) are gh-cao's
-Optimization campaign ([`optimization/`](optimization/)), an hourly audit that reads the agents' runs and opens
-an issue with a recommendation to save tokens; it changes no code. One file in `shared/` is the repository's own:
-`zai.md`, the settings every agent imports (the z.ai network allow-list and the token-economizer plugin).
+do everything that needs no judgment. `agent-canary.md` is not a
+team member: it is the trial run of a new gh-aw release. The files in `shared/` are gh-cao's, except `nim.md`,
+the settings every agent imports (the network rule for NVIDIA NIM, whose free models the team runs on).
+
+### How it keeps itself running
+
+When the agents are down, no agent can repair them, so this part is plain code too:
+
+| What breaks | What happens |
+|---|---|
+| A run fails because its model refused, went silent or was cut off | [Agent retry](scripts/agent_retry.py) starts it again |
+| The model itself gets slow or disappears | [Model keeper](scripts/agent_models.py) measures the free models every three hours and puts a better one first in every agent; once a week it looks for new ones |
+| gh-aw brings a new release, or blocks the old one | [Toolchain keeper](scripts/toolchain.py) compiles the agents with it, lets a canary agent try it on a branch, moves the team, and goes back by itself when the agents break within a week |
+| An agent or a plain workflow keeps failing for another reason | [Agent health](scripts/agent_health.cjs) opens one issue and starts the `process-doctor`, which files the repair as a patch |
+| A workflow file needs a change, which agents may not make | [Workflow maintainer](scripts/workflow_change.py) checks the patch, compiles and tests it, and lands it |
+
+Two things still need a person: a new API key when NVIDIA refuses the old one, and the repository's own secrets.
 
 ### Why you can trust it
 

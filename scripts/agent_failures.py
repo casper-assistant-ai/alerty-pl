@@ -10,15 +10,22 @@ attempt), the failed steps of each failed run (gh-aw's
 step-summary parser crash after the agent's work is left out, as in scripts/agent_health.cjs, and
 so is the conclusion job's mirror of it; a CLI step that ran to the step limit is a timeout), and
 the error lines of the failed job's log, without its escape sequences (of a job that died before its
-CLI step, the error lines its steps printed). A request GitHub refused for a moment (an HTTP 5xx, a
+CLI step, the error lines its steps printed). A run whose agent job passed but whose session ended
+without finishing its task (`unfinished`: gh-aw says so in the conclusion job) is a failed run too: Pi
+exits 0 after the model refused it for good or cut its answer, so from 2026-12-13 to 16 fifteen such
+runs passed for good ones. A request GitHub refused for a moment (an HTTP 5xx, a
 secondary rate limit, a timeout) is asked again; a listing that is still refused is left out and named
 under the report's title, so one refusal never ends the report. Each failed run gets one
-signature (provider overload, timeout, turn limit, network, permission, safe outputs, auth, engine
-crash, unknown).
+signature (slow model, provider overload, timeout, turn limit, network, permission, cut answer,
+unfinished, safe outputs, auth, engine crash, unknown).
 A signature that failed at least RECUR_RUNS runs on RECUR_DAYS days is recurring: the doctor
-turns it into a rule. It also lists the open agent-tooling issues (label `agentic-workflows`)
+turns it into a rule. The model's own (MODEL) never are: the Model keeper and Agent retry deal with them, and
+«needs a rule» beside them made the doctor raise time limits for a slow model (#471, #480). The report also lists
+the open agent-tooling issues (label `agentic-workflows`)
 and whether the doctor already commented on them, and each workflow's timeout against its
-longest agent job.
+longest agent job that the model did not end. The plain workflows (no agent: Update shelters, Site check, the maintainer and the
+like) whose runs on main failed are listed apart, with what their failed job printed last: «Update
+shelters» failed every day from 2026-11-29 to 12-13 and no report showed it.
 
 The pure functions (classify, signal_lines, summarize, markdown, ...) are tested in
 tests/test_agent_failures.py; only fetch() talks to GitHub. Python 3 stdlib only.
@@ -38,30 +45,44 @@ from pathlib import Path
 WORKFLOWS = Path(".github/workflows")
 # gh-aw v1.2.2's step-summary parser throws on long sessions after the agent finished (agent_health.cjs)
 IGNORED_STEPS = {"Parse agent logs for step summary"}
-CLI_STEP = "Execute Claude Code CLI"      # the agent job's step that carries the workflow's timeout-minutes
+# the agent job's step that carries the workflow's timeout-minutes: gh-aw names it after the engine
+# («Execute Claude Code CLI» until 2026-12-13, «Execute Pi CLI» since)
+CLI_STEP = re.compile(r"^Execute .+ CLI$")
 HANDLER_STEP = "Handle agent failure"     # the conclusion job's copy of the agent job's result
 STEP_LIMIT = 0.95                         # of timeout-minutes: a failed CLI step that ran this long stopped at its limit
 NEUTRAL = {"cancelled", "skipped", "action_required", "neutral", "stale"}
 BAD = {"failure", "timed_out", "cancelled"}
 RECUR_RUNS, RECUR_DAYS = 3, 2
+MODEL = ("slow-model", "provider-overload", "cut-answer")     # signatures of the model, not of an agent
 LOG_RUNS = 6        # failed runs per workflow whose log is read; older ones are `unread`
 LOG_LINES = 20      # error lines kept per run
 PRE_LINES = 5       # error lines of the steps before the CLI, kept per run that died there
+PLAIN_RUNS = 2      # failed runs of a plain workflow whose log is read
+TAIL_LINES = 12     # the last lines its failed job printed
 DOCTOR = re.compile(r"process[ -]doctor", re.I)
+ROW_LIMIT = 700     # characters of a ledger row; the process-doctor's prompt says 600
+# The canary of the Toolchain keeper is no agent of the team: it runs once in weeks, and toolchain.py reads its runs. An issue
+# about a bad hour of the model on main would stay open until the next release of gh-aw.
+CANARY = "agent-canary.lock.yml"
 
 # Order matters: the first match names the run. They are matched against signal_lines() only:
 # a whole gh-aw job log names every error type in its own config ("rate_limit_error" and so on).
 SIGNATURES = [
+    # the step ended at its limit while the session waited for the model (pi_lines): a bigger limit is no cure
+    ("slow-model", r"pi: slow model"),
     ("timeout", r"timed out after|has exceeded the maximum execution time|\(timed_out\)|\(timeout\)|\(cancelled\)"),
     # The quota does not put its code after the colon: «API Error: Request rejected (429) · [1308][Usage limit
     # reached for 5 hour. Your limit will reset at …]» (and [1302] «Rate limit reached for requests») read
     # `engine-crash` in 20 runs of the seven days to 2026-11-27. A 429, a 529 or a 5xx among the first 40
     # characters of the API line ([^[]{0,40}: anything but the bracket of a code or a request id) names it.
-    ("provider-overload", r"API Error: [^[]{0,40}\b(429|529|5\d\d)\b|overloaded|\[1305\]|(usage|rate) limit reached|too many requests"),
+    ("provider-overload", r"API Error: [^[]{0,40}\b(429|529|5\d\d)\b|overloaded|\[1305\]|(usage|rate) limit reached|too many requests"
+                          r"|pi: ended on the error «[^»]{0,40}(\b5\d\d\b|timed out|aborted|connection error|fetch failed|terminated)"),
     ("turn-limit", r"error_max_turns|max(imum)?[ _-]turns"),
     ("network", r"firewall|blocked (by|domain)|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up"),
     ("auth", r"API Error: 401|invalid[ _]api[ _]key|authentication_error|bad credentials"),
     ("permission", r"resource not accessible by integration|refusing to allow|permission denied|API Error: 403"),
+    ("cut-answer", r"pi: the last answer was cut"),
+    ("unfinished", r"report_incomplete|missing_terminal_safe_output"),
     ("safe-outputs", r"safe[ _-]?outputs?\b"),
     ("engine-crash", r"exited with code|process completed with exit code|engine driver crashed|segmentation fault"),
 ]
@@ -93,6 +114,16 @@ MOMENTARY = re.compile(r"HTTP (?:5\d\d|429)|secondary rate limit|timeout|timed o
 RETRY_AFTER = re.compile(r"retry[- ]after\D{0,3}(\d+)", re.I)
 RETRIES = (5, 15, 30)
 RETRY_MAX = 60
+# Pi's words for a request that got no answer (an answer with a status starts with it: `429 {"status":429,…}`)
+NO_ANSWER = re.compile(r"timed? ?out|aborted|connection error|fetch failed|ECONN|ENOTFOUND|EAI_AGAIN|socket hang up|terminated", re.I)
+# The records of a Pi session in the agent job's log (`pi --mode json`); gh-aw prints other JSON lines too.
+PI_RECORD = re.compile(r'\{"type":"(?:agent_start|turn_start|message_end|tool_execution_start|tool_execution_end|auto_retry_start|agent_settled)"')
+# A safe output Pi sent: its own tool, a call inside a codemode script, or the `safeoutputs` command of bash.
+SAFE_CALL = re.compile(r"mcp__safeoutputs__(\w+)")
+SAFE_COMMAND = re.compile(r"(?:^|[\s;&|(])safeoutputs\s+(?!--)([a-z_]+)")
+# A session that ran out of its time waited for the model this share of it, with this median answer (seconds)
+# or this share lost on refused requests: the model is slow, not the task too big.
+SLOW_SHARE, SLOW_MEDIAN, SLOW_LOST = 0.7, 40, 0.2
 
 
 def _char(match):
@@ -103,6 +134,116 @@ def _char(match):
     if code < 0x20 or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF:
         return match.group(0)
     return chr(code)
+
+
+def is_cli(step):
+    """Whether a step of the agent job is the one that runs the agent."""
+    return bool(CLI_STEP.match(step.get("name") or ""))
+
+
+def pi_session(log_text):
+    """How the Pi session in an agent job's log went, or None when the log holds none:
+
+    {"answers": the model's good answers, "seconds": [how long each took], "errors": {text: count} of the
+    refused requests, "lost": the seconds they and an answer that never came took, "stop"/"error": of the last
+    answer (Pi's stopReason and errorMessage), "settled": Pi ended the session itself (else the step was
+    killed), "span": seconds from the first record to the end of the step, "outputs": the safe outputs it
+    called, "said": the reason of its report_incomplete}.
+
+    An answer takes from its turn's start (or the last retry) to its end. The session also quotes logs
+    that hold such records, as strings inside a record: only a line that starts with one counts."""
+    s = {"answers": 0, "seconds": [], "errors": {}, "lost": 0.0, "stop": None, "error": None, "settled": False,
+         "span": 0.0, "outputs": [], "said": None}
+    first = last = asked = None      # `asked`: when the request under way was sent
+    over = False
+    for raw in (log_text or "").splitlines():
+        m = STAMP.match(raw)
+        line = ANSI.sub("", raw[m.end():] if m else raw)
+        now = _time(m.group(0).strip()) if m else None
+        if not PI_RECORD.match(line):
+            if first and not over and line.startswith("##[error]"):     # the runner's word that the step was killed
+                last, over = now or last, True
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        kind = rec["type"]
+        first, last = first or now, now or last
+        if kind == "agent_settled":
+            s["settled"], asked = True, None
+        elif kind in ("agent_start", "turn_start", "auto_retry_start"):
+            s["settled"], asked = False, now
+        elif kind == "message_end":
+            msg = rec.get("message") or {}
+            if msg.get("role") != "assistant":
+                continue
+            took = (now - asked).total_seconds() if asked and now else 0.0
+            s["stop"], s["error"], asked = msg.get("stopReason"), None, None
+            if s["stop"] == "error":
+                s["error"] = " ".join(str(msg.get("errorMessage") or "no error text").split())[:160]
+                s["errors"][s["error"]] = s["errors"].get(s["error"], 0) + 1
+                s["lost"] += took
+            else:
+                s["answers"] += 1
+                s["seconds"].append(took)
+        elif kind == "tool_execution_start":
+            args = rec.get("args") if isinstance(rec.get("args"), dict) else {}
+            name, code = str(rec.get("toolName") or ""), str(args.get("code") or args.get("command") or "")
+            called = SAFE_CALL.findall(name) or SAFE_CALL.findall(code) + SAFE_COMMAND.findall(code)
+            s["outputs"] += [c for c in dict.fromkeys(called) if c not in s["outputs"]]
+            if "report_incomplete" in called and args.get("reason"):
+                s["said"] = " ".join(str(args["reason"]).split())[:200]
+    if not first:
+        return None
+    if asked and last:
+        s["lost"] += (last - asked).total_seconds()
+    s["span"] = (last - first).total_seconds()
+    return s
+
+
+def model_error(s):
+    """The refusal that ended a Pi session for good (a 429, a 5xx, a timeout, a lost connection), as
+    {"status": 429 or None, "text": …}; None when it ended another way or on another error (401, 404)."""
+    if not s or s["stop"] != "error" or not s["settled"]:
+        return None
+    m = re.match(r"\D{0,12}\b([45]\d\d)\b", s["error"] or "")
+    status = int(m.group(1)) if m else None
+    if status == 429 or (status or 0) >= 500 or (status is None and NO_ANSWER.search(s["error"] or "")):
+        return {"status": status, "text": s["error"]}
+    return None
+
+
+def out_of_time(s):
+    """Whether a Pi session that ran out of its time (killed at the limit, or it said so in a report_incomplete)
+    spent it waiting for the model: then a bigger limit or a smaller task is no cure."""
+    if not s or not s["span"] or (s["settled"] and not s["said"]):
+        return False
+    waited = sum(s["seconds"]) + s["lost"]
+    median = statistics.median(s["seconds"]) if s["seconds"] else 0
+    return waited >= SLOW_SHARE * s["span"] and (median >= SLOW_MEDIAN or s["lost"] >= SLOW_LOST * s["span"])
+
+
+def pi_lines(s):
+    """What a Pi session says about a failed run, for the report (the signatures are matched against it)."""
+    out, median = [], statistics.median(s["seconds"]) if s["seconds"] else 0
+    if s["stop"] == "error" and s["settled"]:
+        out.append(f"pi: ended on the error «{s['error']}»")
+    if s["stop"] == "length":
+        out.append("pi: the last answer was cut at the output limit (stopReason length)")
+    if out_of_time(s):
+        out.append("pi: slow model: the session ran out of its time waiting for the model's answers")
+    refused = {}
+    for text, n in s["errors"].items():
+        m = re.search(r"\b[45]\d\d\b", text)
+        short = m.group(0) if m else "no answer in time" if NO_ANSWER.search(text) else text[:40]
+        refused[short] = refused.get(short, 0) + n
+    out.append(f"pi: {s['answers']} answers in {sum(s['seconds']) / 60:.0f} min (median {median:.0f} s) of a session of "
+               f"{s['span'] / 60:.0f} min" + (f", {s['lost'] / 60:.0f} min lost on "
+               + ", ".join(f"{n} x {what}" for what, n in refused.items()) if refused else ""))
+    if s["said"]:
+        out.append(f"report_incomplete: {s['said']}")
+    return out
 
 
 def classify(steps, signals=()):
@@ -116,21 +257,24 @@ def classify(steps, signals=()):
 
 def signal_lines(log_text, limit=LOG_LINES, pre_step=False):
     """What a failed job log says about the failure: the runner's ##[error] lines (the parser crash
-    left out), the model API errors (request ids folded, so repeats count once) and Claude's final
-    result record. Everything else in a gh-aw log is configuration and tool chatter.
+    left out), the model API errors (request ids folded, so repeats count once), Claude's final
+    result record and what a Pi session says of itself (pi_lines). Everything else in a gh-aw log is
+    configuration and tool chatter.
 
     A job that died before its CLI step (`pre_step`, see before_cli) has no API error and no result
     record: its log ended in «Process completed with exit code 1» and nothing else named the cause
     (pr-fixer 46264925418 and pr-reviewer 46266031199 on 2026-11-29: the `gh` call of their first step
     was refused with an HTTP 5xx). So the last PRE_LINES lines its steps printed that name an error
     (PRE_STEP) are kept before that exit line."""
-    out, pre = [], []
+    out, pre, session = [], [], pi_session(log_text)
     def add(line, to=out):
         line = line.strip()[:300]
         if line and line not in to:
             to.append(line)
     for raw in (log_text or "").splitlines():
         line = ANSI.sub("", STAMP.sub("", raw))
+        if session and not line.startswith("##[error]"):
+            continue      # the log also shows what the agent read and wrote; pi_lines says how the session went
         if "##[error]" in line:
             if not PARSER_CRASH.search(line):
                 add(line.split("##[error]", 1)[1])
@@ -152,17 +296,28 @@ def signal_lines(log_text, limit=LOG_LINES, pre_step=False):
             if r.get("is_error") or r.get("subtype") not in (None, "success"):
                 add(f"result: subtype={r.get('subtype')} is_error={r.get('is_error')} turns={r.get('num_turns')} "
                     f"terminal_reason={r.get('terminal_reason')} {str(r.get('result') or '')[:160]}")
+    for line in pi_lines(session) if session else ():
+        add(line)
     if pre:
         exit_line = next((i for i, l in enumerate(out) if l.startswith("Process completed with exit code")), len(out))
         out[exit_line:exit_line] = pre[-PRE_LINES:]
     return out[-limit:]
 
 
+def tail_lines(log_text, limit=TAIL_LINES):
+    """What a plain workflow's job printed last before the runner said that it failed, then the runner's words."""
+    lines = [ANSI.sub("", STAMP.sub("", raw)).strip()[:300] for raw in (log_text or "").splitlines()]
+    end = next((i for i, l in enumerate(lines) if l.startswith("##[error]")), len(lines))
+    said = [l for l in lines[:end] if l and not l.startswith(("##[", "[command]"))]
+    errors = dict.fromkeys(l.removeprefix("##[error]") for l in lines[end:] if l.startswith("##[error]"))
+    return [*said[-limit:], *list(errors)[:5]]
+
+
 def before_cli(job):
     """Whether a failed job died before its CLI step ran: none of its failed steps is that step (a
     step ahead of it failed, or the job failed with no failed step), so the agent left nothing in the
     log and the lines of the steps before it are the only evidence."""
-    return not any(s.get("name") == CLI_STEP for s in job.get("steps") or [] if s.get("conclusion") in BAD)
+    return not any(is_cli(s) for s in job.get("steps") or [] if s.get("conclusion") in BAD)
 
 
 def _time(s):
@@ -184,6 +339,35 @@ def agent_failed(jobs):
     return True
 
 
+def unfinished(jobs):
+    """gh-aw's words for a session that ended without finishing its task, when the agent job itself passed
+    (`unfinished` of its conclusion job, see note_unfinished); None for any other run."""
+    if agent_failed(jobs):
+        return None
+    return next((j["unfinished"] for j in jobs or [] if j.get("unfinished")), None)
+
+
+def handler_alone(jobs):
+    """The conclusion job whose «Handle agent failure» failed although the agent job passed, or None."""
+    if not any(j.get("name") == "agent" and j.get("conclusion") == "success" for j in jobs or []):
+        return None
+    return next((j for j in jobs if any(s.get("name") == HANDLER_STEP and s.get("conclusion") in BAD
+                                        for s in j.get("steps") or [])), None)
+
+
+def note_unfinished(jobs, annotations):
+    """Put gh-aw's reason on the conclusion job that failed alone (handler_alone), from the job's annotations
+    (`GET check-runs/<job id>/annotations`): «… report_incomplete …» is a session that ended with no final
+    safe output (the model refused or cut it for good) or that said itself that it could not finish. Any
+    other text is not the agent's failure (pr-fixer 45835195530 on 2026-11-26 had sent its `no fix`)."""
+    job = handler_alone(jobs)
+    if job:
+        text = next((a.get("message") or "" for a in annotations or [] if "report_incomplete" in (a.get("message") or "")), "")
+        if text:
+            job["unfinished"] = ("no final safe output (missing_terminal_safe_output)" if "missing_terminal_safe_output" in text
+                                 else "the agent reported it could not finish (report_incomplete)")
+
+
 def at_step_limit(step, timeout):
     """A CLI step that failed after running at least 95% of the workflow's timeout-minutes stopped at the step
     limit: GitHub gives it conclusion `failure`, not `timed_out`, and the job runs on (site-fixer 45248741714:
@@ -196,10 +380,10 @@ def at_step_limit(step, timeout):
 def failed_steps(jobs, timeout=None):
     """Failed steps that count, as "job / step" strings; a failed job with no failed step counts as itself.
     The conclusion job's "Handle agent failure" fails whenever the agent job does: it is left out when the
-    agent job failed only in the ignored parser step. A failed CLI step that ran to the step limit is
-    named a timeout."""
+    agent job failed only in the ignored parser step, and when the agent job passed and gh-aw did not say
+    that the session was unfinished. A failed CLI step that ran to the step limit is named a timeout."""
     jobs = jobs or []
-    real = agent_failed(jobs)
+    real = agent_failed(jobs) or unfinished(jobs)
     out = []
     for job in jobs:
         if job.get("conclusion") not in BAD:
@@ -211,10 +395,16 @@ def failed_steps(jobs, timeout=None):
             if s["name"] == HANDLER_STEP and not real:
                 continue
             tail = "" if s["conclusion"] == "failure" else f" ({s['conclusion']})"
-            if timeout and s["conclusion"] == "failure" and s["name"] == CLI_STEP and at_step_limit(s, timeout):
+            if timeout and s["conclusion"] == "failure" and is_cli(s) and at_step_limit(s, timeout):
                 tail = " (timeout)"
             out.append(f"{job['name']} / {s['name']}{tail}")
     return out
+
+
+def on_main(run):
+    """Whether a run is one of main's: a try of a changed workflow on a branch (toolchain.yml) says nothing
+    about the agents."""
+    return run.get("head_branch") in (None, "main")
 
 
 def first_attempt(run, jobs):
@@ -259,13 +449,28 @@ def known_patterns(text):
     return out
 
 
+def long_rows(text):
+    """The first cell of each ledger row that outgrew ROW_LIMIT, for a line of the report: the process-doctor
+    shortens them. On 2026-12-16 the ledger held 94 KB, and reading it filled the doctor's context three times
+    in one run."""
+    return [line.strip("| ").split(" | ")[0][:80] for line in (text or "").splitlines() if line.startswith("| ") and len(line) > ROW_LIMIT]
+
+
 def summarize(workflows, issues, patterns, now, days, not_read=()):
     """Pure: the report from workflows [{name, file, timeout, runs:[{..., jobs, steps, log}]}] and issues;
     `not_read` are the notes of the listings GitHub did not answer («the runs of Site fixer, HTTP 504»)."""
-    agents, failures, sigs = [], [], {}
+    agents, failures, sigs, plain = [], [], {}, []
     for wf in workflows:
+        if wf.get("plain"):
+            runs = [(r, failed_steps(r.get("jobs"))) for r in wf["runs"]]
+            plain.append({"workflow": wf["name"], "file": wf["file"], "failed": len(runs), "last": wf.get("last")})
+            failures += [{"workflow": wf["name"], "file": wf["file"], "run": r["id"], "url": r.get("html_url"),
+                          "created_at": r.get("created_at"), "event": r.get("event"), "agent_minutes": None, "steps": steps,
+                          "signature": classify(steps, r["signals"]), "errors": r["signals"], "rerun": False, "plain": True}
+                         for r, steps in runs if r.get("signals") is not None]
+            continue
         ok = bad = 0
-        mins = []
+        mins, own = [], []      # the agent job's minutes; `own` without the runs that the model ended
         for r in wf["runs"]:
             if r.get("status") != "completed" or r.get("conclusion") in NEUTRAL:
                 continue
@@ -276,12 +481,15 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
             steps = failed_steps(r.get("jobs"), wf["timeout"]) if r.get("conclusion") != "success" else []
             if not steps:
                 ok += 1
+                own += [m] if m is not None else []
                 continue
             bad += 1
             signals = r.get("signals")
             sig = classify(steps, signals or [])
             if sig == "unknown" and signals is None:
                 sig = "unread"
+            if m is not None and sig not in MODEL:
+                own.append(m)
             day = (r.get("created_at") or "")[:10]
             failures.append({"workflow": wf["name"], "file": wf["file"], "run": r["id"], "url": r.get("html_url"),
                              "created_at": r.get("created_at"), "event": r.get("event"), "agent_minutes": m,
@@ -291,7 +499,7 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
             s["runs"] += 1
             s["days"].add(day)
             s["workflows"].add(wf["name"])
-        longest = max(mins) if mins else None
+        longest = max(own) if own else None
         agents.append({"workflow": wf["name"], "file": wf["file"], "ok": ok, "failed": bad,
                        "fail_rate": round(bad / (ok + bad), 2) if ok + bad else 0.0,
                        "median_minutes": statistics.median(mins) if mins else None,
@@ -301,18 +509,21 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
     for s in sorted(sigs.values(), key=lambda x: -x["runs"]):
         signatures.append({"signature": s["signature"], "runs": s["runs"], "days": len(s["days"]),
                            "workflows": sorted(s["workflows"]), "known": s["signature"] in patterns,
-                           "recurring": s["signature"] != "unread" and s["runs"] >= RECUR_RUNS and len(s["days"]) >= RECUR_DAYS})
+                           "model": s["signature"] in MODEL,
+                           "recurring": s["signature"] not in ("unread", *MODEL) and s["runs"] >= RECUR_RUNS and len(s["days"]) >= RECUR_DAYS})
     failures.sort(key=lambda f: f["created_at"] or "", reverse=True)
     open_issues = [{"number": i["number"], "title": i["title"], "labels": i.get("labels") or [],
                     "updated_at": i.get("updated_at"), "doctor_commented": bool(i.get("doctor_commented"))}
                    for i in issues]
-    return {"generated_at": now, "days": days, "agents": agents, "signatures": signatures,
+    return {"generated_at": now, "days": days, "agents": agents, "plain": plain, "signatures": signatures,
             "failures": failures, "open_issues": open_issues, "not_read": list(not_read)}
 
 
 def markdown(rep):
     L = [f"# Agent failures, last {rep['days']} days (to {rep['generated_at'][:16].replace('T', ' ')} UTC)", ""]
     L += [f"(not read: {note})" for note in rep.get("not_read") or []]
+    if rep.get("long_rows"):
+        L += [f"(rows of process/failure-patterns.md over {ROW_LIMIT} characters, shorten them in this run's PR: {'; '.join(rep['long_rows'])})"]
     L += ["## Agents", "",
          "| Agent | OK | Failed | Fail rate | Median agent min | Longest | Timeout | Near timeout |",
          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -321,6 +532,9 @@ def markdown(rep):
                  f"{a['median_minutes'] if a['median_minutes'] is not None else '-'} | "
                  f"{a['longest_minutes'] if a['longest_minutes'] is not None else '-'} | {a['timeout_minutes']} | "
                  f"{'**yes**' if a['near_timeout'] else 'no'} |")
+    if rep.get("plain"):
+        L += ["", "## Plain workflows with failed runs on main", "", "| Workflow | File | Failed | Its last run |", "| --- | --- | --- | --- |"]
+        L += [f"| {w['workflow']} | {w['file']} | {w['failed']} | {w['last'] or 'not read'} |" for w in sorted(rep["plain"], key=lambda w: -w["failed"])]
     L += ["", "## Signatures", ""]
     if not rep["signatures"]:
         L.append("No failed runs.")
@@ -329,14 +543,16 @@ def markdown(rep):
               "| --- | --- | --- | --- | --- | --- |"]
         for s in rep["signatures"]:
             L.append(f"| {s['signature']} | {s['runs']} | {s['days']} | {', '.join(s['workflows'])} | "
-                     f"{'yes' if s['known'] else 'no'} | {'**yes: needs a rule**' if s['recurring'] else 'no'} |")
+                     f"{'yes' if s['known'] else 'no'} | "
+                     f"{'the model, not an agent: no rule' if s['model'] else '**yes: needs a rule**' if s['recurring'] else 'no'} |")
     L += ["", "## Open agent-tooling issues", ""]
     L += [f"- #{i['number']} {i['title']} (labels: {', '.join(i['labels'])}; "
           f"process-doctor commented: {'yes' if i['doctor_commented'] else 'no'})" for i in rep["open_issues"]] or ["None."]
     L += ["", "## Failed runs, newest first", ""]
     for f in rep["failures"][:40]:
-        L.append(f"### {f['workflow']}: run {f['run']}, {(f['created_at'] or '')[:16].replace('T', ' ')} UTC, "
-                 f"{f['event']}, agent {f['agent_minutes'] if f['agent_minutes'] is not None else '?'} min, `{f['signature']}`"
+        L.append(f"### {f['workflow']}: run {f['run']}, {(f['created_at'] or '')[:16].replace('T', ' ')} UTC, {f['event']}, "
+                 + ("plain workflow" if f.get("plain") else f"agent {f['agent_minutes'] if f['agent_minutes'] is not None else '?'} min")
+                 + f", `{f['signature']}`"
                  f"{', the first attempt of a re-run that was under way' if f.get('rerun') else ''}")
         L.append(f"{f['url']}  ")
         L.append("Failed steps: " + "; ".join(f["steps"]))
@@ -430,11 +646,15 @@ def fetch(repo, days, now, get=None, sleep=time.sleep):
             notes.append(f"{what}, {cause(e)}")
             return None
 
-    workflows = []
+    workflows, plain = [], []
     for w in get(f"repos/{repo}/actions/workflows?per_page=100")["workflows"]:
         src = Path(w["path"].replace(".lock.yml", ".md"))
+        if w["path"].endswith(f"/{CANARY}"):
+            continue
         if w["path"].endswith(".lock.yml") and src.exists():
             workflows.append({"id": w["id"], "name": w["name"], "file": src.name, "timeout": timeout_of(src.read_text())})
+        elif src.suffix == ".yml" and src.exists() and w.get("state") == "active":
+            plain.append({"id": w["id"], "name": w["name"], "file": src.name, "plain": True})
     pool = ThreadPoolExecutor(8)
     # Completed runs, and the ones still going: a run that is being re-run is in progress (or queued) on its
     # second attempt, and its failed first attempt is in neither list; it counts by that attempt.
@@ -449,9 +669,9 @@ def fetch(repo, days, now, get=None, sleep=time.sleep):
                                  strict=True):
         if done is None:
             continue      # a workflow whose completed runs were not read is left out: its failures cannot be counted
-        w["runs"] = [r for r in done["workflow_runs"] if r.get("conclusion") not in NEUTRAL]
+        w["runs"] = [r for r in done["workflow_runs"] if on_main(r) and r.get("conclusion") not in NEUTRAL]
         kept.append(w)
-        again += [(w, r) for runs in going if runs for r in runs["workflow_runs"] if (r.get("run_attempt") or 1) > 1]
+        again += [(w, r) for runs in going if runs for r in runs["workflow_runs"] if on_main(r) and (r.get("run_attempt") or 1) > 1]
     workflows = kept
     every = [r for w in workflows for r in w["runs"]]
     jobs = pool.map(lambda r: listing(f"the jobs of run {r['id']}",
@@ -467,11 +687,18 @@ def fetch(repo, days, now, get=None, sleep=time.sleep):
     for w in workflows:
         # a run whose jobs were not read is left out: with no job it would count as a success
         w["runs"] = [r for r in w["runs"] if "jobs" in r]
+    alone = [(r, handler_alone(r["jobs"])) for w in workflows for r in w["runs"] if r.get("conclusion") != "success"]
+    alone = [(r, j) for r, j in alone if j]
+    said = pool.map(lambda rj: listing(f"why run {rj[0]['id']} ended unfinished",
+                                       f"repos/{repo}/check-runs/{rj[1]['id']}/annotations"), alone)
+    for (r, _), notes_ in zip(alone, said, strict=True):
+        note_unfinished(r["jobs"], notes_)
     to_read = []
     for w in workflows:
         failed = [r for r in w["runs"] if r.get("conclusion") != "success" and failed_steps(r["jobs"], w["timeout"])]
         for r in failed[:LOG_RUNS]:
-            job = next((j for j in r["jobs"] if j.get("conclusion") in BAD and j["name"] == "agent"), None) \
+            # an unfinished run's agent job passed, and its log says how the session ended
+            job = next((j for j in r["jobs"] if j["name"] == "agent" and (j.get("conclusion") in BAD or unfinished(r["jobs"]))), None) \
                 or next((j for j in r["jobs"] if j.get("conclusion") in BAD), None)
             if job:
                 to_read.append((r, job))
@@ -480,11 +707,32 @@ def fetch(repo, days, now, get=None, sleep=time.sleep):
         r, job = item
         try:
             log = get(f"repos/{repo}/actions/jobs/{job['id']}/logs", raw=True)
-            return signal_lines(log, pre_step=before_cli(job))
+            why = unfinished(r["jobs"])
+            return ([f"gh-aw: {why}"] if why else []) + signal_lines(log, pre_step=not why and before_cli(job))
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             return [f"(log not read: {e})"]
     for (r, _), sig in zip(to_read, pool.map(read, to_read), strict=True):
         r["signals"] = sig
+
+    def plain_failures(w):
+        """Its failed runs on main, the newest PLAIN_RUNS with what the failed job printed, and how its last run ended."""
+        runs = f"repos/{repo}/actions/workflows/{w['id']}/runs?branch=main&status="
+        failed = listing(f"the failed runs of {w['name']}", f"{runs}failure&per_page=30&created=%3E%3D{since}")
+        if not failed or not failed["workflow_runs"]:
+            return None
+        last = listing(f"the last run of {w['name']}", f"{runs}completed&per_page=1")
+        w["last"] = last["workflow_runs"][0]["conclusion"] if last and last["workflow_runs"] else None
+        w["runs"] = failed["workflow_runs"]
+        for r in w["runs"][:PLAIN_RUNS]:
+            jobs = listing(f"the jobs of run {r['id']}", f"repos/{repo}/actions/runs/{r['id']}/attempts/{r.get('run_attempt') or 1}/jobs?per_page=100")
+            r["jobs"] = jobs["jobs"] if jobs else []
+            job = next((j for j in r["jobs"] if j.get("conclusion") in BAD), None)
+            try:
+                r["signals"] = tail_lines(get(f"repos/{repo}/actions/jobs/{job['id']}/logs", raw=True)) if job else []
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                r["signals"] = [f"(log not read: {e})"]
+        return w
+    workflows += [w for w in pool.map(plain_failures, plain) if w]
 
     issues = listing("the open agent-tooling issues", f"repos/{repo}/issues?state=open&labels=agentic-workflows&per_page=100") or []
     issues = [i for i in issues if not i.get("pull_request")]
@@ -509,7 +757,9 @@ def main(argv=None):
     now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     pat = Path(a.patterns)
     workflows, issues, not_read = fetch(a.repo, a.days, now)
-    rep = summarize(workflows, issues, known_patterns(pat.read_text() if pat.exists() else ""), now, a.days, not_read)
+    ledger = pat.read_text() if pat.exists() else ""
+    rep = summarize(workflows, issues, known_patterns(ledger), now, a.days, not_read)
+    rep["long_rows"] = long_rows(ledger)
     if a.out:
         Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1))
     md = markdown(rep)

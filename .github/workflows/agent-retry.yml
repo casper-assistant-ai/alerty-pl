@@ -1,6 +1,7 @@
-# Agent retry: starts again an agent run that z.ai stopped (429 quota or rate limit, 529 overload), so
-# its work does not wait for the next schedule (scripts/agent_retry.py). 10 minutes after the failure,
-# or one minute after the 5-hour quota resets; at most three attempts per run, never when the agent
+# Agent retry: starts again an agent run that the model provider stopped (429, 5xx, no answer in time), kept
+# waiting past its time limit or cut short, so its work does not wait for the next schedule
+# (scripts/agent_retry.py). 10 minutes after a refusal, at most three attempts per run; half an hour after a
+# slow or cut session, two attempts; never when the agent
 # already sent a PR, an issue or a closing. A failed agent run starts it through workflow_run and the
 # job waits for the retry that is due (up to 45 minutes); the schedule catches what the events miss
 # (reruns made with GITHUB_TOKEN fire no workflow_run, and GitHub skips schedules for hours at times).
@@ -20,8 +21,10 @@ on:
         default: true
 
 permissions:
-  # write: it re-runs failed agent runs
+  # write: it re-runs failed agent runs, and starts anew those whose workflow changed since
   actions: write
+  # the annotations of a conclusion job say whether a session ended unfinished
+  checks: read
   contents: read
 
 concurrency:

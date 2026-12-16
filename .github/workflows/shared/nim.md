@@ -3,9 +3,9 @@
 # The engine itself is set in each workflow (gh-aw takes the engine id from the importer):
 #   engine:
 #     id: pi
-#     model: openai/moonshotai/kimi-k3.1-pro
+#     model: openai/<org>/<model>              (an id of NIM's catalog; the Model keeper chooses it)
 #     model-provider: openai
-#     fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
+#     fallback-models: [openai/<org>/<model>, ...]
 #     env:
 #       OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
 #       OPENAI_API_KEY: the repository secret NVIDIA_API_KEY

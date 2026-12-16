@@ -7,15 +7,7 @@
         "casper-assistant-ai/alerty-pl"
       ]
     },
-    "campaigns": {
-      "optimization": {
-        "workers": {
-          "token-optimizer": {
-            "workflow": "optimization-token-optimizer"
-          }
-        }
-      }
-    },
+    "campaigns": {},
     "marketplace": {
       "registries": [
         {

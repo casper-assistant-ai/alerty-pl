@@ -751,6 +751,8 @@ class Queue(unittest.TestCase):
                      "closed 22:55 UTC with no linked issue", "fixed 2 of them"):  # a number is not a reference
             self.assertEqual(on("", text), set(), text)
         self.assertEqual(on("[issue-worker] fix(map): fires again (#12)", "From #34"), {12})  # the title names it
+        # a part of a big issue (issue-worker.md): in work while its PR is open, and no link that would close the issue
+        self.assertEqual(on("[issue-worker] refactor(site): common.js reads the Pages copy alone (part of #12)", "What is left: app.js."), {12})
         self.assertEqual(on("[issue-worker] fix(site): CSP", "Closes #12\n#34 stays open"), {12})
         # the keyword ends the title and the number opens the body: two fields, so no link
         self.assertEqual(on("The gate closed", "#12"), set())

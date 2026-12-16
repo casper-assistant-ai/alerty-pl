@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import subprocess
 import sys
 import unittest
@@ -42,6 +43,28 @@ ESC_LOG = ('2026-11-24T05:06:51.1Z {"type":"result","subtype":"success","is_erro
 PRE_STEP_LOG = ("2026-11-29T13:03:12.4199175Z ##[group]Run gh pr list --label pipeline --json number,title\n"
                 "2026-11-29T13:03:25.4802992Z gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"
                 "2026-11-29T13:03:25.4834969Z ##[error]Process completed with exit code 1.\n")
+
+
+# The records of a Pi session as `pi --mode json` prints them into the agent job's log (runs of 2026-12-14 to 16,
+# shortened). `asked` is when the request went out, `got` when its answer was there.
+REFUSED = '429 {"status":429,"title":"Too Many Requests"}'
+NO_REPLY = "Request timed out.: This operation was aborted (20)"
+
+
+def pi(at, kind, **rec):
+    return f"2026-12-16T{at}.1234567Z " + json.dumps({"type": kind, **rec}, separators=(",", ":")) + "\n"
+
+
+def answer(asked, got, stop="toolUse", error=None, ask="turn_start"):
+    return pi(asked, ask) + pi(got, "message_end", message={"role": "assistant", "stopReason": stop,
+                                                           **({"errorMessage": error} if error else {})})
+
+
+def call(at, name, **args):
+    return pi(at, "tool_execution_start", toolCallId="c", toolName=name, args=args)
+
+
+KILLED = "##[error]The action 'Execute Pi CLI' has timed out after 20 minutes.\n"
 
 
 def job(name, conclusion, steps=(), start="2026-11-24T10:00:00Z", end="2026-11-24T10:10:00Z"):
@@ -197,7 +220,120 @@ class Signals(unittest.TestCase):
         self.assertEqual(af.signal_lines(path, pre_step=True), ["Process completed with exit code 1."])
 
 
+class PiSession(unittest.TestCase):
+    """What a Pi session's records say: 37 failed runs from 2026-12-13 to 16 read `timeout`, `engine-crash` or, with
+    a green agent job, nothing at all, and all 37 were the model's."""
+
+    def lines(self, log):
+        return af.signal_lines(log)
+
+    def test_a_session_that_did_its_work(self):
+        log = (answer("10:00:00", "10:00:20") + call("10:00:20", "read", path="AGENTS.md")
+               + answer("10:00:21", "10:00:31") + call("10:00:31", "codemode", code='await tools.mcp__safeoutputs__add_comment({})')
+               + answer("10:00:32", "10:00:42") + call("10:00:42", "bash", command="safeoutputs noop '{}'; safeoutputs --help")
+               + answer("10:00:43", "10:00:53") + call("10:00:53", "mcp__safeoutputs__create_issue", title="x")
+               + answer("10:00:54", "10:01:00", "stop") + pi("10:01:00", "agent_settled", aborted=False))
+        s = af.pi_session(log)
+        self.assertEqual((s["answers"], s["seconds"], s["errors"], s["stop"], s["settled"], s["span"]),
+                         (5, [20, 10, 10, 10, 6], {}, "stop", True, 60))
+        self.assertEqual(s["outputs"], ["add_comment", "noop", "create_issue"])
+        self.assertIsNone(af.model_error(s))
+        self.assertFalse(af.out_of_time(s))
+        self.assertIsNone(af.pi_session("2026-12-16T10:00:00.1Z ##[error]Process completed with exit code 1.\n"))
+
+    def test_refused_for_good(self):
+        # process-doctor 49187458191: three 429s in four seconds, and Pi exits 0
+        log = (answer("10:00:00", "10:01:00") + answer("10:01:01", "10:01:02", "error", REFUSED)
+               + answer("10:01:04", "10:01:05", "error", REFUSED, ask="auto_retry_start") + pi("10:01:05", "agent_settled"))
+        self.assertEqual(self.lines(log), [f"pi: ended on the error «{REFUSED}»",
+                                           "pi: 1 answers in 1 min (median 60 s) of a session of 1 min, 0 min lost on 2 x 429"])
+        self.assertEqual(af.classify([], self.lines(log)), "provider-overload")
+        self.assertEqual(af.model_error(af.pi_session(log)), {"status": 429, "text": REFUSED})
+        for text, status in ((NO_REPLY, None), ('503 {"status":503,"detail":"queue max_wait_ms limit reached"}', 503),
+                             ("Connection error.", None)):
+            log = answer("10:00:00", "10:05:00", "error", text) + pi("10:05:00", "agent_settled")
+            self.assertEqual(af.model_error(af.pi_session(log))["status"], status)
+            self.assertEqual(af.classify([], self.lines(log)), "provider-overload", text)
+        # a refusal no retry helps against, and one the session got over, are not the model's end of it
+        key = answer("10:00:00", "10:00:01", "error", '401 {"detail":"Authentication failed"}') + pi("10:00:01", "agent_settled")
+        self.assertIsNone(af.model_error(af.pi_session(key)))
+        over = answer("10:00:00", "10:00:01", "error", REFUSED) + answer("10:00:03", "10:00:09", "stop") + pi("10:00:09", "agent_settled")
+        self.assertIsNone(af.model_error(af.pi_session(over)))
+
+    def test_killed_at_its_limit_while_waiting_for_the_model(self):
+        # daily-status 49192976010: seven answers of 83 s each in the 20 minutes it had
+        slow = "".join(answer(f"10:{2 * i:02}:00", f"10:{2 * i + 1:02}:30") for i in range(9)) + pi("10:18:01", "turn_start")
+        log = slow + "2026-12-16T10:20:00.1Z " + KILLED
+        self.assertEqual(self.lines(log)[:2], ["The action 'Execute Pi CLI' has timed out after 20 minutes.",
+                                               "pi: slow model: the session ran out of its time waiting for the model's answers"])
+        self.assertEqual(af.classify(["agent / Execute Pi CLI (timeout)"], self.lines(log)), "slow-model")
+        self.assertEqual(round(af.pi_session(log)["lost"]), 119)      # the answer that never came
+        # requests with no answer in time, though the answers it got were quick (ci-doctor 49501137785)
+        lost = (answer("10:00:00", "10:00:20") + answer("10:00:21", "10:05:21", "error", NO_REPLY)
+                + pi("10:05:22", "auto_retry_start") + "2026-12-16T10:10:00.1Z " + KILLED)
+        self.assertEqual(af.classify([], self.lines(lost)), "slow-model")
+        # many quick answers are a task too big for its limit: a timeout, whose cure is in the process
+        busy = "".join(answer(f"10:{i:02}:00", f"10:{i:02}:25") for i in range(19)) + "2026-12-16T10:20:00.1Z " + KILLED
+        self.assertEqual(af.classify([], self.lines(busy)), "timeout")
+
+    def test_a_cut_answer(self):
+        # process-doctor 49227615516: GLM-5.3-flash on NIM stops at its output limit, Pi's one recovery fails
+        log = answer("10:00:00", "10:03:38") + answer("10:03:39", "10:10:00", "length") + pi("10:10:00", "agent_settled")
+        self.assertEqual(af.classify([], ["gh-aw: no final safe output (missing_terminal_safe_output)", *self.lines(log)]), "cut-answer")
+
+    def test_a_session_that_gave_up_says_why(self):
+        said = "The 50-minute step limit was reached before the fix PR could be opened"
+        log = (answer("10:00:00", "10:00:10") + call("10:00:10", "bash", command="cat AGENTS.md") + answer("10:40:00", "10:40:10")
+               + call("10:40:10", "mcp__safeoutputs__report_incomplete", reason=said) + pi("10:40:20", "agent_settled"))
+        self.assertEqual(self.lines(log)[-1], f"report_incomplete: {said}")
+        self.assertEqual(af.classify([], self.lines(log)), "unfinished")
+
+    def test_what_the_agent_read_is_no_signal(self):
+        # the process-doctor reads a ledger full of old error lines, and its records quote them
+        quoted = "API Error: 529 [1305][overloaded]\n##[error]Process completed with exit code 1.\n{\"type\":\"turn_start\"}"
+        log = (answer("10:00:00", "10:00:10") + pi("10:00:11", "tool_execution_end", result={"content": [{"text": quoted}]})
+               + "2026-12-16T10:00:12.1Z - ✓ read `API Error: 529 [1305]` ##[error]x\n"
+               + answer("10:00:12", "10:00:20", "stop") + pi("10:00:20", "agent_settled"))
+        self.assertEqual(self.lines(log), ["pi: 2 answers in 0 min (median 9 s) of a session of 0 min"])
+        self.assertEqual(af.classify([], self.lines(log)), "unknown")
+
+
+NO_OUTPUT = [{"annotation_level": "failure", "message": "The workflow recorded a report_incomplete signal; task completion was not "
+              "confirmed. Collector classification: missing_terminal_safe_output. Check the conclusion job summary"}]
+GAVE_UP = [{"annotation_level": "failure", "message": "Agent reported that it could not complete the task (report_incomplete). A successful "
+            "agent job does not confirm task completion."}]
+
+
+class Unfinished(unittest.TestCase):
+    """A run whose agent job passed and whose conclusion job failed: the annotations of that job say whether the
+    session was unfinished (fifteen runs from 2026-12-13 to 16 passed for good ones)."""
+
+    def test_the_annotation_decides(self):
+        def noted(annotations):
+            jobs = json.loads(json.dumps(HANDLER_ONLY))
+            af.note_unfinished(jobs, annotations)
+            return jobs
+        self.assertEqual(af.failed_steps(noted(NO_OUTPUT)), ["conclusion / Handle agent failure"])
+        self.assertEqual(af.unfinished(noted(NO_OUTPUT)), "no final safe output (missing_terminal_safe_output)")
+        self.assertEqual(af.unfinished(noted(GAVE_UP)), "the agent reported it could not finish (report_incomplete)")
+        for other in ([], None, [{"message": "Unable to download artifact(s): Artifact not found for name: detection"}]):
+            self.assertEqual(af.failed_steps(noted(other)), [])
+            self.assertIsNone(af.unfinished(noted(other)))
+
+    def test_only_a_handler_that_failed_alone_is_asked_about(self):
+        self.assertEqual(af.handler_alone(HANDLER_ONLY)["name"], "conclusion")
+        for jobs in (CRASH + MIRROR, PARSER_ONLY + MIRROR, MIRROR, [job("agent", "success")], []):
+            self.assertIsNone(af.handler_alone(jobs))
+            af.note_unfinished(jobs, NO_OUTPUT)
+            self.assertIsNone(af.unfinished(jobs))
+
+
 class Steps(unittest.TestCase):
+    def test_the_cli_step_of_any_engine(self):
+        for name in ("Execute Claude Code CLI", "Execute Pi CLI", "Execute GitHub Copilot CLI"):
+            self.assertTrue(af.is_cli({"name": name}))
+        self.assertFalse(af.is_cli({"name": "Execute threat detection with AWF"}))
+
     def test_parser_crash_is_not_a_failure(self):
         self.assertEqual(af.failed_steps(PARSER_ONLY), [])
         self.assertEqual(af.failed_steps(CRASH), ["agent / Execute Claude Code CLI"])
@@ -270,6 +406,19 @@ class Summary(unittest.TestCase):
         self.assertFalse(rep["signatures"][0]["recurring"])
         two_days = same_day + [run(9, "failure", CRASH, at="2026-11-23T08:00:00Z", signals=["exited with code 1"])]
         self.assertTrue(self.rep(two_days)["signatures"][0]["recurring"])
+
+    def test_the_models_failures_ask_for_no_rule_and_no_longer_limit(self):
+        # 2026-12-16: «needs a rule» beside slow-model and a job at 95% of its limit made the doctor raise the limits of eight agents
+        slow = [run(i, "failure", STEP_LIMIT, at=f"2026-11-2{i}T08:00:00Z",
+                    signals=["pi: slow model: the session ran out of its time waiting for the model's answers"]) for i in (2, 3, 4)]
+        good = [run(8, "success", [job("agent", "success", end="2026-11-24T10:09:00Z")], at="2026-11-24T09:00:00Z")]
+        rep = self.rep(slow + good, timeout=25)
+        s = rep["signatures"][0]
+        self.assertEqual((s["signature"], s["runs"], s["days"], s["model"], s["recurring"]), ("slow-model", 3, 3, True, False))
+        self.assertEqual((rep["agents"][0]["longest_minutes"], rep["agents"][0]["near_timeout"]), (9, False))
+        text = af.markdown(rep)
+        self.assertIn("| the model, not an agent: no rule |", text)
+        self.assertNotIn("needs a rule", text)
 
     def test_unread_runs_never_recur(self):
         runs = [run(i, "failure", CRASH, at=f"2026-11-2{i}T08:00:00Z") for i in range(1, 5)]
@@ -471,6 +620,73 @@ class Fetch(unittest.TestCase):
         self.assertEqual(f["errors"], ["gh: HTTP 502: Bad Gateway (https://api.github.com/graphql)",
                                        "Process completed with exit code 1."])
         self.assertIn("gh: HTTP 502: Bad Gateway", af.markdown(rep))
+
+    def test_an_unfinished_run_is_a_failure_and_its_session_says_why(self):
+        # process-doctor 49742388864 and fourteen more: the agent job is green, so the report had counted a good run
+        jobs = [dict(job("agent", "success", [("Execute Pi CLI", "success")]), id=701),
+                dict(job("conclusion", "failure", [("Handle agent failure", "failure")]), id=702)]
+        failed = dict(listed(49742388864, "completed", "failure", 1, "2026-11-25T18:00:00Z"), head_branch="main")
+        branch = dict(listed(49774434132, "completed", "failure", 1, "2026-11-25T19:00:00Z"), head_branch="trial/nim")
+        answers = self.answers([])
+        answers[WF + "completed" + PAGE] = {"workflow_runs": [branch, failed, GOOD]}
+        listing = "repos/o/r/actions/runs/49742388864/attempts/1/jobs?per_page=100"
+        answers[listing] = {"jobs": json.loads(json.dumps(jobs))}
+        answers["repos/o/r/check-runs/702/annotations"] = NO_OUTPUT
+        answers["repos/o/r/actions/jobs/701/logs"] = answer("10:00:00", "10:00:02", "error", REFUSED) + pi("10:00:02", "agent_settled")
+        get, rep = self.report([], get=fake_get(answers))
+        self.assertEqual([(f["run"], f["signature"], f["steps"]) for f in rep["failures"]],
+                         [(49742388864, "provider-overload", ["conclusion / Handle agent failure"])])
+        self.assertEqual(rep["failures"][0]["errors"][0], "gh-aw: no final safe output (missing_terminal_safe_output)")
+        self.assertEqual((rep["agents"][0]["ok"], rep["agents"][0]["failed"]), (1, 1))      # a branch's run counts for nothing
+        self.assertFalse(any("49774434132" in p for p in get.paths))
+        # the annotations refused: named, and the run counts as before
+        answers[listing] = {"jobs": jobs}
+        get = refusing(answers, ["repos/o/r/check-runs/702/annotations"], 4)
+        _, rep = self.report([], get=get, sleeps=[])
+        self.assertEqual((rep["failures"], rep["not_read"]), ([], ["why run 49742388864 ended unfinished, HTTP 504"]))
+
+    def test_a_plain_workflow_that_fails_is_listed_apart_with_its_last_lines(self):
+        # «Update shelters» failed every day for two weeks (the ruleset refused its commit) and no report showed it
+        stamp = "2026-12-12T05:00:01.0000000Z "
+        log = "\n".join(stamp + line for line in (
+            "##[group]Run python3 -I scripts/shelters.py", "[command]/usr/bin/bash -e", "##[endgroup]", "",
+            "shelters: 3 new", "remote: error: GH013: Repository rule violations found for refs/heads/main.",
+            "##[error]Process completed with exit code 1.", "Post job cleanup."))
+        runs = "repos/o/r/actions/workflows/9/runs?branch=main&status="
+        bad = listed(71, "completed", "failure", 1, "2026-12-12T05:00:00Z")
+        older = [listed(70 - k, "completed", "failure", 1, f"2026-12-{11 - k}T05:00:00Z") for k in range(2)]
+        since = PAGE.split("created=")[1]
+        answers = {**self.answers([]),
+                   "repos/o/r/actions/workflows?per_page=100": {"workflows": [
+                       {"id": 9, "name": "Update shelters", "path": ".github/workflows/shelters.yml", "state": "active"},
+                       {"id": 8, "name": "Gone", "path": ".github/workflows/gone.yml", "state": "active"},
+                       {"id": 6, "name": "Dependabot Updates", "path": "dynamic/dependabot/dependabot-updates", "state": "active"}]},
+                   f"{runs}failure&per_page=30&created={since}": {"workflow_runs": [bad, *older]},
+                   f"{runs}completed&per_page=1": {"workflow_runs": [bad]},
+                   "repos/o/r/actions/jobs/900/logs": log}
+        for r in (71, 70):
+            answers[f"repos/o/r/actions/runs/{r}/attempts/1/jobs?per_page=100"] = {
+                "jobs": [dict(job("update", "failure", [("Commit when shelters changed", "failure")]), id=900)]}
+        _, rep = self.report([], get=fake_get(answers))
+        self.assertEqual(rep["plain"], [{"workflow": "Update shelters", "file": "shelters.yml", "failed": 3, "last": "failure"}])
+        self.assertEqual((rep["agents"], rep["signatures"]), ([], []))          # the agents' tables stay theirs
+        self.assertEqual([(f["run"], f["steps"]) for f in rep["failures"]],
+                         [(71, ["update / Commit when shelters changed"]), (70, ["update / Commit when shelters changed"])])
+        self.assertEqual(rep["failures"][0]["errors"], ["shelters: 3 new", "remote: error: GH013: Repository rule violations found for refs/heads/main.",
+                                                        "Process completed with exit code 1."])
+        md = af.markdown(rep)
+        self.assertIn("| Update shelters | shelters.yml | 3 | failure |", md)
+        self.assertIn("### Update shelters: run 71, 2026-12-12 05:00 UTC, schedule, plain workflow, `", md)
+
+    def test_the_report_names_ledger_rows_that_grew_too_long(self):
+        row = "| timeout (near the limit) | process-doctor | " + "x" * 900 + " | open |"
+        self.assertEqual(af.long_rows(f"# Agent failure patterns\n\n{'prose ' * 200}\n| signature | agents |\n| --- | --- |\n| slow-model | all |\n{row}\n"),
+                         ["timeout (near the limit)"])
+        _, rep = self.report([], get=fake_get(self.answers([])))
+        self.assertNotIn("shorten them", af.markdown(rep))
+        self.assertIn("characters, shorten them in this run's PR: timeout (near the limit))", af.markdown({**rep, "long_rows": ["timeout (near the limit)"]}))
+        ledger = Path(__file__).resolve().parent.parent / "process/failure-patterns.md"
+        self.assertTrue(af.known_patterns(ledger.read_text(encoding="utf-8")) >= {"slow-model", "provider-overload", "cut-answer", "timeout", "safe-outputs"})
 
     def test_first_attempt_record(self):
         r = af.first_attempt(AGAIN, FIRST_JOBS)

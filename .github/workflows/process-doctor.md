@@ -1,13 +1,12 @@
 ---
 description: |
   Keeps the agent team's process healthy, with no human in the loop. Runs for every new
-  agent-health issue (agent-health.yml dispatches it, at most every 2 hours), every 4 hours while its
-  issues stay open, and once a day.
-  Reads the failures of all agent workflows over the last 7 days (scripts/agent_failures.py),
+  agent-health issue (agent-health.yml dispatches it, at most every 2 hours), and once a day.
+  Reads the failures of all agents and plain workflows over the last 7 days (scripts/agent_failures.py),
   finds each cause, and fixes the process: through one PR for the Agent PR gate (the Reliability
   rules block in AGENTS.md that every agent reads, the failure ledger process/failure-patterns.md,
   reliability items in process/improvements.md), and through `workflow-change` issues with the
-  exact patch for what lives in a workflow file (timeouts, retries, models, limits, prompt text),
+  exact patch for what lives in a workflow file (timeouts, limits, prompt text, steps),
   because the agents' token cannot change .github/workflows. A cause that keeps coming back becomes
   a rule. Comments its diagnosis on each health issue and closes agent-tooling issues whose cause
   is fixed. The process-retro owns the Process block, the agent-coach the Learned rules.
@@ -24,25 +23,28 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read
   issues: read
   pull-requests: read
 strict: true
 engine:
   id: pi
-  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
-  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
-  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
-  # not switch models.
-  model: openai/moonshotai/kimi-k3.1-pro
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13). The Model keeper (agent-models.yml)
+  # measures them every three hours and rewrites `model`, `fallback-models` and the detector's copy below
+  # when another order is better. AWF moves to the next model on a 5xx or a model that is gone, never on
+  # a 429: Pi waits and asks again (`retry`).
+  model: openai/nvidia/nemotron-3-ultra-550b-a55b
   model-provider: openai
-  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
+  fallback-models: [openai/stepfun-ai/step-5-preview, openai/moonshotai/kimi-k3.1-pro, openai/z-ai/glm-5.3-flash]
   env:
     OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
     OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
     CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  # NIM serves Chat Completions (Pi's openai route would use the Responses API). Pi has no catalog entry
+  # for these models, so their limits stand here. gh-aw's own retry gives up after 2 tries in 3 seconds.
   config: |
-    {"model": {"api": "openai-completions"}}
+    {"model": {"api": "openai-completions", "reasoning": false, "input": ["text"], "contextWindow": 128000, "maxTokens": 16384},
+     "settings": {"retry": {"maxRetries": 8, "baseDelayMs": 5000, "maxAgentDelayMs": 60000, "provider": {"timeoutMs": 180000}}}}
 imports:
   - shared/nim.md
 network: defaults
@@ -54,7 +56,9 @@ steps:
       mkdir -p /tmp/gh-aw/agent
       python3 -I scripts/agent_failures.py --days 7 --out /tmp/gh-aw/agent/failures.json --md /tmp/gh-aw/agent/failures.md
 tools:
-  bash: ["cat:*", "ls:*", "grep:*", "head:*", "tail:*", "wc:*", "jq:*", "date:*", "python3:*"]
+  # all of it: the sandbox holds no secret, python3 or node run anything anyway, and a list made gh-aw refuse
+  # every redirection, loop and `$(...)` (202 commands in the runs of 2026-12-13 to 16)
+  bash: [":*"]
   edit:
   github:
     toolsets: [default, actions]
@@ -89,15 +93,16 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
-    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    # gh-aw's detector cannot run Pi: the Copilot CLI with its own provider settings, on NIM too.
     engine:
-      id: pi
-      model: openai/moonshotai/kimi-k3.1-pro
-      model-provider: openai
+      id: copilot
+      model: nvidia/nemotron-3-ultra-550b-a55b
+      fallback-models: [stepfun-ai/step-5-preview, moonshotai/kimi-k3.1-pro, z-ai/glm-5.3-flash]
+      harness:
+        max-retries: 2
+        initial-delay-ms: 20000
       env:
-        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
-        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
 timeout-minutes: 55
 ---
@@ -115,29 +120,41 @@ Started for issue: #${{ github.event.inputs.issue }} (empty on the daily run: th
 
 `/tmp/gh-aw/agent/failures.md` (and `.json`) was computed before you started by
 `scripts/agent_failures.py` from the GitHub API, for the last 7 days: per agent the good and failed
-runs, the longest agent job against its `timeout-minutes`, every failed run with its failed steps,
-its signature and the signal lines of its log, the signatures with their counts, and the open
+runs, the longest agent job that the model did not end against its `timeout-minutes`, every failed run with its failed steps,
+its signature and the signal lines of its log, the signatures with their counts, the plain workflows
+(`.yml`, no agent in them) with failed runs on main and the last lines their job printed, and the open
 agent-tooling issues (label `agentic-workflows`) with whether you already commented. Do not recount.
-Read `process/failure-patterns.md` (the ledger: what was seen, when, what fixed it) and the
-`## Reliability rules` block of `AGENTS.md`. Read the workflow source (`.github/workflows/<agent>.md`)
-of each failing agent. Use the GitHub tools for a run's full log only when the signal lines do not
-show the cause.
+Read the `## Reliability rules` block of `AGENTS.md`, and the workflow source
+(`.github/workflows/<agent>.md`, or the `.yml`) of each one that fails. Of the ledger
+`process/failure-patterns.md` (what was seen, when, what fixed it) read only the rows you need:
+`grep -n '^| <signature>' process/failure-patterns.md`. Use the GitHub tools for a run's full log only
+when the signal lines do not show the cause.
 
-Signatures: `provider-overload` (NVIDIA NIM 429 or 5xx; z.ai 529/1305 or 429 until 2026-12-13), `timeout` (a step or the job hit its
-limit), `turn-limit`, `network` (firewall or DNS), `auth`, `permission`, `safe-outputs` (the
-safe-output job failed), `engine-crash` (the CLI exited with no clearer line), `unknown`, `unread`
-(an older run whose log was not read: count it, do not diagnose it). gh-aw's step-summary parser
-crash ("Maximum call stack size exceeded") is already left out: it is not a failure.
+Signatures of the model, not of an agent: `slow-model` (the step ended at its limit while the session
+waited for answers), `provider-overload` (NVIDIA NIM refused with a 429 or a 5xx; z.ai until 2026-12-13)
+and `cut-answer` (the last answer was cut). Plain code handles them: the Model keeper
+(`agent-models.yml`) measures the models every three hours and reorders them in every agent, and Agent
+retry starts such a run again. Count them in one ledger row and go on: never raise a time limit, change
+a prompt, a model or a retry, or write a rule for them.
+
+The others: `timeout` (a step or the job hit its limit although the model answered in good time),
+`unfinished` (the session ended without its final output), `turn-limit`, `network` (firewall or DNS),
+`auth`, `permission`, `safe-outputs` (the safe-output job failed), `engine-crash` (the CLI exited with
+no clearer line), `unknown`, `unread` (an older run whose log was not read: count it, do not diagnose
+it). gh-aw's step-summary parser crash ("Maximum call stack size exceeded") is already left out: it is
+not a failure.
 
 ## 2. Find the cause of each failure group
 
 Group by agent and signature. For each group decide, in one line with the run ids as evidence:
-- **Outside, already handled:** a provider outage or a network blip with green runs after it, or
-  a cause the ledger marks fixed and no failure came after the fix. Nothing to change.
+- **Outside, already handled:** the model's signatures above, a network blip with green runs after
+  it, or a cause the ledger marks fixed and no failure came after the fix. Nothing to change.
 - **Process cause:** the agent's job is too big for its time (`timeout`, or the longest good run
   near the limit), it loops or exhausts turns, its prompt asks for something its tools or
-  safe outputs cannot do, a limit (`max:`) is too low, a retry or a fallback is missing, two agents
-  fight over the same issue or PR.
+  safe outputs cannot do, a limit (`max:`) is too low, two agents fight over the same issue or PR.
+- **Plain workflow:** its last lines name the step and the error. A wrong step, permission or argument
+  in the `.yml` is a workflow change (step 3); a broken script is a code cause; a service outside
+  (gov.pl, OpenStreetMap) that answers again by now is outside.
 - **Code cause:** a script the agent runs is broken (scripts/**): that is product work, put it in
   `process/improvements.md` under `## Reliability` with the file and how to check it.
 - **Unclear:** say what you know and what the next failure should show; no change.
@@ -147,10 +164,10 @@ Group by agent and signature. For each group decide, in one line with the run id
 - **Rules agents read** (your PR): the block between `<!-- reliability:start -->` and
   `<!-- reliability:end -->` in `AGENTS.md`. One line per rule: who, what to do instead, the
   evidence: `- issue-worker: one issue per run; open the PR by minute 35, then stop [timeout, runs 45371361840, #96]`.
-  Keep at most 12 rules; replace or drop a rule that did not help instead of piling up. Never edit
+  Keep at most 15 rules of at most six lines; replace or drop a rule that did not help instead of piling up. Never edit
   the Process block (process-retro) or the Learned rules (agent-coach), never weaken a rule there.
-- **Workflow changes** (an issue, not the PR): a different `timeout-minutes`, `max-turns`, engine
-  retries or fallback models, a safe-output limit, or prompt text in `.github/workflows/<agent>.md`.
+- **Workflow changes** (an issue, not the PR): a different `timeout-minutes` or `max-turns`, a
+  safe-output limit, prompt text in `.github/workflows/<agent>.md`, or a step of a plain `.yml`.
   Your token cannot change files under `.github/`, so open one issue per change, titled
   `[process-doctor] workflow change: <agent>: <change>`, with the reason and the evidence (run ids)
   and the exact patch. The Workflow maintainer (`workflow-maintainer.yml`, every 30 minutes) lands it
@@ -159,8 +176,7 @@ Group by agent and signature. For each group decide, in one line with the run id
   file, starting with `--- a/.github/workflows/<file>` and `+++ b/.github/workflows/<file>`, every
   change between unchanged context lines copied exactly from the file on `main`, hunks separated by
   `@@` lines. A change given only in prose is not applied. The maintainer lands at once the schedule,
-  `timeout-minutes`, the model, fallback models, `max-turns` and safe-output `max` of an agent's
-  `.md`, and the cron and job time limits of a plain `.yml`; everything else inside
+  `timeout-minutes`, `max-turns` and safe-output `max` of an agent's `.md`, and the cron and job time limits of a plain `.yml`; everything else inside
   `.github/workflows/` (prompt text, `run:` scripts, steps, network, tools, triggers) lands after
   the PR reviewer approves it. It refuses hard stops and closes such an issue: a line with a
   secret, a model endpoint or key, a write permission or `id-token`, a removed permission, a GitHub
@@ -182,11 +198,14 @@ lives in a workflow file, the workflow-change issue too. Never only note it.
 Keep `process/failure-patterns.md`: one table row per signature and scope, newest change first:
 `| signature | agents | first seen | last seen | runs (7 d) | cause | fix (date, PR/issue/commit) | status |`
 with status `open`, `fixed` or `outside` (provider or network, nothing to fix). Update the counts and
-dates of every row you saw this run. Rows unchanged for 30 days go to the `## Archive` list at the end.
+dates of every row you saw this run. A row stays under 600 characters: the cause in one or two sentences
+and at most three run ids; the runs themselves stay on GitHub. Shorten a longer row when you touch it.
+Rows unchanged for 30 days go to the `## Archive` list at the end.
 
 ## 6. Issues
 
-- **Health issues** (label `agent-health`, title `[aw] <agent>: N failed runs in a row`): agent-health
+- **Health issues** (label `agent-health`, title `[aw] <name>: N failed runs in a row`, an agent or a
+  plain workflow): agent-health
   rewrites their body after every run and closes them itself after a good run. Add **one** comment
   to each you have not commented on yet, starting with `**Process doctor:**`: the cause, the fix
   (your PR, a workflow-change issue, or «outside: nothing to change») and what closes it. Close one
@@ -196,6 +215,13 @@ dates of every row you saw this run. Rows unchanged for 30 days go to the `## Ar
 - **gh-aw notices** (label `agentic-workflows`, such as `[aw] <agent>: produced no safe outputs`):
   the same: one comment with the cause, and close it when the cause is fixed or was one-off with
   good runs after it (link them).
+- **Toolchain issues** (`[toolchain] gh-aw vX.Y.Z: …`): the Toolchain keeper (`toolchain.yml`) did not
+  take a new release of gh-aw, and leaves it alone while the issue is open. When the issue names
+  something in our sources that the release no longer takes, file the `workflow-change` issue that
+  changes it, and close this one after that landed: the keeper then tries the release again. When the
+  fault is the release's own, say so in one comment and leave the issue open.
+- **`[model-keeper]` issues:** leave them alone. The maintainer lands the ones with a patch, and one
+  about the API key needs a person.
 - **Your `workflow-change` issues:** the Workflow maintainer closes the ones it lands; close one
   yourself when its patch is on `main` (the workflow source shows it). An issue the
   maintainer refused for a hard stop is closed: do not file it again. When the

@@ -1,5 +1,5 @@
-// Agent health: one issue per gh-aw agent workflow while its runs fail, closed by itself when a run
-// succeeds again. Replaces gh-aw's issue per failure ("[aw] X: engine driver crashed", "timed out")
+// Agent health: one issue per workflow while its runs fail, closed by itself when a run succeeds again: for a
+// gh-aw agent from the first failed run, for a plain workflow (no agent) from the second in a row. Replaces gh-aw's issue per failure ("[aw] X: engine driver crashed", "timed out")
 // and its ever-growing "[aw] Detection Runs" tracker, both turned off in the workflows' frontmatter.
 //
 // The state lives in GitHub itself: every call rebuilds the issue from the workflow's latest runs,
@@ -15,8 +15,9 @@ const IGNORED_STEPS = new Set(["Parse agent logs for step summary"]);
 const NEUTRAL = new Set(["cancelled", "skipped", "action_required", "neutral", "stale"]);
 // A job or step that did not do its work.
 const BAD = new Set(["failure", "timed_out", "cancelled"]);
-// The conclusion job's copy of the agent job's result: it fails whenever the agent job does, and alone when the
-// agent job passed (pr-fixer 45835195530 on 2026-11-26 sent its `no fix`; only this step failed).
+// The conclusion job's copy of the agent job's result: it fails whenever the agent job does. Alone, with a green
+// agent job, it counts only when gh-aw says the session was unfinished (noteUnfinished): pr-fixer 45835195530 on
+// 2026-11-26 had sent its `no fix`, while a Pi session that its model refused for good ends green with nothing done.
 const HANDLER_STEP = "Handle agent failure";
 const SHOWN = 10;
 // Runs are listed by status: the completed ones, and those still going, of which a re-run counts (countedRuns).
@@ -32,9 +33,26 @@ function agentFailed(jobs) {
   return BAD.has(agent.conclusion) && !(bad.length && !bad.some((s) => !IGNORED_STEPS.has(s.name)));
 }
 
+/** The conclusion job whose «Handle agent failure» failed although the agent job passed, or undefined. */
+function handlerAlone(jobs) {
+  if (!(jobs || []).some((j) => j.name === "agent" && j.conclusion === "success")) return undefined;
+  return jobs.find((j) => (j.steps || []).some((s) => s.name === HANDLER_STEP && BAD.has(s.conclusion)));
+}
+
+/**
+ * Mark the conclusion job that failed alone as `unfinished` when its annotations name a report_incomplete: the
+ * session ended with no final safe output, or said it could not finish (scripts/agent_failures.py, the same rule).
+ * From 2026-12-13 to 16 fifteen such runs passed for good ones and closed the issues of failing agents.
+ */
+function noteUnfinished(jobs, annotations) {
+  const job = handlerAlone(jobs);
+  if (job) job.unfinished = (annotations || []).some((a) => /report_incomplete/.test(a.message || ""));
+  return jobs;
+}
+
 /** The failed steps of a run's jobs that count, as "job / step" strings. */
 function failedSteps(jobs) {
-  const real = agentFailed(jobs);
+  const real = agentFailed(jobs) || (jobs || []).some((j) => j.unfinished);
   const out = [];
   for (const job of jobs || []) {
     if (!BAD.has(job.conclusion)) continue;
@@ -42,7 +60,8 @@ function failedSteps(jobs) {
     if (!bad.length) out.push(`${job.name} (${job.conclusion})`);
     for (const s of bad) {
       if (IGNORED_STEPS.has(s.name) || (s.name === HANDLER_STEP && !real)) continue;
-      out.push(`${job.name} / ${s.name}${s.conclusion === "failure" ? "" : ` (${s.conclusion})`}`);
+      const note = job.unfinished && s.name === HANDLER_STEP ? " (unfinished session)" : s.conclusion === "failure" ? "" : ` (${s.conclusion})`;
+      out.push(`${job.name} / ${s.name}${note}`);
     }
   }
   return out;
@@ -62,9 +81,11 @@ function firstAttempt(run, jobs) {
 async function countedRuns(github, owner, repo, workflowId) {
   const list = async (status, per_page) => (await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: workflowId, status, per_page })).data.workflow_runs;
   const [done, ...going] = await Promise.all(LISTED.map((s) => list(s, s === "completed" ? 40 : 100)));
-  const firsts = await Promise.all(going.flat().filter((r) => (r.run_attempt || 1) > 1).map(async (run) =>
+  // a try of a changed workflow on a branch (toolchain.yml) says nothing about the agent
+  const main = (r) => !r.head_branch || r.head_branch === "main";
+  const firsts = await Promise.all(going.flat().filter((r) => main(r) && (r.run_attempt || 1) > 1).map(async (run) =>
     firstAttempt(run, (await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: 1, per_page: 100 })).data.jobs)));
-  return [...done, ...firsts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return [...done.filter(main), ...firsts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 /** The failures an issue's table names, newest first: [{id, at}] from its rows `| [id](url) | 2026-11-25 19:23 UTC |`. */
@@ -135,10 +156,15 @@ function body(name, path, streak) {
   ].join("\n");
 }
 
-/** Reconcile one workflow ({id, name, path}) with its issue. Returns what was done. */
-async function reconcile({ github, owner, repo, workflow, openIssues, closedIssues = [], core }) {
+/** Reconcile one workflow ({id, name, path}) with its issue, which opens at `least` failed runs in a row. Returns what was done. */
+async function reconcile({ github, owner, repo, workflow, openIssues, closedIssues = [], core, least = 1 }) {
   const runs = await countedRuns(github, owner, repo, workflow.id);
-  const jobsOf = async (run) => (await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: run.run_attempt || 1, per_page: 100 })).data.jobs;
+  const jobsOf = async (run) => {
+    const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRunAttempt({ owner, repo, run_id: run.id, attempt_number: run.run_attempt || 1, per_page: 100 });
+    const alone = handlerAlone(jobs);
+    if (!alone) return jobs;
+    return noteUnfinished(jobs, (await github.rest.checks.listAnnotations({ owner, repo, check_run_id: alone.id, per_page: 50 })).data);
+  };
   const { streak, recovered } = await streakOf(runs, jobsOf);
   const issue = openIssues.find((i) => (i.body || "").includes(marker(workflow.path)));
   if (!streak.length) {
@@ -174,6 +200,7 @@ async function reconcile({ github, owner, repo, workflow, openIssues, closedIssu
   }
   const t = title(workflow.name, streak), b = body(workflow.name, workflow.path, streak);
   if (!issue) {
+    if (streak.length < least) return `failed ${streak.length} time, waits for the next run`;
     const { data: made } = await github.rest.issues.create({ owner, repo, title: t, body: b, labels: LABELS });
     core.info(`${workflow.name}: opened #${made.number}`);
     return `opened #${made.number}`;
@@ -216,9 +243,10 @@ async function retireLegacy({ github, owner, repo, core }) {
 const DOCTOR = "process-doctor.lock.yml";
 const DOCTOR_SAID = /process[ -]doctor/i; // its comments carry its name (and gh-aw's footer)
 const DOCTOR_COOLDOWN_MS = 2 * 3600 * 1000;
-// While its issues stay open (a health issue it already read, its own workflow-change issues) the
-// doctor looks again every few hours, so a fix that landed closes them the same day.
-const DOCTOR_RECHECK_MS = 4 * 3600 * 1000;
+// While its issues stay open (a health issue it already read, its own workflow-change issues) the doctor
+// looks again once a day, also when GitHub dropped its daily schedule. Every 4 hours, as until 2026-12-16, it
+// read the same report up to six times a day, half an hour of the free model each time.
+const DOCTOR_RECHECK_MS = 24 * 3600 * 1000;
 const DOCTOR_OWNS = ["agent-health", "workflow-change"];
 // A workflow change the maintainer refused (a `run:` script) waits for Casper or the owner: the doctor can
 // neither close it nor file it again, so a recheck for it is the same answer at the price of a run.
@@ -263,22 +291,33 @@ async function dispatchDoctor({ github, owner, repo, core, ref = "main", now = D
 }
 
 // The plain workflows the schedule starts lose their slots when GitHub delays and drops events under load
-// (daily status #336: Update data 4 of 96 slots and the gate 2 of 48 on 03.12-04.12). Both take
+// (daily status #336: Update data 4 of 96 slots and the gate 2 of 48 on 03.12-04.12). All take
 // workflow_dispatch, and a dispatch made with GITHUB_TOKEN does start a workflow, so agent-health, which runs
 // on every agent's workflow_run, starts one whose last run is old. [workflow file, minutes without a run].
-const PLAIN = [["update.yml", 65], ["agent-pr-gate.yml", 120]];
+const PLAIN = [
+  ["update.yml", 65], ["agent-pr-gate.yml", 120],
+  ["workflow-maintainer.yml", 120], ["agent-models.yml", 420], ["toolchain.yml", 2 * 1440],
+];
 // The scheduled agent workflows lose their slots the same way (daily status #342: Daily status, Parser doctor,
 // Process retro and Site designer queued since 2026-12-02, so the retro never ran and #327 had no check run).
-// Each takes workflow_dispatch too. [lock file, minutes between two of its runs plus two hours of grace].
-const AGENTS = [
-  ["agent-coach.lock.yml", 10200], ["daily-status.lock.yml", 1560], ["docs-keeper.lock.yml", 10200],
-  ["issue-triage.lock.yml", 840], ["issue-worker.lock.yml", 240], ["optimization.lock.yml", 180],
-  ["parser-doctor.lock.yml", 1560], ["pr-fixer.lock.yml", 240], ["pr-reviewer.lock.yml", 300],
-  ["process-doctor.lock.yml", 1560], ["process-retro.lock.yml", 1560], ["region-keeper.lock.yml", 1560],
-  ["security-auditor.lock.yml", 10200], ["security-fixer.lock.yml", 10200], ["site-designer.lock.yml", 10200],
-  ["site-fixer.lock.yml", 1560], ["test-improver.lock.yml", 10200],
-];
-const WATCHED = [...PLAIN, ...AGENTS];
+const GRACE = 120;
+
+/** The minutes between two runs of a cron line of the lock files: a week when a weekday is named, the hour step
+ * (every n hours, or a list of hours), else a day; a list of minutes spreads the runs over the hour. */
+function periodOf(cron) {
+  const [min, hour, , , dow] = cron.split(" ");
+  const hours = hour.startsWith("*/") ? 60 * Number(hour.slice(2)) : Math.round(1440 / hour.split(",").length);
+  return dow !== "*" ? 7 * 1440 : hour !== "*" ? hours : Math.round(60 / min.split(",").length);
+}
+
+/** Every scheduled agent of the checkout, as [lock file, its period and two hours of grace]. Read from the lock files:
+ * a table here that a test held against them refused every new schedule the process-doctor asked for. */
+function agentTable(fs, dir = ".github/workflows") {
+  return fs.readdirSync(dir).filter((f) => AGENT_FILE.test(f) && fs.existsSync(`${dir}/${f.replace(AGENT_FILE, ".md")}`)).sort()
+    .map((f) => [f, /^ {2}schedule:\n(?:\s*#.*\n)*\s*- cron: "([^"]+)"/m.exec(fs.readFileSync(`${dir}/${f}`, "utf8"))])
+    .filter(([, cron]) => cron).map(([f, cron]) => [f, periodOf(cron[1]) + GRACE]);
+}
+
 // A start of an agent workflow is a model session, and a burst of sessions met 429 [1302] (2026-11-27 07:21 and
 // 07:35 UTC; AGENTS.md): as scripts/agent_retry.py re-runs one run per pass, stalled() starts at most one agent
 // per call and lists the others as waiting for the next run. The plain workflows start no session.
@@ -296,7 +335,7 @@ const OFF = new Set(["disabled_manually", "disabled_inactivity", "disabled_fork"
  * run, which finds the started one young and starts the next. A refused start began no session, so it takes
  * no slot: one refused for good (a 403, a 422) must not hold the others back. Returns what was done.
  */
-async function stalled({ github, owner, repo, core, ref = "main", now = Date.now(), table = WATCHED, off = new Map() }) {
+async function stalled({ github, owner, repo, core, ref = "main", now = Date.now(), table = PLAIN, off = new Map() }) {
   const done = [];
   let started = false;
   for (const [workflow_id, limit] of table) {
@@ -329,7 +368,27 @@ async function stalled({ github, owner, repo, core, ref = "main", now = Date.now
   return done;
 }
 
-/** Entry point for actions/github-script. Only workflows that have a .md source (gh-aw agents) count. */
+// The plain workflows fail too, and nobody looked: «Update shelters» failed every day from 2026-11-29 to 12-13, the CAO
+// validation on every change of a workflow since 11-26. One failed run is often GitHub's own (a 5xx), so the issue opens
+// at the second in a row. Left out: the three whose failures start the CI doctor (ci-doctor.md), and this one itself.
+const PLAIN_LEAST = 2;
+const OTHERS_WATCH = new Set(["ci.yml", "update.yml", "agent-pr-gate.yml", "agent-health.yml"]);
+const fileOf = (w) => w.path.replace(/^.*\//, "");
+// The canary of the Toolchain keeper is no agent of the team: it runs once in weeks, and toolchain.py reads its runs. An issue
+// about a bad hour of the model on main would stay open until the next release of gh-aw.
+const CANARY = "agent-canary.lock.yml";
+const isAgent = (w) => AGENT_FILE.test(w.path) && fileOf(w) !== CANARY;
+const isPlain = (w) => /^\.github\/workflows\/[\w.-]+\.yml$/.test(w.path) && !AGENT_FILE.test(w.path) && !OFF.has(w.state) && !OTHERS_WATCH.has(fileOf(w));
+
+/** Reconcile one plain workflow. Its newest run on main tells most of the time that there is nothing to do: one request. */
+async function reconcilePlain(a) {
+  const { github, owner, repo, workflow, openIssues } = a;
+  const { data: { workflow_runs: [last] } } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: workflow.id, branch: "main", status: "completed", per_page: 1 });
+  if ((!last || !BAD.has(last.conclusion)) && !openIssues.some((i) => (i.body || "").includes(marker(workflow.path)))) return "ok";
+  return reconcile({ ...a, least: PLAIN_LEAST });
+}
+
+/** Entry point for actions/github-script: the gh-aw agents (workflows with a .md source), then the plain workflows. */
 // Which workflows a call reconciles: all of them on the schedule or a manual run; on a workflow_run event
 // the one that finished plus every workflow with an open issue. GitHub often skips the :17/:47 schedule
 // for hours (24.11.2026: 14:29-15:30 UTC), so open issues and duplicates are rechecked on any event.
@@ -342,19 +401,21 @@ async function main({ github, context, core }) {
   const { owner, repo } = context.repo;
   const fs = require("fs");
   const all = await github.paginate(github.rest.actions.listRepoWorkflows, { owner, repo, per_page: 100 });
-  const agents = all.filter((w) => w.path.endsWith(".lock.yml") && fs.existsSync(w.path.replace(/\.lock\.yml$/, ".md")));
+  const agents = all.filter((w) => isAgent(w) && fs.existsSync(w.path.replace(AGENT_FILE, ".md")));
   const only = context.payload.workflow_run && context.payload.workflow_run.path;
   const openIssues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "open", labels: LABEL, per_page: 100 });
   const todo = pick(agents, only, openIssues);
   const { data: closedIssues } = await github.rest.issues.listForRepo({ owner, repo, state: "closed", labels: LABEL, sort: "updated", direction: "desc", per_page: 100 });
   const done = [];
   for (const workflow of todo) done.push(`${workflow.name}: ${await reconcile({ github, owner, repo, workflow, openIssues, closedIssues, core })}`);
+  const plain = pick(all.filter((w) => isPlain(w) && fs.existsSync(w.path)), only, openIssues);
+  for (const workflow of plain) done.push(`${workflow.name}: ${await reconcilePlain({ github, owner, repo, workflow, openIssues, closedIssues, core })}`);
   done.push(...(await retireLegacy({ github, owner, repo, core })));
   const ref = (context.payload.repository || {}).default_branch || "main";
   done.push(await dispatchDoctor({ github, owner, repo, core, ref }));
-  const off = new Map(all.filter((w) => OFF.has(w.state)).map((w) => [w.path.replace(/^.*\//, ""), w.state]));
-  done.push(...(await stalled({ github, owner, repo, core, ref, off })));
+  const off = new Map(all.filter((w) => OFF.has(w.state)).map((w) => [fileOf(w), w.state]));
+  done.push(...(await stalled({ github, owner, repo, core, ref, off, table: [...PLAIN, ...agentTable(fs)] })));
   await core.summary.addList(done.length ? done : ["nothing to do"]).write();
 }
 
-module.exports = { main, pick, reconcile, retireLegacy, dispatchDoctor, stalled, PLAIN, WATCHED, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };
+module.exports = { main, pick, reconcile, reconcilePlain, isAgent, isPlain, retireLegacy, dispatchDoctor, stalled, PLAIN, agentTable, periodOf, isLegacy, streakOf, countedRuns, failedSteps, agentFailed, noteUnfinished, firstAttempt, namedFailures, title, body, marker, IGNORED_STEPS };

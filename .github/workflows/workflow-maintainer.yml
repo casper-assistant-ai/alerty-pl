@@ -2,7 +2,8 @@ name: Workflow maintainer
 
 # The agents' GITHUB_TOKEN cannot change .github/workflows/, so the process-doctor (and the
 # issue-worker) file each change to a workflow as an issue labelled workflow-change, with the exact
-# patch in ```diff blocks. Until 2026-11-25 those issues waited for a human; this workflow lands
+# patch in ```diff blocks; the Model keeper (agent-models.yml) asks for another order of the agents'
+# models the same way. Until 2026-11-25 those issues waited for a human; this workflow lands
 # them with no human in the loop (scripts/workflow_change.py):
 #   prepare  applies each new issue's patch on top of main, compiles the gh-aw sources with the
 #            compiler of the lock files, checks the change (the guard) and runs the unit and node
@@ -43,7 +44,7 @@ concurrency:
 
 env:
   # sha256sum scripts/workflow_change.py of the reviewed version
-  SCRIPT_SHA256: 6bea5614b05b598c94126667994c227dfea54f7c2aee6c1af98d933422e7ee4c
+  SCRIPT_SHA256: d0bb2885693dc2ac059c2b2c4155a1351543f2f33d5e0480199a59e9f5c3f365
 
 jobs:
   prepare:
@@ -64,7 +65,10 @@ jobs:
         run: echo "$SCRIPT_SHA256  scripts/workflow_change.py" | sha256sum -c -
       - name: Tools (gh-aw at the version of the lock files, PyYAML for the guard)
         run: |
-          gh extension install github/gh-aw --pin v1.4.8
+          # one release compiles every agent; the Toolchain keeper (toolchain.yml) moves them together
+          version=$(grep -ho '"compiler_version":"[^"]*"' .github/workflows/*.lock.yml | sort -u | cut -d'"' -f4)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the lock files name: ${version:-no release}"; exit 1; }
+          gh extension install github/gh-aw --pin "$version"
           gh aw version
           python3 -I -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q python3-yaml; }
       - name: Apply, compile, check and test the open workflow-change issues

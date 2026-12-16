@@ -1,9 +1,11 @@
 import datetime as dt
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import agent_failures as af
 import agent_retry as ar
 
 UTC = dt.UTC
@@ -44,28 +46,42 @@ COMMENT_SENT_LOG = OVERLOAD_LOG + (
 AGENT_FAILED = [{"name": "agent", "conclusion": "failure", "steps": [{"name": "Execute Claude Code CLI", "conclusion": "failure"}]},
                 {"name": "conclusion", "conclusion": "failure", "steps": [{"name": "Handle agent failure", "conclusion": "failure"}]}]
 PARSER_ONLY = [{"name": "agent", "conclusion": "failure", "steps": [{"name": "Parse agent logs for step summary", "conclusion": "failure"}]}]
-# A run the quota gate skipped (scripts/zai_gate.py, since d71a240): the step fails but is continue-on-error,
-# so the job passes and the agent job is skipped; the run ends `success` in seconds.
-GATE_SKIPPED = [{"name": "pre_activation", "conclusion": "success", "steps": [{"name": "z.ai quota gate", "conclusion": "failure"}]},
-                {"name": "agent", "conclusion": "skipped", "steps": []}]
-# The pre_activation job's log: the notice of the step «z.ai quota gate», its time in UTC.
-GATE_LOG = ('2026-11-27T07:57:10.1234567Z ::notice title=z.ai quota::5-hour quota 93% used, this agent\'s limit '
-            'is 60%; resets at 12:08 UTC; run skipped\n')
+# A Pi session (runs of 2026-12-14 to 16), its agent job green although the model refused it for good.
+GREEN = [{"name": "agent", "id": 71, "conclusion": "success", "steps": [{"name": "Execute Pi CLI", "conclusion": "success"}]},
+         {"name": "conclusion", "id": 72, "conclusion": "failure", "steps": [{"name": "Handle agent failure", "conclusion": "failure"}]}]
+NO_OUTPUT = [{"message": "The workflow recorded a report_incomplete signal; … Collector classification: missing_terminal_safe_output."}]
+GAVE_UP = [{"message": "Agent reported that it could not complete the task (report_incomplete)."}]
+
+
+def noted(annotations=NO_OUTPUT):
+    jobs = json.loads(json.dumps(GREEN))
+    af.note_unfinished(jobs, annotations)
+    return jobs
+
+
+def pi(at, kind, **rec):
+    return f"2026-12-16T{at}.1Z " + json.dumps({"type": kind, **rec}, separators=(",", ":")) + "\n"
+
+
+def answer(asked, got, stop="toolUse", error=None):
+    return pi(asked, "turn_start") + pi(got, "message_end", message={"role": "assistant", "stopReason": stop, "errorMessage": error})
+
+
+def call(at, name, **args):
+    return pi(at, "tool_execution_start", toolName=name, args=args)
+
+
+SETTLED = pi("10:30:00", "agent_settled")
+REFUSED_LOG = answer("10:00:00", "10:01:00") + answer("10:01:01", "10:01:02", "error", '429 {"status":429,"title":"Too Many Requests"}') + SETTLED
+SLOW_LOG = ("".join(answer(f"10:{2 * i:02}:00", f"10:{2 * i + 1:02}:40") for i in range(10))
+            + "2026-12-16T10:20:00.1Z ##[error]The action 'Execute Pi CLI' has timed out after 20 minutes.\n")
+CUT_LOG = answer("10:00:00", "10:03:00", "length") + SETTLED
+STOPPED_LOG = answer("10:00:00", "10:00:30") + answer("10:00:31", "10:01:00", "stop") + SETTLED
 
 
 def run(i, at, conclusion="failure", status="completed", event="schedule", attempt=1, title="Issue worker", ended=None):
     return {"id": i, "created_at": at, "updated_at": ended or at, "status": status, "conclusion": conclusion,
             "event": event, "run_attempt": attempt, "display_title": title, "html_url": f"https://example.test/{i}"}
-
-
-def skipped(i, at, title="Daily status", event="schedule", attempt=1):
-    """A scheduled run the quota gate skipped at `at`: success ten seconds later, at attempt 1."""
-    ended = (dt.datetime.fromisoformat(at.replace("Z", "+00:00")) + dt.timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return run(i, at, conclusion="success", event=event, attempt=attempt, title=title, ended=ended)
-
-
-def at(minute):
-    return dt.datetime(2026, 11, 27, *map(int, minute.split(":")), tzinfo=UTC)
 
 
 class ApiError(unittest.TestCase):
@@ -148,87 +164,98 @@ class Candidates(unittest.TestCase):
                 run(4, "2026-11-25T05:00:00Z"), run(5, "2026-11-25T20:00:00Z", conclusion="cancelled"),
                 run(6, "2026-11-25T20:30:00Z", attempt=2)]
         self.assertEqual([r["id"] for r in ar.candidates(runs, now, 12)], [1, 6])
-        self.assertEqual([r["id"] for r in ar.candidates(runs, now, 12, skipped=False)], [1, 6])
 
 
-class GateSkip(unittest.TestCase):
-    """A run the quota gate skipped is re-run once, half an hour after the reset its notice names."""
+class Pi(unittest.TestCase):
+    """A Pi session the model refused, kept waiting or cut is started again; what the agent did itself is not."""
 
     def setUp(self):
-        self.one = skipped(9, "2026-11-27T10:52:00Z")
+        self.run = run(1, "2026-12-16T10:00:00Z", ended="2026-12-16T10:30:00Z", title="Process doctor")
 
-    def test_waits_half_an_hour_after_the_reset_then_retries(self):
-        v, why, due = ar.decide(self.one, [self.one], GATE_SKIPPED, GATE_LOG, at("12:09"))
-        self.assertEqual((v, due), ("wait", at("12:38")))
-        self.assertIn("quota gate", why)
-        self.assertEqual(ar.decide(self.one, [self.one], GATE_SKIPPED, GATE_LOG, at("12:39"))[0], "retry")
+    def decide(self, log, jobs=None, attempt=1, minute=45, hour=11):
+        return ar.decide(dict(self.run, run_attempt=attempt), [self.run], jobs or noted(), log,
+                         dt.datetime(2026, 12, 16, hour, minute, tzinfo=UTC))
 
-    def test_the_reset_may_be_on_the_next_day(self):
-        late = skipped(10, "2026-11-27T22:55:00Z")
-        self.assertEqual(ar.gate_reset(GATE_LOG.replace("12:08", "01:05"), late), dt.datetime(2026, 11, 28, 1, 5, tzinfo=UTC))
+    def test_a_refusal_is_tried_twice_more(self):
+        self.assertEqual(self.decide(REFUSED_LOG)[:2], ("retry", "the model refused: 429"))
+        self.assertEqual(self.decide(REFUSED_LOG, attempt=2)[0], "retry")
+        v, why, due = self.decide(REFUSED_LOG, hour=10, minute=35)
+        self.assertEqual((v, due), ("wait", dt.datetime(2026, 12, 16, 10, 40, tzinfo=UTC)))
+        self.assertIn("retry at 2026-12-16T10:40:00Z", why)
 
-    def test_no_notice_is_not_the_gate_and_an_unknown_reset_waits_half_an_hour(self):
-        self.assertEqual(ar.decide(self.one, [self.one], GATE_SKIPPED, "", at("12:09"))[:2],
-                         ("skip", "not the quota gate that skipped it"))
-        v, _, due = ar.decide(self.one, [self.one], GATE_SKIPPED, GATE_LOG.replace("12:08", "?"), at("11:00"))
-        self.assertEqual((v, due), ("wait", at("11:22") + dt.timedelta(seconds=10)))
+    def test_a_slow_model_a_cut_answer_and_a_session_that_stopped_are_tried_once_more(self):
+        for log, why in ((SLOW_LOG, "the model was too slow"), (CUT_LOG, "the model's last answer was cut"),
+                         (STOPPED_LOG, "the session stopped without a final output")):
+            jobs = AGENT_FAILED if log is SLOW_LOG else None
+            self.assertEqual(self.decide(log, jobs)[:2], ("retry", why))
+            self.assertEqual(self.decide(log, jobs, hour=10, minute=50)[2], dt.datetime(2026, 12, 16, 11, 0, tzinfo=UTC))
+            self.assertEqual(self.decide(log, jobs, attempt=2)[:2], ("skip", f"{why}, attempt 2 of 2"))
 
-    def test_a_newer_run_supersedes_it(self):
-        newer = skipped(10, "2026-11-27T12:00:00Z")
-        self.assertEqual(ar.decide(self.one, [newer, self.one], GATE_SKIPPED, GATE_LOG, at("12:39"))[:2],
-                         ("skip", "run 10 came after it"))
-        self.assertEqual(ar.decide(newer, [newer, self.one], GATE_SKIPPED, GATE_LOG, at("12:39"))[0], "retry")
+    def test_what_is_not_the_models_doing(self):
+        # the handler failed for another reason: the agent did its work
+        self.assertEqual(self.decide(REFUSED_LOG, noted([]))[:2], ("skip", "the agent job did not fail"))
+        # it gave up with a reason in good time: the process-doctor reads why
+        gave_up = answer("10:00:00", "10:00:30") + call("10:00:30", "mcp__safeoutputs__report_incomplete", reason="no write access") + SETTLED
+        self.assertEqual(self.decide(gave_up, noted(GAVE_UP))[:2], ("skip", "the model was not the cause"))
+        # quick answers up to the limit: the task is too big for it
+        busy = ("".join(answer(f"10:{i:02}:00", f"10:{i:02}:20") for i in range(20))
+                + "2026-12-16T10:20:00.1Z ##[error]The action 'Execute Pi CLI' has timed out after 20 minutes.\n")
+        self.assertEqual(self.decide(busy, AGENT_FAILED)[:2], ("skip", "the model was not the cause"))
 
-    def test_only_the_short_successes_at_attempt_1(self):
-        ran = run(11, "2026-11-27T11:00:00Z", conclusion="success", ended="2026-11-27T11:04:00Z", title="Daily status")
-        again = skipped(12, "2026-11-27T11:30:00Z", attempt=2)   # re-run and skipped again: once is enough
-        old = skipped(13, "2026-11-26T10:52:00Z")
-        self.assertEqual([r["id"] for r in ar.candidates([ran, again, old, self.one], at("12:00"), 12)], [9])
-        self.assertEqual(ar.candidates([self.one], at("12:00"), 12, skipped=False), [])
-        # a success whose agent job ran is dropped at the decision, with the log of no job
-        ran = run(11, "2026-11-27T11:00:00Z", conclusion="success", ended="2026-11-27T11:00:30Z")
-        self.assertEqual(ar.decide(ran, [ran], [{"name": "agent", "conclusion": "success"}], "", at("12:00"))[0], "skip")
+    def test_outputs_already_sent(self):
+        for sent in (call("10:00:40", "mcp__safeoutputs__create_issue"), call("10:00:40", "codemode", code="await tools.mcp__safeoutputs__create_issue({})"),
+                     call("10:00:40", "bash", command="echo x && safeoutputs create_issue '{}'")):
+            self.assertEqual(self.decide(sent + REFUSED_LOG)[:2], ("skip", "outputs already sent: create_issue"))
+        self.assertEqual(self.decide(call("10:00:40", "mcp__safeoutputs__add_comment") + REFUSED_LOG)[0], "retry")
 
-    def test_scan_reads_the_gate_log_not_the_agent_log_and_leaves_the_pr_gate_pairs_alone(self):
-        wfs = [{"id": 1, "name": "Daily status"}, {"id": 2, "name": "PR reviewer"}]
-        runs = {1: [self.one], 2: [skipped(21, "2026-11-27T11:30:00Z", title="PR reviewer", event="workflow_dispatch")]}
+    def test_runs_of_a_branch_are_left_alone(self):
+        tried = dict(self.run, head_branch="toolchain/v1.5.0")
+        now = dt.datetime(2026, 12, 16, 11, 0, tzinfo=UTC)
+        self.assertEqual(ar.candidates([tried, dict(self.run, head_branch="main")], now, 12), [dict(self.run, head_branch="main")])
+        self.assertIsNone(ar.superseded(self.run, [dict(tried, id=2, created_at="2026-12-16T10:40:00Z")]))
+
+    def scan(self, event, changed, name="Process doctor", keeper="2026-12-16T10:20:00Z", now=None, log=REFUSED_LOG):
+        """One scan over one failed run of `event` whose lock file changed on main at `changed`: what it started.
+        The Model keeper ran last at `keeper`."""
         asked, started = [], []
-        saved = (ar.agents, ar.gh, ar.agent_log, ar.gate_log, ar.rerun)
+        saved = (ar.agents, ar.gh, ar._post)
+        answers = {"/workflows/5/runs?": {"workflow_runs": [dict(self.run, event=event)]}, "/jobs?": {"jobs": json.loads(json.dumps(GREEN))},
+                   "/check-runs/72/annotations": NO_OUTPUT, "/jobs/71/logs": log,
+                   "/agent-models.yml/runs": {"workflow_runs": [{"created_at": keeper}] if keeper else []},
+                   "/commits?path=x.lock.yml": [{"commit": {"committer": {"date": changed}}}]}
         try:
-            ar.agents = lambda repo: wfs
-            ar.gh = lambda path, raw=False: (asked.append(path) or {"jobs": GATE_SKIPPED}) if "/jobs" in path else \
-                {"workflow_runs": runs[int(path.split("/workflows/")[1].split("/")[0])]}
-            ar.agent_log = lambda repo, jobs: self.fail("the agent job never ran")
-            ar.gate_log = lambda repo, jobs: GATE_LOG
-            ar.rerun = lambda repo, rid, post=None: started.append(rid)
-            lines, nxt = ar.scan("o/r", at("12:39"), 12, False, set(), {})
-            self.assertEqual(started, [9])
-            self.assertEqual(asked, ["repos/o/r/actions/runs/9/attempts/1/jobs?per_page=100"])
-            self.assertIn("skipped by the quota gate, quota reset at 2026-11-27T12:08:00Z", lines[0])
-            self.assertIsNone(nxt)
+            ar.agents = lambda repo: [{"id": 5, "name": name, "path": "x.lock.yml"}]
+            ar.gh = lambda path, raw=False: (asked.append(path), next(v for k, v in answers.items() if k in path))[1]
+            ar._post = lambda args, post=None: started.append(args[2])
+            lines, _ = ar.scan("o/r", now or dt.datetime(2026, 12, 16, 11, 0, tzinfo=UTC), 12, False, set(), {})
+            return started, lines
         finally:
-            ar.agents, ar.gh, ar.agent_log, ar.gate_log, ar.rerun = saved
+            ar.agents, ar.gh, ar._post = saved
 
-    def test_two_skipped_dailies_of_one_hole_go_one_a_pass(self):
-        wfs = [{"id": 1, "name": "Daily status"}, {"id": 2, "name": "Process retro"}]
-        runs = {1: [self.one], 2: [skipped(12, "2026-11-27T11:31:00Z", title="Process retro")]}
-        started = []
-        saved = (ar.agents, ar.gh, ar.agent_log, ar.gate_log, ar.rerun)
-        try:
-            ar.agents = lambda repo: wfs
-            ar.gh = lambda path, raw=False: ({"jobs": GATE_SKIPPED} if "/jobs" in path
-                                             else {"workflow_runs": runs[int(path.split("/workflows/")[1].split("/")[0])]})
-            ar.agent_log = lambda repo, jobs: ""
-            ar.gate_log = lambda repo, jobs: GATE_LOG
-            ar.rerun = lambda repo, rid, post=None: started.append(rid)
-            seen, logs = set(), {}
-            lines, nxt = ar.scan("o/r", at("12:39"), 12, False, seen, logs)
-            self.assertEqual((started, nxt), ([9], at("12:44")))
-            self.assertIn("waits 5 minutes", lines[1])
-            ar.scan("o/r", nxt, 12, False, seen, logs)
-            self.assertEqual(started, [9, 12])
-        finally:
-            ar.agents, ar.gh, ar.agent_log, ar.gate_log, ar.rerun = saved
+    def test_a_run_whose_workflow_changed_since_is_dispatched_anew(self):
+        # a re-run keeps the lock file of its own commit, so it would meet the same model again
+        started, lines = self.scan("schedule", "2026-12-16T10:45:00Z")
+        self.assertEqual(started, ["repos/o/r/actions/workflows/5/dispatches"])
+        self.assertIn("a new run started on main", lines[0])
+        self.assertEqual(self.scan("workflow_dispatch", "2026-12-16T10:45:00Z")[0], started)
+        rerun = ["repos/o/r/actions/runs/1/rerun"]
+        self.assertEqual(self.scan("schedule", "2026-12-16T09:45:00Z")[0], rerun)            # not changed since
+        self.assertEqual(self.scan("workflow_run", "2026-12-16T10:45:00Z")[0], rerun)         # only a re-run keeps its event
+        self.assertEqual(self.scan("workflow_dispatch", "2026-12-16T10:45:00Z", "CI doctor")[0], rerun)  # and its input
+
+
+    def test_a_run_its_model_ended_starts_the_model_keeper(self):
+        rerun, wake = "repos/o/r/actions/runs/1/rerun", "repos/o/r/actions/workflows/agent-models.yml/dispatches"
+        late = "2026-12-16T09:45:00Z"
+        started, lines = self.scan("schedule", late, keeper="2026-12-16T09:25:00Z")
+        self.assertEqual(started, [rerun, wake])
+        self.assertIn("the Model keeper started", lines[-1])
+        self.assertEqual(self.scan("schedule", late, keeper=None)[0], [rerun, wake])        # it never ran
+        self.assertEqual(self.scan("schedule", late)[0], [rerun])                           # it ran within the hour
+        day = dt.datetime(2026, 12, 16, 13, 0, tzinfo=UTC)
+        self.assertEqual(self.scan("schedule", late, keeper=None, now=day)[0], [rerun])     # the failure is hours old
+        gave_up = answer("10:00:00", "10:00:30") + call("10:00:30", "mcp__safeoutputs__report_incomplete", reason="no access") + SETTLED
+        self.assertEqual(self.scan("schedule", late, keeper=None, log=gave_up)[0], [])      # not the model's doing
 
 
 class Stagger(unittest.TestCase):
@@ -236,14 +263,15 @@ class Stagger(unittest.TestCase):
 
     def test_one_rerun_per_pass(self):
         now = dt.datetime(2026, 11, 25, 20, 10, tzinfo=UTC)
-        wfs = [{"id": 1, "name": "Issue worker"}, {"id": 2, "name": "PR fixer"}]
+        wfs = [{"id": 1, "name": "Issue worker", "path": "a"}, {"id": 2, "name": "PR fixer", "path": "b"}]
         runs = {1: [run(11, "2026-11-25T19:21:11Z", ended="2026-11-25T19:33:30Z")],
                 2: [run(21, "2026-11-25T19:22:11Z", ended="2026-11-25T19:34:30Z", title="PR fixer")]}
         started = []
         saved = (ar.agents, ar.gh, ar.agent_log, ar.rerun)
         try:
             ar.agents = lambda repo: wfs
-            ar.gh = lambda path, raw=False: ({"jobs": AGENT_FAILED} if "/jobs" in path
+            ar.gh = lambda path, raw=False: ([] if "/commits?" in path else {"jobs": AGENT_FAILED} if "/jobs" in path
+                                             else {"workflow_runs": [{"created_at": "2026-11-25T20:00:00Z"}]} if ar.KEEPER in path
                                              else {"workflow_runs": runs[int(path.split("/workflows/")[1].split("/")[0])]})
             ar.agent_log = lambda repo, jobs: QUOTA_LOG
             ar.rerun = lambda repo, rid, post=None: started.append(rid)

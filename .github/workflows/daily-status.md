@@ -15,20 +15,22 @@ permissions:
 strict: true
 engine:
   id: pi
-  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
-  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
-  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
-  # not switch models.
-  model: openai/moonshotai/kimi-k3.1-pro
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13). The Model keeper (agent-models.yml)
+  # measures them every three hours and rewrites `model`, `fallback-models` and the detector's copy below
+  # when another order is better. AWF moves to the next model on a 5xx or a model that is gone, never on
+  # a 429: Pi waits and asks again (`retry`).
+  model: openai/nvidia/nemotron-3-ultra-550b-a55b
   model-provider: openai
-  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
+  fallback-models: [openai/stepfun-ai/step-5-preview, openai/moonshotai/kimi-k3.1-pro, openai/z-ai/glm-5.3-flash]
   env:
     OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
     OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
     CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  # NIM serves Chat Completions (Pi's openai route would use the Responses API). Pi has no catalog entry
+  # for these models, so their limits stand here. gh-aw's own retry gives up after 2 tries in 3 seconds.
   config: |
-    {"model": {"api": "openai-completions"}}
+    {"model": {"api": "openai-completions", "reasoning": false, "input": ["text"], "contextWindow": 128000, "maxTokens": 16384},
+     "settings": {"retry": {"maxRetries": 8, "baseDelayMs": 5000, "maxAgentDelayMs": 60000, "provider": {"timeoutMs": 180000}}}}
 imports:
   - shared/nim.md
 network: defaults
@@ -40,7 +42,9 @@ steps:
       mkdir -p /tmp/gh-aw/agent
       python3 -I scripts/retro.py gave-up --days 1 --out /tmp/gh-aw/agent/gave-up.json --md /tmp/gh-aw/agent/gave-up.md
 tools:
-  bash: ["cat:*", "jq:*", "ls:*", "head:*", "tail:*", "grep:*", "wc:*", "date:*"]
+  # all of it: the sandbox holds no secret, python3 or node run anything anyway, and a list made gh-aw refuse
+  # every redirection, loop and `$(...)` (202 commands in the runs of 2026-12-13 to 16)
+  bash: [":*"]
   github:
     toolsets: [default, actions]
 safe-outputs:
@@ -57,15 +61,16 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
-    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    # gh-aw's detector cannot run Pi: the Copilot CLI with its own provider settings, on NIM too.
     engine:
-      id: pi
-      model: openai/moonshotai/kimi-k3.1-pro
-      model-provider: openai
+      id: copilot
+      model: nvidia/nemotron-3-ultra-550b-a55b
+      fallback-models: [stepfun-ai/step-5-preview, moonshotai/kimi-k3.1-pro, z-ai/glm-5.3-flash]
+      harness:
+        max-retries: 2
+        initial-delay-ms: 20000
       env:
-        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
-        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
 timeout-minutes: 40
 ---

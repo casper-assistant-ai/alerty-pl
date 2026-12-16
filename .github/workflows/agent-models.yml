@@ -1,0 +1,90 @@
+# Model keeper: keeps every agent on free models that answer (scripts/agent_models.py). Every three hours, and at
+# once when agent-retry.yml meets a run that its model ended, it gives the models of NVIDIA NIM three tasks like an
+# agent's. When the first model is gone, silent, out of health or clearly beaten, it opens a workflow-change issue
+# with the new order for all agents, and the Workflow maintainer lands it. Once a week it looks through NIM's catalog
+# for models that can join. No agent takes part: when the model is down, no agent can repair anything.
+#   probe    holds the provider's key and may only read
+#   decide   may open issues and start the maintainer, and sees no key
+# A key that NIM refuses fails the run and opens an issue: a new key is the one repair that needs a person.
+name: Model keeper
+
+on:
+  schedule:
+    - cron: "25 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      order:
+        description: "Ask for this order whatever the measurements say: ids of NIM's catalog, comma-separated, the first model first"
+        type: string
+        default: ""
+      scout:
+        description: "Look through NIM's catalog for new models now, not once a week"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-models
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The measurements so far (a lost cache fills again within hours)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: model-state.json
+          key: model-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: model-state-
+      - name: Ask the models
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          SCOUT: ${{ inputs.scout && 'yes' || '' }}
+        run: python3 -I scripts/agent_models.py probe --state model-state.json --out model-probe.json ${SCOUT:+"--scout"}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-probe
+          path: model-probe.json
+          retention-days: 14
+
+  decide:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # the workflow-change issue with the new order
+      issues: write
+      # it starts the Workflow maintainer
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: model-state.json
+          key: model-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: model-state-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: model-probe
+      - name: Compare the models, ask for another order when it is needed
+        env:
+          ORDER: ${{ inputs.order }}
+        run: python3 -I scripts/agent_models.py decide --state model-state.json --probe model-probe.json --order "$ORDER"
+      - name: Keep the measurements
+        if: ${{ !cancelled() && hashFiles('model-state.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: model-state.json
+          key: model-state-${{ github.run_id }}-${{ github.run_attempt }}

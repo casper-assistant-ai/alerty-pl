@@ -3,7 +3,8 @@
 
 The agents' GITHUB_TOKEN cannot change .github/workflows/, so the process-doctor (and the
 issue-worker) file each change to a workflow as an issue labelled `workflow-change`, with the exact
-patch in ```diff blocks. The Workflow maintainer (.github/workflows/workflow-maintainer.yml) lands
+patch in ```diff blocks; the Model keeper (scripts/agent_models.py, plain code) asks for another order
+of the agents' models the same way. The Workflow maintainer (.github/workflows/workflow-maintainer.yml) lands
 them with no human in the loop, through this script:
 
   prepare --out DIR   apply each open issue's patch on top of main, compile the gh-aw sources, check
@@ -16,9 +17,9 @@ them with no human in the loop, through this script:
                       working tree) and print the class.
 
 The guard sorts a change into one of three classes:
-  direct   gh-aw sources (.md): the schedule, timeout-minutes, the engine's model and fallback
-           models (NVIDIA NIM ids, `openai/<org>/<model>`), max-turns, safe-output limits (max) and
-           the description; plain workflows (.yml): cron schedules and job time limits. Lands on
+  direct   gh-aw sources (.md): the schedule, timeout-minutes, the model and fallback models of the
+           engine (NVIDIA NIM ids, `openai/<org>/<model>`) and of its threat detector (the same
+           without `openai/`), max-turns, safe-output limits (max) and the description; plain workflows (.yml): cron schedules and job time limits. Lands on
            main at once.
   review   everything else inside .github/workflows/ that no hard stop names: the prompt text of a
            gh-aw source (agents read it as standing instructions, and the process-doctor's own
@@ -31,7 +32,9 @@ The guard sorts a change into one of three classes:
   refuse   the hard stops, which no review lets through (security audit #146): a changed line that
            names a secret, a model endpoint or key (`*_BASE_URL`, `*API_KEY`), a write permission or
            `id-token`, a removed `permissions:` line, `${{ }}` expressions or imports in new prompt
-           lines, the maintainer's own workflow, files outside .github/workflows/, renamed files and
+           lines, the maintainer's own workflow, anything but the schedule and the time limits of the
+           two keepers that run beside a key (toolchain.yml, agent-models.yml), files outside
+           .github/workflows/, renamed files and
            lock files that do not match their source or the repository's compiler. The issue is
            closed with the reason and nobody applies it by hand: reach the goal another way.
 
@@ -59,19 +62,24 @@ WF = ".github/workflows/"
 TARGET = re.compile(r"^\.github/workflows/[a-z0-9][a-z0-9-]*\.(md|yml)$")
 PATH_RX = re.compile(r"\.github/workflows/[A-Za-z0-9_./-]+?\.(?:md|yml)\b")
 SOURCE_RX = re.compile(r"<!-- gh-aw-workflow-id: ([a-z0-9-]+) -->")
-# the agents whose workflow-change issues land here, and the least review each one gets
-SOURCES = {"process-doctor": "direct", "issue-worker": "review"}
+# whose workflow-change issues land here, and the least review each one gets
+SOURCES = {"process-doctor": "direct", "issue-worker": "review", "model-keeper": "direct"}
 BOT = "github-actions[bot]"
 MARK = "<!-- workflow-maintainer:"
 DIFF_LANGS = {"diff", "patch", "udiff"}
 HEADER = re.compile(r"^(diff --git |index [0-9a-f]|--- (a/|/dev/null|\.github/)|\+\+\+ (b/|/dev/null|\.github/))")
 # NVIDIA NIM model ids as Pi takes them: the provider, then the catalog id (2026-12-13)
 MODEL = re.compile(r"^openai/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$")
+# the threat detector's Copilot CLI takes the catalog id alone (2026-12-16)
+DETECTOR_MODEL = re.compile(r"^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$")
 # at most two runs an hour: the minute field is one or two numbers
 CRON = re.compile(r"^\d{1,2}(,\d{1,2})? [0-9*/,-]+ [0-9*/,-]+ [0-9A-Za-z*/,-]+ [0-9A-Za-z*/,-]+$")
 FUZZY = re.compile(r"^[a-z0-9 :,-]{3,60}$")
 BAD_PROMPT = re.compile(r"\$\{\{|^\s*(@include|@import|\{\{#import|\{\{#runtime-import)", re.I)
 SELF = ".github/workflows/workflow-maintainer.yml"
+# the Toolchain keeper holds the maintainer's deploy key, the Model keeper the provider's: a changed step could show it
+# with no line that names a secret
+KEYED = (".github/workflows/toolchain.yml", ".github/workflows/agent-models.yml")
 MISSING = object()
 TRAILER = "Workflow-Change-Issue"
 
@@ -286,6 +294,26 @@ def check_on(a, b):
     return [f"schedule {s!r}: up to three `cron:` entries whose minute field is one or two numbers"]
 
 
+def check_models(engine, rx, like):
+    p = []
+    if "model" in engine and not rx.match(str(engine["model"])):
+        p.append(f"model {engine['model']!r} is not an NVIDIA NIM model id like `{like}`")
+    fm = engine.get("fallback-models", [])
+    if not isinstance(fm, list) or len(fm) > 4 or not all(rx.match(str(x)) for x in fm):
+        p.append(f"fallback-models: up to four NVIDIA NIM model ids like `{like}`")
+    return p
+
+
+def check_detector(a, b):
+    """The threat detector: the models of its engine change with the agent's own, nothing else."""
+    if not all(isinstance(x, dict) and isinstance(x.get("engine"), dict) for x in (a, b)):
+        return ["the threat detection changed"]
+    keep = ("model", "fallback-models")
+    if _without(a, "engine") != _without(b, "engine") or _without(a["engine"], *keep) != _without(b["engine"], *keep):
+        return ["the threat detection changed beyond the model and fallback models of its engine"]
+    return check_models(b["engine"], DETECTOR_MODEL, "moonshotai/kimi-k3.1-pro")
+
+
 def check_engine(a, b):
     if not isinstance(a, dict) or not isinstance(b, dict):
         return ["the engine changed"]
@@ -293,11 +321,7 @@ def check_engine(a, b):
     keep = ("model", "fallback-models", "max-turns")
     if _without(a, *keep) != _without(b, *keep):
         p.append("the engine changed beyond model, fallback-models and max-turns")
-    if "model" in b and not MODEL.match(str(b["model"])):
-        p.append(f"model {b['model']!r} is not an NVIDIA NIM model id like `openai/moonshotai/kimi-k3.1-pro`")
-    fm = b.get("fallback-models", [])
-    if not isinstance(fm, list) or len(fm) > 4 or not all(MODEL.match(str(x)) for x in fm):
-        p.append("fallback-models: up to four NVIDIA NIM model ids")
+    p += check_models(b, MODEL, "openai/moonshotai/kimi-k3.1-pro")
     if a.get("max-turns") != b.get("max-turns") and "max-turns" in b:
         p += _int("engine.max-turns", b["max-turns"], 5, 500)
     return p
@@ -311,7 +335,9 @@ def check_safe_outputs(a, b):
         x, y = a[k], b[k]
         if x == y:
             continue
-        if isinstance(x, dict) and isinstance(y, dict) and _without(x, "max") == _without(y, "max"):
+        if k == "threat-detection":
+            p += check_detector(x, y)
+        elif isinstance(x, dict) and isinstance(y, dict) and _without(x, "max") == _without(y, "max"):
             p += _int(f"safe-outputs.{k}.max", y.get("max"), 1, 20)
         else:
             p.append(f"safe-outputs.{k} changed beyond its max")
@@ -488,6 +514,9 @@ def guard(base, head=None):
             problems.append(f"`{path}`: the maintainer does not change its own workflow")
             continue
         old, new = _read(base, path), _read(head, path)
+        if path in KEYED and (status != "M" or any(check_yml(old, new))):
+            problems.append(f"`{path}` runs beside a key: an agent may change its schedule and its time limits, nothing else")
+            continue
         if path.endswith(".lock.yml"):
             if path[:-len(".lock.yml")] + ".md" not in names:
                 problems.append(f"`{path}`: a compiled lock file changed without its source")
@@ -519,12 +548,17 @@ def guard(base, head=None):
 
 # ---------------------------------------------------------------- git and GitHub
 
-def sh(*cmd, check=True, env=None, tries=1):
-    """Run a command; a gh write is tried up to `tries` times (GitHub answers 500 and 502 at times)."""
+# what GitHub answers for a moment only: a plain 503 to the list of issues failed a whole run on 2026-12-14
+MOMENT = re.compile(r"HTTP (5\d\d|429)|rate limit|tim(ed|e) ?out|connection reset|unexpected EOF|TLS handshake|no such host", re.I)
+
+
+def sh(*cmd, check=True, env=None, tries=1, only=None):
+    """Run a command; a call to GitHub is tried up to `tries` times (it answers 500 and 503 at times), with `only` when
+    its error matches that expression."""
     import time
     for k in range(tries):
         r = subprocess.run(list(cmd), text=True, capture_output=True, env=env)
-        if r.returncode == 0:
+        if r.returncode == 0 or (only and not only.search(r.stderr)):
             break
         if k + 1 < tries:
             time.sleep(15 * (k + 1))
@@ -541,12 +575,12 @@ def git(*args, check=True):
 
 
 def gh_api(path, *extra):
-    out = sh("gh", "api", path, *extra)
+    out = sh("gh", "api", path, *extra, tries=4, only=MOMENT)
     return json.loads(out) if out.strip() else None
 
 
 def gh_items(path):
-    out = sh("gh", "api", "--paginate", path, "--jq", ".[] | tojson")
+    out = sh("gh", "api", "--paginate", path, "--jq", ".[] | tojson", tries=4, only=MOMENT)
     return [json.loads(s) for s in out.splitlines() if s.strip()]
 
 
@@ -808,15 +842,19 @@ def health_issues():
     return out
 
 
-def start_checks(files, health):
-    """Start once each agent whose workflow changed and whose runs fail: its next good run closes the health issue."""
+CHECKS = 3                              # agents started at once: a change of the models touches all seventeen
+CHECK_FIRST = ("process-doctor", "pr-reviewer", "issue-worker")   # the ones the others wait for
+
+
+def start_checks(files, health, limit=CHECKS):
+    """Start once the agents whose workflow changed and whose runs fail (up to `limit`, the others run on their own
+    schedule): the next good run closes the health issue."""
     started = []
-    for f in files:
-        if f.endswith(".md"):
-            lock = Path(f).stem + ".lock.yml"
-            if lock in health and subprocess.run(["gh", "workflow", "run", lock, "-R", repo()],
-                                                 capture_output=True).returncode == 0:
-                started.append(f"started `{Path(f).stem}` once to check the change (health issue #{health[lock]})")
+    for name in sorted((Path(f).stem for f in files if f.endswith(".md")), key=lambda n: (n not in CHECK_FIRST, n)):
+        lock = f"{name}.lock.yml"
+        if len(started) < limit and lock in health and subprocess.run(
+                ["gh", "workflow", "run", lock, "-R", repo()], capture_output=True).returncode == 0:
+            started.append(f"started `{name}` once to check the change (health issue #{health[lock]})")
     return started
 
 

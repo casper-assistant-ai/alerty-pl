@@ -30,20 +30,22 @@ concurrency:
   queue: max
 engine:
   id: pi
-  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13, after the z.ai coding plan ended):
-  # Kimi K3.1 Pro first, then GLM-5.3-Flash and Nemotron 3 Ultra on the same endpoint. AWF moves to
-  # the next model on a 5xx, a timeout or an unavailable model; a 429 (NIM's per-minute limit) does
-  # not switch models.
-  model: openai/moonshotai/kimi-k3.1-pro
+  # NVIDIA NIM's free endpoints (the owner's choice of 2026-12-13). The Model keeper (agent-models.yml)
+  # measures them every three hours and rewrites `model`, `fallback-models` and the detector's copy below
+  # when another order is better. AWF moves to the next model on a 5xx or a model that is gone, never on
+  # a 429: Pi waits and asks again (`retry`).
+  model: openai/nvidia/nemotron-3-ultra-550b-a55b
   model-provider: openai
-  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b]
+  fallback-models: [openai/stepfun-ai/step-5-preview, openai/moonshotai/kimi-k3.1-pro, openai/z-ai/glm-5.3-flash]
   env:
     OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
     OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
     CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-  # NIM serves Chat Completions; Pi's openai route would use the Responses API.
+  # NIM serves Chat Completions (Pi's openai route would use the Responses API). Pi has no catalog entry
+  # for these models, so their limits stand here. gh-aw's own retry gives up after 2 tries in 3 seconds.
   config: |
-    {"model": {"api": "openai-completions"}}
+    {"model": {"api": "openai-completions", "reasoning": false, "input": ["text"], "contextWindow": 128000, "maxTokens": 16384},
+     "settings": {"retry": {"maxRetries": 8, "baseDelayMs": 5000, "maxAgentDelayMs": 60000, "provider": {"timeoutMs": 180000}}}}
 imports:
   - shared/nim.md
 network:
@@ -56,7 +58,9 @@ steps:
       mkdir -p /tmp/gh-aw/agent
       python3 -I scripts/retro.py queue --out /tmp/gh-aw/agent/queue.json --md /tmp/gh-aw/agent/queue.md
 tools:
-  bash: ["python3:*", "node:*", "curl:*", "cat:*", "ls:*", "grep:*", "head:*", "tail:*", "wc:*", "jq:*", "date:*", "find:*", "git:*"]
+  # all of it: the sandbox holds no secret, python3 or node run anything anyway, and a list made gh-aw refuse
+  # every redirection, loop and `$(...)` (202 commands in the runs of 2026-12-13 to 16)
+  bash: [":*"]
   edit:
   github:
     toolsets: [default, actions]
@@ -105,17 +109,18 @@ safe-outputs:
   # Detector failures stay in the run diagnostics; no ever-growing «[aw] Detection Runs» tracker.
   threat-detection:
     report-as-issue: false
-    # The detector runs on NIM too; gh-aw v1.4.8 would pick Codex on api.openai.com for Pi.
+    # gh-aw's detector cannot run Pi: the Copilot CLI with its own provider settings, on NIM too.
     engine:
-      id: pi
-      model: openai/moonshotai/kimi-k3.1-pro
-      model-provider: openai
+      id: copilot
+      model: nvidia/nemotron-3-ultra-550b-a55b
+      fallback-models: [stepfun-ai/step-5-preview, moonshotai/kimi-k3.1-pro, z-ai/glm-5.3-flash]
+      harness:
+        max-retries: 2
+        initial-delay-ms: 20000
       env:
-        OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
-        OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        CODEX_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-timeout-minutes: 60
+timeout-minutes: 90
 ---
 
 # Issue worker
@@ -149,6 +154,12 @@ Every issue you touch ends in exactly one of two ways, and you say which in one 
   number. It names before the gate what ended PRs #202 (an added `noqa`) and #204 (a second link).
   Title: `[issue-worker] <Conventional Commit subject>`; body: the cause, the change, how it was
   checked, `Closes #<n>`, and `From #<report>` when it covers a point of a report. The Agent PR gate merges it and the issue closes.
+  **A big issue goes in parts.** When the change needs more than three files besides their tests, or more than about 300
+  lines, do the first part that works on its own (one or two files with their test). Its PR ends its title with
+  `(part of #<n>)`, so the queue knows the issue is in work, and its body has no closing keyword. Your comment on the issue
+  lists what is done and what is left, file by file; the issue stays open and the next run takes the next part from
+  that list, the last one with `Closes #<n>`. A merged part is worth more than a whole that the time limit cut off
+  (run 49774451108).
   One more look before you open it: through the open pull requests, for the issue's number in any wording
   and for one that changes the files you changed, since another run may have opened one while you
   worked (#245 and #246, both for #237 on 26.11.2026). One that is there is in work: no second PR.
@@ -234,8 +245,8 @@ Every PR you open is judged by the PR reviewer agent before the gate merges it: 
 focused on one issue or item, with a test that checks behaviour, and say in the body what it fixes
 and how you checked it.
 
-**When nothing waits** (the queue says `improvement due: yes`): take the first unticked item of
-`process/improvements.md` (or, when it is done, find one yourself in tests, reliability or
-simpler upkeep: a missing test, an unhandled error, duplicated code), make it, tick it in the same
-PR (`- [x] … `), and start the PR body with the line `Improvement: <the item>` (the queue counts
+**When nothing waits** (the queue says `improvement due: yes`): take the first item of
+`process/improvements.md` (or, when none is left, find one yourself in tests, reliability or
+simpler upkeep: a missing test, an unhandled error, duplicated code), make it, delete it from the
+list in the same PR (git keeps the history), and start the PR body with the line `Improvement: <the item>` (the queue counts
 it by that line). One such PR a day. Call `noop` only when the queue is empty and an improvement PR was already made today.
