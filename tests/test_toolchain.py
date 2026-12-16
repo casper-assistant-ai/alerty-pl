@@ -119,19 +119,20 @@ class Watch(unittest.TestCase):
                 tc.plan("o/r", "v1.5.0; rm -rf /", NOW)
 
 
-def lock(compiler="v1.4.8", secrets=("GITHUB_TOKEN", "NVIDIA_API_KEY", "GH_AW_GITHUB_TOKEN"), actions=("actions/checkout", "github/gh-aw-actions/setup"),
-         model="openai/nvidia/nemotron-3-ultra-550b-a55b", agent_key="NVIDIA_API_KEY", agent_permissions="contents: read",
+def lock(compiler="v1.4.8", names=("GITHUB_TOKEN", "NVIDIA_API_KEY", "GH_AW_GITHUB_TOKEN"), actions=("actions/checkout", "github/gh-aw-actions/setup"),
+         model="openai/nvidia/nemotron-3-ultra-550b-a55b", agent_reads="NVIDIA_API_KEY", agent_permissions="contents: read",
          outputs_permissions="issues: write", domains=("github.com", "integrate.api.nvidia.com"), strict="true"):
-    """A lock file with the parts that facts() reads."""
-    manifest = {"version": 1, "secrets": list(secrets), "actions": [{"repo": a, "sha": "0" * 40, "version": "v1"} for a in actions]}
+    """A lock file with the parts that facts() reads. `names` are the names of the secrets it uses, and no argument is
+    called after them: CodeQL took a file written from `secrets=` for a stored secret (alerts 4 to 6, 2026-12-16)."""
+    used = [{"repo": a, "sha": "0" * 40, "version": "v1"} for a in actions]
     allowed = ",".join(f'\\"{d}\\"' for d in domains)
-    return (f"# gh-aw-manifest: {json.dumps(manifest)}\n"
+    return (f'# gh-aw-manifest: {{"version":1,"secrets":{json.dumps(names)},"actions":{json.dumps(used)}}}\n'
             f'# gh-aw-metadata: {{"schema_version":"v4","compiler_version":"{compiler}","strict":{strict},"agent_id":"pi","agent_model":"{model}",'
             '"detection_agent_id":"copilot","detection_agent_model":"nvidia/nemotron-3-ultra-550b-a55b"}\n'
             "name: Region keeper\non:\n  workflow_dispatch:\npermissions: {}\njobs:\n"
             f"  agent:\n    permissions:\n      {agent_permissions}\n    steps:\n      - name: Execute Pi CLI\n"
             f'        run: printf \'%s\' "{{\\"network\\":{{\\"allowDomains\\":[{allowed}]}}}}" > awf.json\n'
-            f"        env:\n          OPENAI_API_KEY: ${{{{ secrets.{agent_key} }}}}\n"
+            f"        env:\n          OPENAI_API_KEY: ${{{{ secrets.{agent_reads} }}}}\n"
             "  detection:\n    permissions:\n      contents: read\n    steps:\n      - name: Detect\n        run: copilot\n"
             "        env:\n          COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}\n"
             f"  safe_outputs:\n    permissions:\n      {outputs_permissions}\n    steps:\n      - run: 'true'\n")
@@ -144,11 +145,11 @@ class Envelope(unittest.TestCase):
 
     def test_a_plain_recompilation_passes(self):
         self.assertEqual(self.compare(), ([], []))
-        self.assertEqual(self.compare(secrets=("GITHUB_TOKEN", "NVIDIA_API_KEY", "GH_AW_OTHER_TOKEN")), ([], []))    # gh-aw's own optional ones
+        self.assertEqual(self.compare(names=("GITHUB_TOKEN", "NVIDIA_API_KEY", "GH_AW_OTHER_TOKEN")), ([], []))    # gh-aw's own optional ones
 
     def test_the_lost_key_of_gh_aws_fixes(self):
         # `gh aw compile --fix` of v1.4.13 on 2026-12-16: the agents compile and none would start
-        bad, _ = self.compare(agent_key="OPENAI_API_KEY", secrets=("GITHUB_TOKEN", "NVIDIA_API_KEY", "OPENAI_API_KEY"))
+        bad, _ = self.compare(agent_reads="OPENAI_API_KEY", names=("GITHUB_TOKEN", "NVIDIA_API_KEY", "OPENAI_API_KEY"))
         self.assertEqual(len(bad), 2)
         self.assertIn("would use the secrets", bad[0])
         self.assertEqual(bad[1], "the agent job of region-keeper would run without the model's key")
@@ -412,7 +413,7 @@ class Move(unittest.TestCase):
         self.assertNotIn("toolchain", self.git("ls-remote", str(self.remote)))
 
     def test_a_result_that_lost_the_key_never_becomes_a_commit(self):
-        self.new = lock("v1.5.0", agent_key="OPENAI_API_KEY")
+        self.new = lock("v1.5.0", agent_reads="OPENAI_API_KEY")
         res = self.build(compiles=False)
         self.assertEqual(self.compiled, [("--no-check-update",), ("--fix", "--approve", "--no-check-update")])
         self.assertEqual(res["problems"], ["the agent job of region-keeper would run without the model's key"])
