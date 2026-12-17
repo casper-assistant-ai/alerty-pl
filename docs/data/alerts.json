@@ -3989,50 +3989,6 @@
    "started_at": "2026-10-19T00:00:00+02:00",
    "last_at": "2026-10-19T00:00:00+02:00",
    "parser": 1
-  },
-  {
-   "title": "Alert RCB - zagrożenie z powietrza (18.10)",
-   "date": "2026-10-18",
-   "category": "air",
-   "updates": [
-    {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na terenie Ukrainy. Sytuacja jest monitorowana. W przestrzeni RP operuje polskie lotnictwo. Oczekuj dalszych komunikatów.",
-     "ended": true,
-     "regions": {
-      "voivodeships": [
-       "lubelskie",
-       "podkarpackie"
-      ],
-      "powiaty": [],
-      "whole": [
-       "lubelskie",
-       "podkarpackie"
-      ],
-      "gminy": []
-     },
-     "region_text": "został wysłany do odbiorców na terenie woj. lubelskiego. został wysłany do odbiorców na terenie woj. lubelskiego. został wysłany do odbiorców na terenie woj. podkarpackiego. został wysłany do odbiorców na terenie woj. podkarpackiego. został wysłany do odbiorców na terenie woj. lubelskiego. na terenie Ukrainy. Sytuacja jest monitorowana. W przestrzeni RP operuje polskie lotnictwo. Oczekuj dalszych komunikatów.\nAlert RCB został wysłany do odbiorców na terenie woj. lubelskiego."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "lubelskie",
-     "podkarpackie"
-    ],
-    "powiaty": [],
-    "whole": [
-     "lubelskie",
-     "podkarpackie"
-    ],
-    "gminy": []
-   },
-   "id": "alert-rcb---zagrozenie-z-powietrza-1810",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-1810",
-   "intro": "",
-   "status": "ended",
-   "started_at": "2026-10-18T00:00:00+02:00",
-   "last_at": "2026-10-18T00:00:00+02:00",
-   "parser": 1
   }
  ]
 }
