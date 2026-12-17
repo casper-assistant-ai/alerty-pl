@@ -219,6 +219,19 @@ class LegacyMap(unittest.TestCase):
         self.assertEqual((cc["type"], cc["scope"]), ("ci", None))
         self.assertIsNone(changelog.level(items))  # a mapped ci/chore commit asks for no release
 
+    def test_workflow_self_update_commit_mapped_to_ci(self):
+        # 57f31ae "site-designer: timeout-minutes 25 -> 45" was pushed to main by a workflow's
+        # self-update with an invalid type; commits() must read it through LEGACY as ci(workflow).
+        rec = ("57f31ae6aeef9f45eab2f6db7d29f05ead16fd5b\x1f2026-12-17T12:00:00+01:00\x1f"
+               "site-designer: timeout-minutes 25 -> 45\x1f\x1e")
+        with mock.patch.object(changelog, "git", return_value=rec):
+            items = changelog.commits()
+        self.assertEqual(len(items), 1)
+        cc = items[0]["cc"]
+        self.assertEqual((cc["type"], cc["scope"]), ("ci", "workflow"))
+        self.assertEqual(cc["desc"], "timeout-minutes 25 -> 45")
+        self.assertIsNone(changelog.level(items))  # a mapped ci change asks for no release
+
 
 if __name__ == "__main__":
     unittest.main()
