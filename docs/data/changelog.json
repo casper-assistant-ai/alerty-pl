@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-17",
-   "time": "2026-12-17T02:14:51Z",
-   "sha": "6fb8335",
+   "time": "2026-12-17T13:47:01+01:00",
+   "sha": "57f31ae",
    "changes": [
+    {
+     "type": "chore",
+     "scope": null,
+     "breaking": false,
+     "text": "site-designer: timeout-minutes 25 -> 45",
+     "sha": "57f31ae",
+     "date": "2026-12-17",
+     "time": "2026-12-17T13:47:01+01:00"
+    },
     {
      "type": "test",
      "scope": "sw",

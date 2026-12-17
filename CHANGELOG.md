@@ -24,6 +24,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- site-designer: timeout-minutes 25 -> 45 ([57f31ae](https://github.com/casper-assistant-ai/alerty-pl/commit/57f31ae))
 - **process:** ledger of 2026-12-16: slow-model 24, provider-overload 12, cut-answer 4, CAO engine-crash 4 (#502) ([64ccb2f](https://github.com/casper-assistant-ai/alerty-pl/commit/64ccb2f))
 - **process:** retro 2026-12-16, dev share 45% (#505) ([57dee4a](https://github.com/casper-assistant-ai/alerty-pl/commit/57dee4a))
 
