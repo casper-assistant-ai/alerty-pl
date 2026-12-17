@@ -47,6 +47,8 @@ LEGACY = {
     "e9f75cb": "fix(regions): re-parse cached alerts after the Warsaw-area town rules (#7)",
     # made later in GitHub's web editor, outside the lint
     "8253358": "ci: weekly Dependabot checks",
+    # pushed to main with an invalid type (site-designer) by a workflow's self-update
+    "57f31ae": "ci(workflow): timeout-minutes 25 -> 45",
 }
 # Robot commits that are not changes of the product.
 SKIP = re.compile(r"^(data: |chore\(data\)|chore\(release\))")
