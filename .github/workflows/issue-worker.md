@@ -34,9 +34,9 @@ engine:
   # measures them every three hours and rewrites `model`, `fallback-models` and the detector's copy below
   # when another order is better. AWF moves to the next model on a 5xx or a model that is gone, never on
   # a 429: Pi waits and asks again (`retry`).
-  model: openai/nvidia/nemotron-3-ultra-550b-a55b
+  model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
   model-provider: openai
-  fallback-models: [openai/stepfun-ai/step-5-preview, openai/moonshotai/kimi-k3.1-pro, openai/z-ai/glm-5.3-flash]
+  fallback-models: [openai/nvidia/nemotron-3-ultra-550b-a55b, openai/stepfun-ai/step-5-preview, openai/minimaxai/minimax-m3.1-flash]
   env:
     OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
     OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
@@ -112,8 +112,8 @@ safe-outputs:
     # gh-aw's detector cannot run Pi: the Copilot CLI with its own provider settings, on NIM too.
     engine:
       id: copilot
-      model: nvidia/nemotron-3-ultra-550b-a55b
-      fallback-models: [stepfun-ai/step-5-preview, moonshotai/kimi-k3.1-pro, z-ai/glm-5.3-flash]
+      model: nvidia/nemotron-3.5-super-vl-120b-a12b
+      fallback-models: [nvidia/nemotron-3-ultra-550b-a55b, stepfun-ai/step-5-preview, minimaxai/minimax-m3.1-flash]
       harness:
         max-retries: 2
         initial-delay-ms: 20000
