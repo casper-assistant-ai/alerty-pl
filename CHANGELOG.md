@@ -8,6 +8,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-ultra-550b-a55b, step-5-preview, minim (#530) ([8b15a8c](https://github.com/casper-assistant-ai/alerty-pl/commit/8b15a8c))
 
+### chore
+
+- **process:** failure ledger updates and two reliability rules (#533) ([7594a89](https://github.com/casper-assistant-ai/alerty-pl/commit/7594a89))
+
 ## 1.37.11 (2026-12-17)
 
 ### fix

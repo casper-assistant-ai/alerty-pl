@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-17",
-   "time": "2026-12-17T18:07:54Z",
-   "sha": "8b15a8c",
+   "time": "2026-12-17T19:52:54Z",
+   "sha": "7594a89",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger updates and two reliability rules (#533)",
+     "sha": "7594a89",
+     "date": "2026-12-17",
+     "time": "2026-12-17T19:52:54Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
