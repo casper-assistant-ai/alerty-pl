@@ -31,11 +31,6 @@ function makeSelf() {
   return { self, listeners, clients, registration };
 }
 
-function stripControls(s) {
-  // Mimic what unsafeURL does: drop tabs, LF, CR, then the regex tests for leading Cc/space + scheme
-  return String(s).replace(/[\t\n\r]/g, "");
-}
-
 test("push event: JSON payload shows title/body/tag/url with requireInteraction: true and broadcasts to clients", async () => {
   const { self, listeners, clients, registration } = makeSelf();
   let broadcast = null;
@@ -92,7 +87,7 @@ test("push event: invalid JSON falls back to title 'Alert RCB' and e.data.text()
 });
 
 test("notificationclick: closes notification and opens relative or https URL", async () => {
-  const { self, listeners, clients, registration } = makeSelf();
+  const { self, listeners, clients } = makeSelf();
 
   new Function("self", src)(self);
 
@@ -125,7 +120,7 @@ test("notificationclick: closes notification and opens relative or https URL", a
 });
 
 test("notificationclick: javascript:, data:, vbscript: and leading-whitespace/control variants fall back to ./", async () => {
-  const { self, listeners, clients, registration } = makeSelf();
+  const { self, listeners, clients } = makeSelf();
 
   new Function("self", src)(self);
 
@@ -153,7 +148,7 @@ test("notificationclick: javascript:, data:, vbscript: and leading-whitespace/co
 });
 
 test("notificationclick: non-https absolute schemes (http:, ftp:, etc.) fall back to ./", async () => {
-  const { self, listeners, clients, registration } = makeSelf();
+  const { self, listeners, clients } = makeSelf();
 
   new Function("self", src)(self);
 
