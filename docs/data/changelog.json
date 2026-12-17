@@ -15,16 +15,25 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.37.11",
    "date": "2026-12-17",
-   "time": "2026-12-17T13:47:01+01:00",
-   "sha": "57f31ae",
+   "time": "2026-12-17T13:35:37Z",
+   "sha": "56bb020",
    "changes": [
     {
-     "type": "chore",
-     "scope": null,
+     "type": "fix",
+     "scope": "changelog",
      "breaking": false,
-     "text": "site-designer: timeout-minutes 25 -> 45",
+     "text": "map workflow self-update commit 57f31ae to ci(workflow) (#524)",
+     "sha": "56bb020",
+     "date": "2026-12-17",
+     "time": "2026-12-17T13:35:37Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflow",
+     "breaking": false,
+     "text": "timeout-minutes 25 -> 45",
      "sha": "57f31ae",
      "date": "2026-12-17",
      "time": "2026-12-17T13:47:01+01:00"
