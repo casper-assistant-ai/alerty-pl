@@ -66,7 +66,7 @@ safe-outputs:
       env:
         COPILOT_PROVIDER_BASE_URL: https://integrate.api.nvidia.com/v1
         COPILOT_PROVIDER_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-timeout-minutes: 25
+timeout-minutes: 45
 ---
 
 # Site designer
