@@ -14,6 +14,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### test
 
+- **sw:** add node test for service worker and guard unsafe URLs (#520) ([6fb8335](https://github.com/casper-assistant-ai/alerty-pl/commit/6fb8335))
 - **agents:** add prompt injection test cases for agent workflows (#518) ([b054141](https://github.com/casper-assistant-ai/alerty-pl/commit/b054141))
 - **parser:** add tests for three uncovered alert kinds (#507) ([304e6ff](https://github.com/casper-assistant-ai/alerty-pl/commit/304e6ff))
 

@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-16",
-   "time": "2026-12-16T23:36:02Z",
-   "sha": "b054141",
+   "date": "2026-12-17",
+   "time": "2026-12-17T02:14:51Z",
+   "sha": "6fb8335",
    "changes": [
+    {
+     "type": "test",
+     "scope": "sw",
+     "breaking": false,
+     "text": "add node test for service worker and guard unsafe URLs (#520)",
+     "sha": "6fb8335",
+     "date": "2026-12-17",
+     "time": "2026-12-17T02:14:51Z"
+    },
     {
      "type": "test",
      "scope": "agents",
