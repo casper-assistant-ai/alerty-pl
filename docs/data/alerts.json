@@ -3,6 +3,80 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie z powietrza (18.12)",
+   "date": "2026-12-18",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/biala-podlaska",
+       "lubelskie/bialski",
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/lubartowski",
+       "lubelskie/lukowski",
+       "lubelskie/parczewski",
+       "lubelskie/radzynski",
+       "lubelskie/rycki",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski, łukowski, Biała Podlaska, bialski, rycki, radzyński, parczewski, lubartowski."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/biala-podlaska",
+     "lubelskie/bialski",
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/lubartowski",
+     "lubelskie/lukowski",
+     "lubelskie/parczewski",
+     "lubelskie/radzynski",
+     "lubelskie/rycki",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-1819",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-1819",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-18T00:00:00+01:00",
+   "last_at": "2026-12-18T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening z wykorzystaniem syren (17.12)",
    "date": "2026-12-17",
    "category": "drill",
