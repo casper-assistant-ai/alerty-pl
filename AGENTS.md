@@ -204,7 +204,7 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
   (2026-12-13): the agents run on NVIDIA NIM's free endpoints, which limit requests per minute, not a
   5-hour quota, so a green run of seconds is now a crash to read, not a skip.
 - Dev-tasks: the retro's are the product ones, at most two open, handed to the issue-worker at once (12-13: «analytics:
-  period window and time-chart bins in Poland's calendar» and «shelters: navigation links»; 12-12 «porownaj» landed as #451).
+  period window and time-chart bins in Poland's calendar» and «shelters: navigation links»; 12-12 «porownaj» landed as #451).. While two dev-task issues are open, the retro opens no new one and dispatches the issue-worker to take the oldest; it re-counts at the next retro (12-18: #513 for site-designer's paths and #516 for test-improver's paths are both open).
   Every dev-task is the team's (the owner's decision of 2026-12-13): the issue-worker files the workflow part of one as a
   `workflow-change` issue and does the rest in its PR; none waits for Casper or the owner.
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
