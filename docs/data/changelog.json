@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-18",
-   "time": "2026-12-18T01:55:35Z",
-   "sha": "2cffe32",
+   "time": "2026-12-18T16:58:13Z",
+   "sha": "f2abead",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-18, dev share 33% (#535)",
+     "sha": "f2abead",
+     "date": "2026-12-18",
+     "time": "2026-12-18T16:58:13Z"
+    },
     {
      "type": "chore",
      "scope": "process",

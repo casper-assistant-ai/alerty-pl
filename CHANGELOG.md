@@ -10,6 +10,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-18, dev share 33% (#535) ([f2abead](https://github.com/casper-assistant-ai/alerty-pl/commit/f2abead))
 - **process:** remove done Web Push service worker item from improvements backlog (#534) ([2cffe32](https://github.com/casper-assistant-ai/alerty-pl/commit/2cffe32))
 - **process:** failure ledger updates and two reliability rules (#533) ([7594a89](https://github.com/casper-assistant-ai/alerty-pl/commit/7594a89))
 
