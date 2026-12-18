@@ -117,6 +117,58 @@
    "parser": 8
   },
   {
+   "title": "Alert RCB - ostrzeżenie przed silnym wiatrem (18.12)",
+   "date": "2026-12-18",
+   "category": "weather",
+   "updates": [
+    {
+     "time": null,
+     "message": "POGODA: Dziś i jutro (18/19.12) prognozowany silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie",
+       "slaskie"
+      ],
+      "powiaty": [
+       "malopolskie/suski",
+       "malopolskie/wadowicki",
+       "slaskie/bielski",
+       "slaskie/bielsko-biala",
+       "slaskie/cieszynski",
+       "slaskie/zywiecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa: śląskiego - powiaty: bielski, Bielsko-Biała, cieszyński, żywiecki, woj. małopolskiego - powiaty:\nsuski, wadowicki."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie",
+     "slaskie"
+    ],
+    "powiaty": [
+     "malopolskie/suski",
+     "malopolskie/wadowicki",
+     "slaskie/bielski",
+     "slaskie/bielsko-biala",
+     "slaskie/cieszynski",
+     "slaskie/zywiecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---ostrzezenie-przed-silnym-wiatrem-1812",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---ostrzezenie-przed-silnym-wiatrem-1812",
+   "intro": "„POGODA: Dziś i jutro (18/19.12) prognozowany silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz”.",
+   "status": "active",
+   "started_at": "2026-12-18T00:00:00+01:00",
+   "last_at": "2026-12-18T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening z wykorzystaniem syren (17.12)",
    "date": "2026-12-17",
    "category": "drill",
