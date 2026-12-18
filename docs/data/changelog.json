@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-18",
-   "time": "2026-12-18T16:58:13Z",
-   "sha": "f2abead",
+   "time": "2026-12-18T17:18:15Z",
+   "sha": "073b02d",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger week to 2026-12-18: model signatures and one-offs only (#536)",
+     "sha": "073b02d",
+     "date": "2026-12-18",
+     "time": "2026-12-18T17:18:15Z"
+    },
     {
      "type": "chore",
      "scope": "process",
