@@ -3,6 +3,46 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - trening z wykorzystaniem syren (18.12)",
+   "date": "2026-12-18",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (18.12) w godz. 09-13 na terenie województwa lubelskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [],
+      "whole": [
+       "lubelskie"
+      ],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie województwa lubelskiego."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [],
+    "whole": [
+     "lubelskie"
+    ],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-z-wykorzystaniem-syren-1812",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-z-wykorzystaniem-syren-1812",
+   "intro": "\"ĆWICZENIA: Dziś (18.12) w godz. 09-13 na terenie województwa lubelskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
+   "status": "active",
+   "started_at": "2026-12-18T00:00:00+01:00",
+   "last_at": "2026-12-18T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - zagrożenie z powietrza (18.12)",
    "date": "2026-12-18",
    "category": "air",
