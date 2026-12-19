@@ -10,6 +10,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-ultra-550b-a55b, glm-5.3-flash, step-5 (#540) ([d4dda87](https://github.com/casper-assistant-ai/alerty-pl/commit/d4dda87))
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-ultra-550b-a55b, step-5-preview, minim (#530) ([8b15a8c](https://github.com/casper-assistant-ai/alerty-pl/commit/8b15a8c))
 
 ### chore
