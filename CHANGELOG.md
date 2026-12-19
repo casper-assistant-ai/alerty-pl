@@ -15,6 +15,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-19, dev share 31% (#541) ([9550e4e](https://github.com/casper-assistant-ai/alerty-pl/commit/9550e4e))
 - **process:** failure ledger week to 2026-12-18: model signatures and one-offs only (#536) ([073b02d](https://github.com/casper-assistant-ai/alerty-pl/commit/073b02d))
 - **process:** retro 2026-12-18, dev share 33% (#535) ([f2abead](https://github.com/casper-assistant-ai/alerty-pl/commit/f2abead))
 - **process:** remove done Web Push service worker item from improvements backlog (#534) ([2cffe32](https://github.com/casper-assistant-ai/alerty-pl/commit/2cffe32))

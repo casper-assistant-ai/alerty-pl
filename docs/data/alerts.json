@@ -3,6 +3,56 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - silny wiatr (19/20.12)",
+   "date": "2026-12-19",
+   "category": "weather",
+   "updates": [
+    {
+     "time": null,
+     "message": "POGODA: Dziś i jutro (19/20.12) prognozowany jest silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie",
+       "slaskie"
+      ],
+      "powiaty": [
+       "malopolskie/tatrzanski",
+       "slaskie/bielski",
+       "slaskie/bielsko-biala",
+       "slaskie/cieszynski",
+       "slaskie/zywiecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie województwa: śląskiego - powiaty: bielski, Bielsko-Biała, cieszyński, żywiecki oraz małopolskiego - powiat tatrzański."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie",
+     "slaskie"
+    ],
+    "powiaty": [
+     "malopolskie/tatrzanski",
+     "slaskie/bielski",
+     "slaskie/bielsko-biala",
+     "slaskie/cieszynski",
+     "slaskie/zywiecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---silny-wiatr-1912",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---silny-wiatr-1912",
+   "intro": "\"POGODA: Dziś i jutro (19/20.12) prognozowany jest silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz.\"",
+   "status": "active",
+   "started_at": "2026-12-19T00:00:00+01:00",
+   "last_at": "2026-12-19T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - zagrożenie z powietrza (19.12)",
    "date": "2026-12-19",
    "category": "air",
@@ -10,7 +60,7 @@
     {
      "time": null,
      "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
-     "ended": false,
+     "ended": true,
      "regions": {
       "voivodeships": [
        "lubelskie",
@@ -34,7 +84,7 @@
       "whole": [],
       "gminy": []
      },
-     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski."
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski. został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski."
     }
    ],
    "regions": {
@@ -63,7 +113,7 @@
    "id": "alert-rcb---zagrozenie-z-powietrza-1916",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-1916",
    "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "expired",
+   "status": "ended",
    "started_at": "2026-12-19T00:00:00+01:00",
    "last_at": "2026-12-19T00:00:00+01:00",
    "parser": 8
