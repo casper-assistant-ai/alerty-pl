@@ -189,31 +189,27 @@ goes out by minute 20 of the 35, from current main, with no `[process-doctor]` P
 files (#291 and #310 were shut on a conflict with a PR merged while they were open; the fixer can clear neither).
 
 <!-- process:start -->
-- Target: at least half of the agent output is product work (feat, fix, perf, refactor, test):
-  merged PRs that change the map, history, analytics, parser, tests or site check. Data commits,
-  reports and docs touch-ups are bookkeeping and do not count. Week to 2026-12-13: 47% (20 product PRs:
-  19 the issue-worker's and #420 the site-designer's; 23 book: 15 issues the issue-worker opened,
-  7 daily-status reports, 1 ci-doctor report). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge (12-06 → 12-12 merged each day).
-- Builders (site-designer, site-fixer, parser-doctor, region-keeper, test-improver, docs-keeper):
-  before your own plan, look for open issues labelled `dev-task` that name you or fit your paths, take
-  the oldest and say `Closes #<n>` in the PR body. Call `noop` only when no dev-task fits and your own
-  checklist finds nothing worth a PR (site-fixer and parser-doctor while all is green: a clean bill, not idleness).
-- The gate's live parse needs gov.pl: while the last Update data run fails on `fetch failed`, hold the
-  PR and say so on the issue (two shut PRs are a give-up, #73); a parser-doctor run started by that red run has nothing to parse: `noop`.
-- Lost runs are no `noop`: only a run of 5 minutes and more is a noop. The z.ai quota gate is gone
-  (2026-12-13): the agents run on NVIDIA NIM's free endpoints, which limit requests per minute, not a
-  5-hour quota, so a green run of seconds is now a crash to read, not a skip.
-- Dev-tasks: the retro's are the product ones, at most two open, handed to the issue-worker at once (12-13: «analytics:
-  period window and time-chart bins in Poland's calendar» and «shelters: navigation links»; 12-12 «porownaj» landed as #451).. While two dev-task issues are open, the retro opens no new one and dispatches the issue-worker to take the oldest; it re-counts at the next retro (12-18: #513 for site-designer's paths and #516 for test-improver's paths are both open).
-  Every dev-task is the team's (the owner's decision of 2026-12-13): the issue-worker files the workflow part of one as a
-  `workflow-change` issue and does the rest in its PR; none waits for Casper or the owner.
+- Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
+  on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
+  bookkeeping. Week to 2026-12-19: 31% (8 product PRs, all the issue-worker's; 18 book: 15 issues it
+  opened, 4 reports). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed
+  days: 12-14 and 12-15 (NIM switch: engine crash 11 runs, timeouts 9 runs); 12-12, 12-18, 12-19 so far without a product PR merged.
+- Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
+  `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
+  (site-fixer and parser-doctor while all is green: a clean bill).
+- Gov.pl hold: while the last Update data run fails on `fetch failed`, hold the PR and say so on the
+  issue (two shut PRs are a give-up, #73); a red run leaves parser-doctor nothing to parse.
+- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; the z.ai quota gate is gone
+  (2026-12-13): NIM limits requests per minute now, so a green run of seconds is a crash to read,
+  not a skip.
+- Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
+  none and dispatches the issue-worker to the oldest (#513 site-designer, #516 test-improver, both
+  open). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
-  § Simpler upkeep) before a process-tooling item while both are open: 7 of its 25 merged PRs of the
-  week were `fix(process)` or `test(agents)` on agent_failures, agent_health and agent_retry, which count as process.
-- Reporters (daily-status, ci-doctor, security-auditor): when a report finds something to build or
-  fix, name the builder that should take it, so the next retro can turn it into a dev-task. A cause
-  outside the repository that the Site check reports for 24 h or more goes under «Needs a human look»
-  with its issue; the retired live service is no cause (the Site check leaves it out since 2026-12-13).
+  § Simpler upkeep) before a process-tooling item while both are open.
+- Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should
+  build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the
+  repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired live service is no cause (the Site check leaves it out since 12-13).
 <!-- process:end -->
 
 ## Learned rules

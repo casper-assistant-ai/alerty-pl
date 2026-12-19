@@ -7,6 +7,8 @@ runs short, each under 700 characters. Every item is product work: tests, reliab
 upkeep, never a report.
 
 ## Tests
+- `docs/common.js` — `hourBins()` and the analytics hour chart bucket alerts in Europe/Warsaw whatever the visitor's clock (the caption says «Polish time»): a node test in `tests/common.test.mjs` that bins a fixed alert at a known instant into the Warsaw hour. Check: `node --test tests/common.test.mjs`.
+- `docs/common.js` — `nearestPoints()` and `km()` (the shelters nearest search): a node test in `tests/shelters.test.mjs` with a stub cell index that asserts the nearest known point and its haversine distance. Check: `node --test tests/shelters.test.mjs`.
 
 ## Simpler upkeep
 - The `scripts/rcb.py` split of the longest function into named steps is dropped (2026-11-29): with no change in output it is behaviour-free churn too, the cause of PR #23's rejection, and a split that changes anything reaches the live alerts within minutes.
