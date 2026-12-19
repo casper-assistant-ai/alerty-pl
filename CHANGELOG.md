@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### docs
+
+- **process:** document WORKFLOW_DEPLOY_KEY rotation policy (#538) ([ab45c8d](https://github.com/casper-assistant-ai/alerty-pl/commit/ab45c8d))
+
 ### ci
 
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-ultra-550b-a55b, step-5-preview, minim (#530) ([8b15a8c](https://github.com/casper-assistant-ai/alerty-pl/commit/8b15a8c))
