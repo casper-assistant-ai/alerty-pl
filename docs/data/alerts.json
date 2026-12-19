@@ -3,6 +3,72 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie z powietrza (19.12)",
+   "date": "2026-12-19",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie",
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/tomaszowski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/lancucki",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie",
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/tomaszowski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc",
+     "podkarpackie/debicki",
+     "podkarpackie/jaroslawski",
+     "podkarpackie/lancucki",
+     "podkarpackie/lubaczowski",
+     "podkarpackie/przeworski",
+     "podkarpackie/ropczycko-sedziszowski",
+     "podkarpackie/rzeszow",
+     "podkarpackie/rzeszowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-1916",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-1916",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "expired",
+   "started_at": "2026-12-19T00:00:00+01:00",
+   "last_at": "2026-12-19T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening z wykorzystaniem syren (19.12)",
    "date": "2026-12-19",
    "category": "drill",
