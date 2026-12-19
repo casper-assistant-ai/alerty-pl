@@ -3,6 +3,66 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie z powietrza (19.12)",
+   "date": "2026-12-19",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-1915",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-1915",
+   "intro": "",
+   "status": "active",
+   "started_at": "2026-12-19T00:00:00+01:00",
+   "last_at": "2026-12-19T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening z wykorzystaniem syren (18.12)",
    "date": "2026-12-18",
    "category": "drill",
@@ -465,46 +525,6 @@
    "parser": 8
   },
   {
-   "title": "Alert RCB - trening systemu alarmowania (10.12)",
-   "date": "2026-12-10",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIA: Dziś (10.12) w godz. 12:00-12:30 na terenie województwa lubuskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "lubuskie"
-      ],
-      "powiaty": [],
-      "whole": [
-       "lubuskie"
-      ],
-      "gminy": []
-     },
-     "region_text": "został wysłany do odbiorców na terenie województwa lubuskiego."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "lubuskie"
-    ],
-    "powiaty": [],
-    "whole": [
-     "lubuskie"
-    ],
-    "gminy": []
-   },
-   "id": "alert-rcb---trening-systemu-alarmowania-1012",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-1012",
-   "intro": "\"ĆWICZENIA: Dziś (10.12) w godz. 12:00-12:30 na terenie województwa lubuskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
-   "status": "ended",
-   "started_at": "2026-12-10T12:00:00+01:00",
-   "last_at": "2026-12-10T00:00:00+01:00",
-   "parser": 8
-  },
-  {
    "title": "Alert RCB - pożar w powiecie oleckim (10.12)",
    "date": "2026-12-10",
    "category": "fire",
@@ -541,6 +561,46 @@
    "intro": "",
    "status": "expired",
    "started_at": "2026-12-10T00:00:00+01:00",
+   "last_at": "2026-12-10T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - trening systemu alarmowania (10.12)",
+   "date": "2026-12-10",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (10.12) w godz. 12:00-12:30 na terenie województwa lubuskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "lubuskie"
+      ],
+      "powiaty": [],
+      "whole": [
+       "lubuskie"
+      ],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie województwa lubuskiego."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubuskie"
+    ],
+    "powiaty": [],
+    "whole": [
+     "lubuskie"
+    ],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-systemu-alarmowania-1012",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-1012",
+   "intro": "\"ĆWICZENIA: Dziś (10.12) w godz. 12:00-12:30 na terenie województwa lubuskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\"",
+   "status": "ended",
+   "started_at": "2026-12-10T12:00:00+01:00",
    "last_at": "2026-12-10T00:00:00+01:00",
    "parser": 8
   },
