@@ -22,7 +22,6 @@ GOOD = f"""<!doctype html><html lang="pl"><head><meta charset="utf-8">
 # every page must allow each of them (test_csp_covers_the_hosts_of_the_scripts): a missing host is a request
 # the browser refuses on the live site.
 HOSTS = {
-    "alerty-pl-cao.polandcentral.cloudapp.azure.com": "the live service: fetch() and EventSource (common.js)",
     "gibs.earthdata.nasa.gov": "NASA GIBS tiles (app.js)",
     "nominatim.openstreetmap.org": "the address search (geosearch.js, shelters.js)",
     "planetarycomputer.microsoft.com": "Microsoft Planetary Computer: the Sentinel-2 search, mosaics and tiles (sentinel.js)",

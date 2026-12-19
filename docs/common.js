@@ -23,11 +23,10 @@ const RCB = (() => {
   // the month names in the page's language (month.1 … month.12), filled with CAT below
   const MONTHS = [];
 
-  // The live service (casper-infra deploy/alerty-api): polls gov.pl every 20 s and streams new alerts.
-  // localStorage "alerty-api" overrides it for local testing.
-  const API = (typeof localStorage !== "undefined" && localStorage.getItem("alerty-api")) ||
-    "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty";
-  const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
+  // The live notification service was at
+  // https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty/
+  // Its VM has been off since 2026-11-26 and the owner decided on 2026-12-13 to keep it off.
+  // The site's data is now solely from docs/data/ (the GitHub Pages copy).
 
   const $ = (s, root = document) => root.querySelector(s);
   const color = (c) => `var(--${c})`;
@@ -490,115 +489,23 @@ const RCB = (() => {
     return t >= 2 && t <= 4 && !(tt >= 12 && tt <= 14) ? few : many;
   }
 
-  // live data first, the copy on GitHub Pages (Update data workflow) when the service does not answer in 2.5 s.
-  // Every page's strip waits here, and so does everything the map page draws after its strip: a service that
-  // hangs held «Ładowanie…» and an empty map for the whole wait (#229). The stream (live()) brings a later answer.
-  // The copy has a wait of its own and is asked again once when it fails or stays silent: with none, one page view
-  // of 26.11.2026 whose data/alerts.json never answered kept «Ładowanie…» for as long as the tab was open (#237).
+  // The site uses only the GitHub Pages copy (docs/data/). The live notification service was retired.
   const COPY_WAIT = 10000;
   // stop: ends both requests of the copy when it aborts
   const copy = (stop) => Promise.all([getJSON("data/alerts.json", COPY_WAIT, stop), getJSON("data/meta.json", COPY_WAIT, stop)]);
-  // A service that stays down makes every page view pay that wait (#271: 69 hours from 26.11.2026), so the page
-  // remembers a service that gave nothing, for DOWN_WAIT, in one localStorage key shared by all tabs, and goes
-  // straight to the copy in that time. The stream (live()) forgets it when the service answers again: a healthy
-  // service is asked on every view as before, and only the first view of an outage waits.
-  const DOWN_KEY = "alerty-api-down", DOWN_WAIT = 600000;
-  const apiDown = () => {
-    let t = 0;
-    try { t = Date.parse(localStorage.getItem(DOWN_KEY) || ""); } catch (e) { /* no storage: asked as before */ }
-    return t > 0 && Date.now() - t < DOWN_WAIT;
-  };
-  const apiFailed = () => { try { localStorage.setItem(DOWN_KEY, new Date().toISOString()); } catch (e) { /* no storage: the next view waits again */ } };
-  const apiBack = () => { try { localStorage.removeItem(DOWN_KEY); } catch (e) { /* nothing to forget */ } };
-  // #271: the service was silent from 30.11 to 06.12.2026, and each first view of the outage (each view of the
-  // Site check, which forgets the remembered failure) waited the 2.5 s out before the copy was even asked. So the
-  // copy is now asked together with the service and paints when it has answered and the service has not within
-  // HEAD_START: a service that answers within that time still paints once and ends the copy's requests. The
-  // service's answer within its own wait repaints a strip that the copy painted first, with the data in hand (no
-  // second ask), as the stream does when the service comes back; its list reaches the map at its next refresh.
-  // A service that is merely slow is not remembered as down: only one that gave nothing in its whole wait is.
-  const HEAD_START = 400;
-  // (data, meta) from the service, or null when it gave nothing within its wait: no answer, a status that is not
-  // ok, or a body the page cannot show
-  async function askService() {
-    try {
-      const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
-      if (r.ok) {
-        const j = await r.json();
-        if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
-      }
-    } catch (e) { /* fall back to Pages */ }
-    return null;
-  }
   // the copy, asked once more when it fails or stays silent: a dropped request is common, a dead copy is not
   async function askCopy(stop) {
     try { return await copy(stop); } catch (e) { return copy(stop); }
   }
   async function liveData() {
-    if (apiDown()) return askCopy();
-    const live = askService();
-    const stop = new AbortController();
-    const pages = askCopy(stop.signal).then((x) => ({ copy: x }), (e) => ({ error: e }));
-    let fromCopy = false;
-    live.then((x) => {
-      if (!x) { apiFailed(); return; }
-      stop.abort(); // the service answered first: the copy is not needed
-      const el = $("#strip");
-      if (fromCopy && el) { try { paintStrip(el, x[0], x[1]); } catch (e) { /* the copy's strip stays */ } }
-    });
-    const first = await Promise.race([
-      live.then((x) => (x ? { live: x } : pages)), // the service's data, or else whatever the copy gave
-      // the copy's data once the head start is over; a copy that failed by then waits for the service
-      new Promise((done) => { setTimeout(done, HEAD_START); }).then(() => pages.then((c) => (c.copy ? c : live.then((x) => (x ? { live: x } : c))))),
-    ]);
-    fromCopy = !!first.copy;
-    if (first.error) throw first.error;
-    return first.live || first.copy;
+    return askCopy();
   }
 
-  // a new alert slides in at the bottom right and stays until closed
-  function toast(d) {
-    const a = d.alert;
-    let box = $("#toasts");
-    if (!box) { box = h("div", { id: "toasts", class: "toasts", "aria-live": "assertive" }); document.body.append(box); }
-    const head = t(d.kind === "test" ? "toast.test" : d.kind === "update" ? "toast.update" : "toast.new");
-    const msg = (a.updates && a.updates[0] && a.updates[0].message) || a.intro || "";
-    const close = h("button", { type: "button", class: "x", "aria-label": t("toast.close") }, "×");
-    const card = h("div", { class: "toast", role: "alert", "data-alert": a.id },
-      swatch(a.category), h("div", {}, h("strong", { text: head + ": " + (CAT[a.category] || CAT.other) }),
-        h("p", { lang: "pl", text: msg.slice(0, 280) }), h("a", { href: a.url, lang: "pl", text: a.title })), close);
-    close.addEventListener("click", () => card.remove());
-    box.prepend(card);
-  }
-
-  // Server-Sent Events from the live service: each new or updated alert arrives within seconds.
-  // Pages listen to the "rcb:alert" event on document; test alerts show only with ?test in the URL.
-  function live() {
-    if (!window.EventSource || live.es) return;
-    const es = live.es = new EventSource(API + "/events");
-    es.addEventListener("open", () => { if (apiDown()) { apiBack(); strip(); } }); // the service answers again: ask it at once
-    // The stream delivering an alert or a ping proves the service answers, so both forget a remembered failure
-    // first: `open` fires once per connection, and with the stream already connected one dropped or slow /alerts
-    // request would otherwise keep the strip on the copy, which lacks the new alert for up to 30 minutes.
-    es.addEventListener("alert", (e) => {
-      const d = JSON.parse(e.data);
-      window.alertyLast = d;
-      apiBack();
-      if (d.kind === "test" && !TEST) { console.info("alerty-pl: test alert", d.alert.id); return; }
-      toast(d);
-      strip();
-      document.dispatchEvent(new CustomEvent("rcb:alert", { detail: d }));
-    });
-    es.addEventListener("ping", (e) => {
-      const d = JSON.parse(e.data);
-      apiBack();
-      const c = $("#strip .checked");
-      if (c && d.checked_at) { c.textContent = t("strip.live") + " " + fmtTime(new Date(d.checked_at)); $("#strip").classList.remove("stale"); }
-    });
-  }
+  // The live notification service (Server-Sent Events) was retired.
+  // The site now uses only docs/data/ (the GitHub Pages copy).
 
   // the status strip under the header: the same on every page. paintStrip() shows one answer (data, meta);
-  // strip() asks for it, and shows the strip's error when neither the service nor the copy gives one
+  // strip() asks for it, and shows the strip's error when the copy gives none
   function paintStrip(el, data, meta) {
     const active = data.alerts.filter((a) => a.status === "active" || a.status === "planned");
     const air = active.filter((a) => a.category === "air");
@@ -616,8 +523,8 @@ const RCB = (() => {
       : (active.length ? tn(active.length, "strip.others") : t("strip.noOthers"));
     const checked = new Date(meta.checked_at);
     const stale = Date.now() - checked > 45 * 60000;
-    $(".checked", el).textContent = t(stale ? "strip.stale" : meta.live ? "strip.live" : "strip.checked") + " "
-      + (meta.live && !stale ? fmtTime(checked) : fmtShort(checked));
+    // The live notification service was retired; the copy on Pages is not live.
+    $(".checked", el).textContent = t(stale ? "strip.stale" : "strip.checked") + " " + fmtShort(checked);
     el.classList.toggle("alarm", air.length > 0);
     el.classList.toggle("stale", stale);
     const warn = t("strip.titleAir") + " — ";
@@ -643,8 +550,6 @@ const RCB = (() => {
     const r = d.releases.find((x) => x.version);
     if (r) ver.textContent = t("foot.version", { v: r.version });
   }).catch(() => {});
-
-  if ($("#strip")) live();
 
   // ---------- interface language (docs/i18n.js: the shared chrome in PL / EN / UK) ----------
   // ?lang=pl|en|uk wins, then the choice kept in localStorage (one key on every page), then the first of the
@@ -803,10 +708,10 @@ const RCB = (() => {
     return [...CHANGE_GROUPS, "other"].filter((g) => by[g]).map((g) => ({ group: g, changes: by[g] }));
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
-    hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
+    hasTime, duration, regionText, names, plural, strip, LANGS, lang, t, tn, loc, langUrl, applyI18n,
     readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks, geocodeQuery, placeLabel };
 })();
 
