@@ -61,7 +61,7 @@
    "id": "alert-rcb---silny-wiatr-1912",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---silny-wiatr-1912",
    "intro": "\"POGODA: Dziś i jutro (19/20.12) prognozowany jest silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz.\"",
-   "status": "active",
+   "status": "expired",
    "started_at": "2026-12-19T00:00:00+01:00",
    "last_at": "2026-12-19T00:00:00+01:00",
    "parser": 8
@@ -4201,112 +4201,6 @@
    "started_at": "2026-10-21T00:00:00+02:00",
    "last_at": "2026-10-21T00:00:00+02:00",
    "parser": 2
-  },
-  {
-   "title": "Alert RCB - ćwiczenia w powiecie kamiennogórskim (20.10)",
-   "date": "2026-10-20",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIA: W dniach 21-22.10 w godz. 09:00-15:00 na terenie gm. Kamienna Góra odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "dolnoslaskie"
-      ],
-      "powiaty": [
-       "dolnoslaskie/kamiennogorski"
-      ],
-      "whole": [],
-      "gminy": [
-       "Kamienna Góra"
-      ]
-     },
-     "region_text": "został wysłany do odbiorców na terenie powiatu kamiennogórskiego (woj. dolnośląskie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "dolnoslaskie"
-    ],
-    "powiaty": [
-     "dolnoslaskie/kamiennogorski"
-    ],
-    "whole": [],
-    "gminy": [
-     "Kamienna Góra"
-    ]
-   },
-   "id": "alert-rcb---cwiczenia-w-powiecie-kamiennogorskim-2010",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---cwiczenia-w-powiecie-kamiennogorskim-2010",
-   "intro": "",
-   "status": "ended",
-   "started_at": "2026-10-22T09:00:00+02:00",
-   "last_at": "2026-10-20T00:00:00+02:00",
-   "parser": 2
-  },
-  {
-   "title": "Alert RCB - zagrożenie z powietrza (20.10)",
-   "date": "2026-10-20",
-   "category": "air",
-   "updates": [
-    {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na terenie Ukrainy. Sytuacja jest monitorowana. W przestrzeni RP operuje polskie lotnictwo. Oczekuj dalszych komunikatów.",
-     "ended": true,
-     "regions": {
-      "voivodeships": [
-       "lubelskie",
-       "podkarpackie"
-      ],
-      "powiaty": [
-       "lubelskie/lubelski",
-       "podkarpackie/bieszczadzki",
-       "podkarpackie/brzozowski",
-       "podkarpackie/jasielski",
-       "podkarpackie/krosnienski",
-       "podkarpackie/krosno",
-       "podkarpackie/leski",
-       "podkarpackie/przemyski",
-       "podkarpackie/przemysl",
-       "podkarpackie/sanocki",
-       "podkarpackie/strzyzowski"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "został wysłany do odbiorców na terenie woj. podkarpackiego i lubelskiego. został wysłany do odbiorców na terenie woj. podkarpackiego i lubelskiego. został wysłany do odbiorców na terenie woj. podkarpackiego i lubelskiego. został wysłany do odbiorców na terenie powiatów: jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki, woj. podkarpackie.\n został wysłany do odbiorców na terenie powiatów: : jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki, woj. podkarpackie.\n został wysłany do odbi"
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "lubelskie",
-     "podkarpackie"
-    ],
-    "powiaty": [
-     "lubelskie/lubelski",
-     "podkarpackie/bieszczadzki",
-     "podkarpackie/brzozowski",
-     "podkarpackie/jasielski",
-     "podkarpackie/krosnienski",
-     "podkarpackie/krosno",
-     "podkarpackie/leski",
-     "podkarpackie/przemyski",
-     "podkarpackie/przemysl",
-     "podkarpackie/sanocki",
-     "podkarpackie/strzyzowski"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---zagrozenie-z-powietrza-2010",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2010",
-   "intro": "",
-   "status": "ended",
-   "started_at": "2026-10-20T00:00:00+02:00",
-   "last_at": "2026-10-20T00:00:00+02:00",
-   "parser": 1
   }
  ]
 }
