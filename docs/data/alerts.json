@@ -17,7 +17,14 @@
        "slaskie"
       ],
       "powiaty": [
+       "malopolskie/gorlicki",
+       "malopolskie/nowosadecki",
+       "malopolskie/nowotarski",
+       "malopolskie/nowy-sacz",
+       "malopolskie/oswiecimski",
+       "malopolskie/suski",
        "malopolskie/tatrzanski",
+       "malopolskie/wadowicki",
        "slaskie/bielski",
        "slaskie/bielsko-biala",
        "slaskie/cieszynski",
@@ -26,7 +33,7 @@
       "whole": [],
       "gminy": []
      },
-     "region_text": "został wysłany do odbiorców na terenie województwa: śląskiego - powiaty: bielski, Bielsko-Biała, cieszyński, żywiecki oraz małopolskiego - powiat tatrzański."
+     "region_text": "został wysłany również do odbiorców na terenie powiatów: gorlickiego, nowosądeckiego, nowotarskiego, m. Nowy Sącz, oświęcimskiego, suskiego i wadowickiego (woj. małopolskie). został wysłany do odbiorców na terenie województwa: śląskiego - powiaty: bielski, Bielsko-Biała, cieszyński, żywiecki oraz małopolskiego - powiat tatrzański."
     }
    ],
    "regions": {
@@ -35,7 +42,14 @@
      "slaskie"
     ],
     "powiaty": [
+     "malopolskie/gorlicki",
+     "malopolskie/nowosadecki",
+     "malopolskie/nowotarski",
+     "malopolskie/nowy-sacz",
+     "malopolskie/oswiecimski",
+     "malopolskie/suski",
      "malopolskie/tatrzanski",
+     "malopolskie/wadowicki",
      "slaskie/bielski",
      "slaskie/bielsko-biala",
      "slaskie/cieszynski",
