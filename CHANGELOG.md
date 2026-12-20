@@ -9,6 +9,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 - drop done improvement: hourBins Warsaw-hour test on main (#543) ([d9f7725](https://github.com/casper-assistant-ai/alerty-pl/commit/d9f7725))
 - **process:** document WORKFLOW_DEPLOY_KEY rotation policy (#538) ([ab45c8d](https://github.com/casper-assistant-ai/alerty-pl/commit/ab45c8d))
 
+### test
+
+- **parser:** cover two-night weather, zgorzelecki water and Gliwice drill alerts (#546) ([9281b35](https://github.com/casper-assistant-ai/alerty-pl/commit/9281b35))
+
 ### ci
 
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-ultra-550b-a55b, step-5 (#542) ([dc63c11](https://github.com/casper-assistant-ai/alerty-pl/commit/dc63c11))
@@ -17,6 +21,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-20, dev share 22% (#547) ([b1dd2e7](https://github.com/casper-assistant-ai/alerty-pl/commit/b1dd2e7))
 - **process:** retro 2026-12-19, dev share 31% (#541) ([9550e4e](https://github.com/casper-assistant-ai/alerty-pl/commit/9550e4e))
 - **process:** failure ledger week to 2026-12-18: model signatures and one-offs only (#536) ([073b02d](https://github.com/casper-assistant-ai/alerty-pl/commit/073b02d))
 - **process:** retro 2026-12-18, dev share 33% (#535) ([f2abead](https://github.com/casper-assistant-ai/alerty-pl/commit/f2abead))

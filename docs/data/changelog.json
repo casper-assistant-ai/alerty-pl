@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2026-12-20",
-   "time": "2026-12-20T03:53:55Z",
-   "sha": "d9f7725",
+   "time": "2026-12-20T16:19:54Z",
+   "sha": "b1dd2e7",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-20, dev share 22% (#547)",
+     "sha": "b1dd2e7",
+     "date": "2026-12-20",
+     "time": "2026-12-20T16:19:54Z"
+    },
+    {
+     "type": "test",
+     "scope": "parser",
+     "breaking": false,
+     "text": "cover two-night weather, zgorzelecki water and Gliwice drill alerts (#546)",
+     "sha": "9281b35",
+     "date": "2026-12-20",
+     "time": "2026-12-20T16:05:37Z"
+    },
     {
      "type": "docs",
      "scope": null,
