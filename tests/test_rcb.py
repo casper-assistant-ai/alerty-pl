@@ -941,6 +941,100 @@ class PowiatLevelFireAlert(unittest.TestCase):
         self.assertEqual(rcb.status(self.a, later)[0], "expired")
 
 
+class WeatherAlertTwoNights(unittest.TestCase):
+    """19/20.12: «silny wiatr» for two nights («Dziś i jutro (19/20.12)») over malopolskie and
+    slaskie: a weather alert whose message names two calendar days stays active through the first
+    night and expires after the 24 h weather TTL."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---silny-wiatr-1912.html"), GAZ,
+                                  title="Alert RCB - silny wiatr (19/20.12)", date="2026-12-19")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "weather")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["malopolskie", "slaskie"])
+        self.assertEqual(self.a["regions"]["powiaty"],
+                         ["malopolskie/gorlicki", "malopolskie/nowosadecki",
+                          "malopolskie/nowotarski", "malopolskie/nowy-sacz",
+                          "malopolskie/oswiecimski", "malopolskie/suski",
+                          "malopolskie/tatrzanski", "malopolskie/wadowicki",
+                          "slaskie/bielski", "slaskie/bielsko-biala",
+                          "slaskie/cieszynski", "slaskie/zywiecki"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+        self.assertEqual(self.a["regions"]["gminy"], [])
+
+    def test_updates(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIsNone(self.a["updates"][0]["time"])
+        self.assertFalse(self.a["updates"][0]["ended"])
+        self.assertIn("Dziś i jutro (19/20.12)", self.a["updates"][0]["message"])
+
+    def test_status_weather_ttl(self):
+        start = dt.datetime(2026, 12, 19, 0, 0, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=23))[0], "active")
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=25))[0], "expired")
+
+
+class WaterAlertZgorzelecki(unittest.TestCase):
+    """19.11: «woda niezdatna do spożycia» for gm. Pieńsk and two villages of pow. zgorzelecki:
+    the gazetteer reads the gmina from «gm. Pieńsk» and the powiat from «pow. zgorzelecki»."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---woda-niezdatna-do-picia-pow-zgorzelecki-1911.html"), GAZ,
+                                  title="Alert RCB - woda niezdatna do spożycia, pow. zgorzelecki (19.11)",
+                                  date="2026-11-19")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "water")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["dolnoslaskie"])
+        self.assertEqual(self.a["regions"]["powiaty"], ["dolnoslaskie/zgorzelecki"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+        self.assertEqual(self.a["regions"]["gminy"], ["Pieńsk"])
+
+    def test_updates(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIsNone(self.a["updates"][0]["time"])
+        self.assertFalse(self.a["updates"][0]["ended"])
+        self.assertIn("niezdatna do spożycia", self.a["updates"][0]["message"])
+
+    def test_status_water_ttl(self):
+        start = dt.datetime(2026, 11, 19, 0, 0, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=167))[0], "active")
+        self.assertEqual(rcb.status(self.a, start + dt.timedelta(hours=169))[0], "expired")
+
+
+class DrillCityGliwice(unittest.TestCase):
+    """02.12: siren drill in the city of Gliwice, «w godz. 09:00-11:00»: planned before the
+    window, active during it, ended after; the window start becomes the alert's start."""
+    def setUp(self):
+        self.a = rcb.parse_detail(page("alert-rcb---trening-systemow-alarmowania-m-gliwice-0212.html"), GAZ,
+                                  title="Alert RCB - trening systemów alarmowania m. Gliwice (02.12)",
+                                  date="2026-12-02")
+        self.a.update(id="x", url="u", intro="")
+
+    def test_category_and_regions(self):
+        self.assertEqual(self.a["category"], "drill")
+        self.assertEqual(self.a["regions"]["voivodeships"], ["slaskie"])
+        self.assertEqual(self.a["regions"]["powiaty"], ["slaskie/gliwice"])
+        self.assertEqual(self.a["regions"]["whole"], [])
+
+    def test_updates(self):
+        self.assertEqual(len(self.a["updates"]), 1)
+        self.assertIsNone(self.a["updates"][0]["time"])
+        self.assertFalse(self.a["updates"][0]["ended"])
+        self.assertIn("w godz. 09:00-11:00", self.a["updates"][0]["message"])
+
+    def test_status_window(self):
+        at = lambda h: dt.datetime(2026, 12, 2, h, 0, tzinfo=rcb.TZ)
+        self.assertEqual(rcb.status(self.a, at(8))[0], "planned")
+        self.assertEqual(rcb.status(self.a, at(10))[0], "active")
+        self.assertEqual(rcb.status(self.a, at(12))[0], "ended")
+
+    def test_status_window_sets_start(self):
+        st, started, last = rcb.status(self.a, dt.datetime(2026, 12, 2, 10, 0, tzinfo=rcb.TZ))
+        self.assertEqual(started, "2026-12-02T09:00:00+01:00")
+
+
 if __name__ == "__main__":
     unittest.main()
 
