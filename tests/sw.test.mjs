@@ -70,6 +70,22 @@ test("push event: kind=test sets requireInteraction: false", async () => {
   assert.equal(registration.lastNotification.options.requireInteraction, false);
 });
 
+test("push notification: no icon or badge — the retired service's icon.svg is not requested", async () => {
+  const { self, listeners, clients, registration } = makeSelf();
+  clients.matchAll = () => Promise.resolve([]);
+
+  new Function("self", src)(self);
+
+  const pushEvent = {
+    data: { json: () => ({ title: "Alert", body: "body" }) },
+    waitUntil: (p) => Promise.resolve(p),
+  };
+  await listeners.get("push")(pushEvent);
+
+  assert.equal(registration.lastNotification.options.icon, undefined);
+  assert.equal(registration.lastNotification.options.badge, undefined);
+});
+
 test("push event: invalid JSON falls back to title 'Alert RCB' and e.data.text()", async () => {
   const { self, listeners, clients, registration } = makeSelf();
   clients.matchAll = () => Promise.resolve([]);

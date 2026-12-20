@@ -21,7 +21,7 @@ self.addEventListener("push", (e) => {
   const title = d.title || "Alert RCB";
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, {
-      body: d.body || "", tag: d.tag || "alert", renotify: true, icon: "icon.svg", badge: "icon.svg",
+      body: d.body || "", tag: d.tag || "alert", renotify: true,
       data: { url: d.url || "./" }, requireInteraction: d.kind !== "test",
     }),
     // open pages hear about it too (the notifications page shows the last push)
