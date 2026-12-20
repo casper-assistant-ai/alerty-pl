@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### docs
 
+- drop done improvement: hourBins Warsaw-hour test on main (#543) ([d9f7725](https://github.com/casper-assistant-ai/alerty-pl/commit/d9f7725))
 - **process:** document WORKFLOW_DEPLOY_KEY rotation policy (#538) ([ab45c8d](https://github.com/casper-assistant-ai/alerty-pl/commit/ab45c8d))
 
 ### ci
