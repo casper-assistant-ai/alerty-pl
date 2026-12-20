@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-19",
-   "time": "2026-12-19T16:06:09Z",
-   "sha": "9550e4e",
+   "date": "2026-12-20",
+   "time": "2026-12-20T00:47:30Z",
+   "sha": "dc63c11",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-ultra-550b-a55b, step-5 (#542)",
+     "sha": "dc63c11",
+     "date": "2026-12-20",
+     "time": "2026-12-20T00:47:30Z"
+    },
     {
      "type": "chore",
      "scope": "process",
