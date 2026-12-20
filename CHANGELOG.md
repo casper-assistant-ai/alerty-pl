@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.12 (2026-12-20)
+
+### fix
+
+- **site:** stop fetching the retired service\u0027s icon.svg on the notifications page (#550) ([e02fee0](https://github.com/casper-assistant-ai/alerty-pl/commit/e02fee0))
 
 ### docs
 
@@ -21,6 +25,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** failure patterns of 12-14 to 12-20 (#551) ([49b45b4](https://github.com/casper-assistant-ai/alerty-pl/commit/49b45b4))
 - **process:** retro 2026-12-20, dev share 22% (#547) ([b1dd2e7](https://github.com/casper-assistant-ai/alerty-pl/commit/b1dd2e7))
 - **process:** retro 2026-12-19, dev share 31% (#541) ([9550e4e](https://github.com/casper-assistant-ai/alerty-pl/commit/9550e4e))
 - **process:** failure ledger week to 2026-12-18: model signatures and one-offs only (#536) ([073b02d](https://github.com/casper-assistant-ai/alerty-pl/commit/073b02d))

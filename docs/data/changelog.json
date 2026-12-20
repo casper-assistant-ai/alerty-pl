@@ -15,11 +15,29 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.37.12",
    "date": "2026-12-20",
-   "time": "2026-12-20T16:19:54Z",
-   "sha": "b1dd2e7",
+   "time": "2026-12-20T20:46:59Z",
+   "sha": "e02fee0",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "stop fetching the retired service\\u0027s icon.svg on the notifications page (#550)",
+     "sha": "e02fee0",
+     "date": "2026-12-20",
+     "time": "2026-12-20T20:46:59Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure patterns of 12-14 to 12-20 (#551)",
+     "sha": "49b45b4",
+     "date": "2026-12-20",
+     "time": "2026-12-20T20:46:25Z"
+    },
     {
      "type": "chore",
      "scope": "process",
