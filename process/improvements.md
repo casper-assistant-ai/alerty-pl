@@ -6,9 +6,6 @@ agent that reads this file pays for each line of it. The process-retro adds item
 runs short, each under 700 characters. Every item is product work: tests, reliability or simpler
 upkeep, never a report.
 
-## Tests
-- `docs/common.js` — `nearestPoints()` and `km()` (the shelters nearest search): a node test in `tests/shelters.test.mjs` with a stub cell index that asserts the nearest known point and its haversine distance. Check: `node --test tests/shelters.test.mjs`.
-
 ## Simpler upkeep
 - The `scripts/rcb.py` split of the longest function into named steps is dropped (2026-11-29): with no change in output it is behaviour-free churn too, the cause of PR #23's rejection, and a split that changes anything reaches the live alerts within minutes.
 ### WORKFLOW_DEPLOY_KEY rotation policy (documented 2026-12-19)
