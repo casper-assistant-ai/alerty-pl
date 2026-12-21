@@ -191,10 +191,11 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-20: 22% (5 product PRs, all the issue-worker's; 18 book). Raise it:
+  bookkeeping. Week to 2026-12-21: 29% (7 product PRs, all the issue-worker's; 17 book). Raise it:
   ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-14 and 12-15
-  (NIM switch: engine crash 11 runs, timeouts 9 runs); 12-13, 12-18, 12-19 and today so far without
-  a product PR merged — test-improver's parser-coverage test PR #546 opened at 15:52, checks pending.
+  (NIM switch: engine crash 11 runs, timeouts 9 runs); 12-18, 12-19 and today so far without
+  a product PR merged — test-improver's parser-coverage test PR #546 opened 2026-12-20 15:52,
+  checks pending.
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
