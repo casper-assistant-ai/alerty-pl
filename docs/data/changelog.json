@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-21",
+   "time": "2026-12-21T06:19:00Z",
+   "sha": "1b32389",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "improvements",
+     "breaking": false,
+     "text": "drop the done shelters nearest-search test item (#554)",
+     "sha": "1b32389",
+     "date": "2026-12-21",
+     "time": "2026-12-21T06:19:00Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.12",
    "date": "2026-12-20",
    "time": "2026-12-20T20:46:59Z",

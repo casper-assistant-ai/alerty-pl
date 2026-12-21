@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **improvements:** drop the done shelters nearest-search test item (#554) ([1b32389](https://github.com/casper-assistant-ai/alerty-pl/commit/1b32389))
+
 ## 1.37.12 (2026-12-20)
 
 ### fix
