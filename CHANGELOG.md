@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** update failure ledger counts (unread 12 -> 11) (#559) ([101cab6](https://github.com/casper-assistant-ai/alerty-pl/commit/101cab6))
 - **process:** retro 2026-12-21, dev share 29% (#558) ([ae32d44](https://github.com/casper-assistant-ai/alerty-pl/commit/ae32d44))
 - **improvements:** drop the done shelters nearest-search test item (#554) ([1b32389](https://github.com/casper-assistant-ai/alerty-pl/commit/1b32389))
 

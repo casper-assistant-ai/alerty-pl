@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-21",
-   "time": "2026-12-21T20:25:22Z",
-   "sha": "ae32d44",
+   "time": "2026-12-21T20:44:54Z",
+   "sha": "101cab6",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "update failure ledger counts (unread 12 -> 11) (#559)",
+     "sha": "101cab6",
+     "date": "2026-12-21",
+     "time": "2026-12-21T20:44:54Z"
+    },
     {
      "type": "chore",
      "scope": "process",
