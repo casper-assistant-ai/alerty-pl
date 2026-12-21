@@ -4069,50 +4069,6 @@
    "started_at": "2026-10-23T00:00:00+02:00",
    "last_at": "2026-10-23T00:00:00+02:00",
    "parser": 2
-  },
-  {
-   "title": "Alert RCB - trening systemu alarmowania",
-   "date": "2026-10-22",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIA: Dziś (22.10) w godz. 10:00-12:00 na terenie gminy Radgoszcz odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "malopolskie"
-      ],
-      "powiaty": [
-       "malopolskie/dabrowski"
-      ],
-      "whole": [],
-      "gminy": [
-       "Radgoszcz"
-      ]
-     },
-     "region_text": "został wysłany do odbiorców na terenie powiatu dąbrowskiego (woj. małopolskie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "malopolskie"
-    ],
-    "powiaty": [
-     "malopolskie/dabrowski"
-    ],
-    "whole": [],
-    "gminy": [
-     "Radgoszcz"
-    ]
-   },
-   "id": "alert-rcb---trening-systemu-alarmowania2",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania2",
-   "intro": "",
-   "status": "ended",
-   "started_at": "2026-10-22T10:00:00+02:00",
-   "last_at": "2026-10-22T00:00:00+02:00",
-   "parser": 2
   }
  ]
 }
