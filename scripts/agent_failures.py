@@ -32,6 +32,7 @@ tests/test_agent_failures.py; only fetch() talks to GitHub. Python 3 stdlib only
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -61,6 +62,12 @@ PLAIN_RUNS = 2      # failed runs of a plain workflow whose log is read
 TAIL_LINES = 12     # the last lines its failed job printed
 DOCTOR = re.compile(r"process[ -]doctor", re.I)
 ROW_LIMIT = 700     # characters of a ledger row; the process-doctor's prompt says 600
+# The workflow maintainer ends a workflow-change patch with a hidden comment on its issue
+# (<!-- workflow-maintainer: issue=N body=<digest of the body> result=applied|refused|review -->,
+# `handled()` of scripts/workflow_change.py): result other than `review` means the patch is ended
+# and the issue's line in this report reads "not applied by the maintainer".
+MAINTAINER = "github-actions[bot]"
+MARK = "<!-- workflow-maintainer:"
 # The canary of the Toolchain keeper is no agent of the team: it runs once in weeks, and toolchain.py reads its runs. An issue
 # about a bad hour of the model on main would stay open until the next release of gh-aw.
 CANARY = "agent-canary.lock.yml"
@@ -456,6 +463,16 @@ def long_rows(text):
     return [line.strip("| ").split(" | ")[0][:80] for line in (text or "").splitlines() if line.startswith("| ") and len(line) > ROW_LIMIT]
 
 
+def maintainer_ended(issue, comments):
+    """Whether the maintainer already ended this issue's patch: a comment from the bot with this
+    issue's body digest and a result other than `review` (applied or refused). Mirrors
+    `handled()` of scripts/workflow_change.py, which the maintainer writes the marker with."""
+    h = hashlib.sha256((issue.get("body") or "").encode()).hexdigest()[:12]
+    return any((c.get("user") or {}).get("login") == MAINTAINER and MARK in (c.get("body") or "")
+               and f" body={h} " in c.get("body") and " result=review " not in c.get("body")
+               for c in comments or [])
+
+
 def summarize(workflows, issues, patterns, now, days, not_read=()):
     """Pure: the report from workflows [{name, file, timeout, runs:[{..., jobs, steps, log}]}] and issues;
     `not_read` are the notes of the listings GitHub did not answer («the runs of Site fixer, HTTP 504»)."""
@@ -515,7 +532,8 @@ def summarize(workflows, issues, patterns, now, days, not_read=()):
                            "recurring": s["signature"] not in ("unread", *MODEL) and s["runs"] >= RECUR_RUNS and len(s["days"]) >= RECUR_DAYS})
     failures.sort(key=lambda f: f["created_at"] or "", reverse=True)
     open_issues = [{"number": i["number"], "title": i["title"], "labels": i.get("labels") or [],
-                    "updated_at": i.get("updated_at"), "doctor_commented": bool(i.get("doctor_commented"))}
+                    "updated_at": i.get("updated_at"), "doctor_commented": bool(i.get("doctor_commented")),
+                    "not_applied": bool(i.get("not_applied"))}
                    for i in issues]
     return {"generated_at": now, "days": days, "agents": agents, "plain": plain, "signatures": signatures,
             "failures": failures, "open_issues": open_issues, "not_read": list(not_read)}
@@ -550,7 +568,9 @@ def markdown(rep):
                      f"{'the model, not an agent: no rule' if s['model'] else '**yes: needs a rule**' if s['recurring'] else 'no'} |")
     L += ["", "## Open agent-tooling issues", ""]
     L += [f"- #{i['number']} {i['title']} (labels: {', '.join(i['labels'])}; "
-          f"process-doctor commented: {'yes' if i['doctor_commented'] else 'no'})" for i in rep["open_issues"]] or ["None."]
+          f"process-doctor commented: {'yes' if i['doctor_commented'] else 'no'}"
+          f"{'; not applied by the maintainer' if i.get('not_applied') else ''})"
+          for i in rep["open_issues"]] or ["None."]
     well = {w["workflow"] for w in rep.get("plain") or [] if w["last"] == "success"} | {a["workflow"] for a in rep["agents"] if a.get("last") and a["last"][1] == "good"}
     L += ["", "## Failed runs, newest first", ""]
     for f in rep["failures"][:40]:
@@ -739,13 +759,20 @@ def fetch(repo, days, now, get=None, sleep=time.sleep):
         return w
     workflows += [w for w in pool.map(plain_failures, plain) if w]
 
-    issues = listing("the open agent-tooling issues", f"repos/{repo}/issues?state=open&labels=agentic-workflows&per_page=100") or []
-    issues = [i for i in issues if not i.get("pull_request")]
+    issues = {}
+    for label in ("agentic-workflows", "workflow-change"):
+        listed = listing(f"the open agent-tooling issues labelled {label}",
+                         f"repos/{repo}/issues?state=open&labels={label}&per_page=100") or []
+        for i in listed:
+            if not i.get("pull_request"):
+                issues[i["number"]] = i      # each once, even when an issue carries both labels
+    issues = list(issues.values())
     comments = pool.map(lambda i: listing(f"the comments of #{i['number']}", f"repos/{repo}/issues/{i['number']}/comments?per_page=100")
                         if i.get("comments") else [], issues)
     out = [{"number": i["number"], "title": i["title"], "updated_at": i.get("updated_at"),
             "labels": [l["name"] for l in i.get("labels") or []],
-            "doctor_commented": any(DOCTOR.search(c.get("body") or "") for c in cs)}
+            "doctor_commented": any(DOCTOR.search(c.get("body") or "") for c in cs),
+            "not_applied": maintainer_ended(i, cs)}
            for i, cs in zip(issues, comments, strict=True) if cs is not None]    # an issue whose comments were not read is left out
     pool.shutdown()
     return workflows, out, sorted(notes)

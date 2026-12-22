@@ -1,4 +1,5 @@
 import datetime as dt
+import hashlib
 import json
 import subprocess
 import sys
@@ -507,6 +508,7 @@ WF = "repos/o/r/actions/workflows/7/runs?status="
 PAGE = "&per_page=100&created=%3E%3D2026-11-24"
 NOW = "2026-11-25T20:08:00Z"
 ISSUES = "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100"
+WC = "repos/o/r/issues?state=open&labels=workflow-change&per_page=100"
 
 
 class Fetch(unittest.TestCase):
@@ -523,6 +525,7 @@ class Fetch(unittest.TestCase):
             "repos/o/r/actions/runs/45684338261/attempts/1/jobs?per_page=100": {"jobs": FIRST_JOBS},
             "repos/o/r/actions/jobs/502/logs": "2026-11-25T19:30:20Z ##[error]Agent execution exited with code 1\n",
             ISSUES: [],
+            WC: [],
         }
 
     def report(self, going, get=None, sleeps=None):
@@ -605,8 +608,10 @@ class Fetch(unittest.TestCase):
         answers[comments] = [{"body": "Process doctor: noted"}]
         _, rep = self.report([], get=refusing(answers, [ISSUES], 4), sleeps=[])
         self.assertEqual(rep["open_issues"], [])
-        self.assertEqual(rep["not_read"], ["the open agent-tooling issues, HTTP 504"])
-        self.assertIn("(not read: the open agent-tooling issues, HTTP 504)", af.markdown(rep))
+        self.assertEqual(rep["not_read"],
+                         ["the open agent-tooling issues labelled agentic-workflows, HTTP 504"])
+        self.assertIn("(not read: the open agent-tooling issues labelled agentic-workflows, HTTP 504)",
+                      af.markdown(rep))
 
     def test_a_run_that_died_before_the_cli_keeps_its_steps_error_line(self):
         # pr-reviewer 46266031199 (29.11.2026): the gh listing of the `pipeline` PRs was refused in the first step and
@@ -623,6 +628,7 @@ class Fetch(unittest.TestCase):
             "repos/o/r/actions/runs/46266031199/attempts/1/jobs?per_page=100": {"jobs": pre},
             "repos/o/r/actions/jobs/601/logs": PRE_STEP_LOG,
             "repos/o/r/issues?state=open&labels=agentic-workflows&per_page=100": [],
+            "repos/o/r/issues?state=open&labels=workflow-change&per_page=100": [],
         })
         workflows, issues, not_read = af.fetch("o/r", 1, "2026-11-29T13:30:00Z", get=get)
         rep = af.summarize(workflows, issues, set(), "2026-11-29T13:30:00Z", 1, not_read)
@@ -704,6 +710,60 @@ class Fetch(unittest.TestCase):
         self.assertEqual((r["status"], r["conclusion"], r["run_attempt"], r["rerun"], r["id"]),
                          ("completed", "failure", 1, True, 45684338261))
         self.assertEqual(af.first_attempt(AGAIN, [job("agent", "success")])["conclusion"], "success")
+
+    def test_workflow_change_issues_are_listed_too(self):
+        # an issue labelled workflow-change alone is in the report's open issues
+        answers = self.answers([])
+        body = "the patch for pr-fixer.md"
+        answers[WC] = [{"number": 374, "title": "[issue-worker] draft patch for pr-fixer.md",
+                        "body": body, "labels": [{"name": "workflow-change"}],
+                        "comments": 0, "updated_at": "2026-12-06T20:55:00Z"}]
+        get = fake_get(answers)
+        _, rep = self.report([], get=get)
+        self.assertEqual([i["number"] for i in rep["open_issues"]], [374])
+        i = rep["open_issues"][0]
+        self.assertEqual(i["labels"], ["workflow-change"])
+        self.assertFalse(i["doctor_commented"])
+        self.assertFalse(i["not_applied"])
+
+    def test_workflow_change_issue_with_both_labels_is_listed_once(self):
+        answers = self.answers([])
+        body = "the patch"
+        issue = {"number": 96, "title": "x", "body": body,
+                 "labels": [{"name": "agentic-workflows"}, {"name": "workflow-change"}],
+                 "comments": 0, "updated_at": "2026-12-06T20:55:00Z"}
+        answers[ISSUES] = [issue]
+        answers[WC] = [issue]
+        get = fake_get(answers)
+        _, rep = self.report([], get=get)
+        self.assertEqual([i["number"] for i in rep["open_issues"]], [96])
+
+    def test_workflow_change_issue_ended_by_the_maintainer_reads_not_applied(self):
+        answers = self.answers([])
+        body = "the patch for pr-fixer.md"
+        digest = hashlib.sha256(body.encode()).hexdigest()[:12]
+        answers[WC] = [{"number": 374, "title": "[issue-worker] draft patch for pr-fixer.md",
+                        "body": body, "labels": [{"name": "workflow-change"}],
+                        "comments": 1, "updated_at": "2026-12-06T20:55:00Z"}]
+        answers["repos/o/r/issues/374/comments?per_page=100"] = [
+            {"user": {"login": "github-actions[bot]"},
+             "body": "Run: https://example.test/runs/47713065219\n\n"
+                     f"<!-- workflow-maintainer: issue=374 body={digest} result=failed -->"}]
+        get = fake_get(answers)
+        _, rep = self.report([], get=get)
+        i = rep["open_issues"][0]
+        self.assertTrue(i["not_applied"])
+        md = af.markdown(rep)
+        self.assertIn("- #374 [issue-worker] draft patch for pr-fixer.md "
+                      "(labels: workflow-change; process-doctor commented: no; "
+                      "not applied by the maintainer)", md)
+        # a result=review marker leaves the patch open and says nothing
+        answers["repos/o/r/issues/374/comments?per_page=100"] = [
+            {"user": {"login": "github-actions[bot]"},
+             "body": f"<!-- workflow-maintainer: issue=374 body={digest} result=review -->"}]
+        get = fake_get(answers)
+        _, rep = self.report([], get=get)
+        self.assertFalse(rep["open_issues"][0]["not_applied"])
 
 
 class Retry(unittest.TestCase):
