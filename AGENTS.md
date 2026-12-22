@@ -191,11 +191,11 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-21: 29% (7 product PRs, all the issue-worker's; 17 book). Raise it:
-  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-14 and 12-15
-  (NIM switch: engine crash 11 runs, timeouts 9 runs); 12-18, 12-19 and today so far without
-  a product PR merged — test-improver's parser-coverage test PR #546 opened 2026-12-20 15:52,
-  checks pending.
+  bookkeeping. Week to 2026-12-22: 32% (8 product PRs, all the issue-worker's; 17 book). Raise it:
+  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-15 (NIM switch tail:
+  engine crash 11 runs, timeouts 9 runs), 12-18, 12-19 and 12-21 — every run that day was a data chore
+  (docs-keeper `chore(data): 1 active, 68 alerts`, parser-doctor and region-keeper `chore(data): 0 active`,
+  site-fixer data chores), so no product PR merged.
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
@@ -206,7 +206,8 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
   not a skip.
 - Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
   none and dispatches the issue-worker to the oldest (#513 site-designer, #516 test-improver, both
-  open; this run dispatches #513). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
+  open since 12-18 and untaken: #513 touches docs/vendor/leaflet, vendored code — off-limits to agents,
+  needs Casper; #516 unstarted). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
   § Simpler upkeep) before a process-tooling item while both are open.
 - Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should
