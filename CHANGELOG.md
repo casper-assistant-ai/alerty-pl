@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.37.13 (2026-12-22)
+
+### fix
+
+- **agent-tooling:** list workflow-change issues in the failure report (#561) ([1fcb143](https://github.com/casper-assistant-ai/alerty-pl/commit/1fcb143))
 
 ### chore
 
