@@ -2,6 +2,13 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** update failure ledger counts for the last 7 days (#563) ([deccd57](https://github.com/casper-assistant-ai/alerty-pl/commit/deccd57))
+- **process:** retro 2026-12-22, dev share 32% (#562) ([4c52559](https://github.com/casper-assistant-ai/alerty-pl/commit/4c52559))
+
 ## 1.37.13 (2026-12-22)
 
 ### fix

@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-22",
+   "time": "2026-12-22T18:25:49Z",
+   "sha": "deccd57",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "update failure ledger counts for the last 7 days (#563)",
+     "sha": "deccd57",
+     "date": "2026-12-22",
+     "time": "2026-12-22T18:25:49Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-22, dev share 32% (#562)",
+     "sha": "4c52559",
+     "date": "2026-12-22",
+     "time": "2026-12-22T18:15:59Z"
+    }
+   ]
+  },
+  {
    "version": "1.37.13",
    "date": "2026-12-22",
    "time": "2026-12-22T03:53:32Z",
