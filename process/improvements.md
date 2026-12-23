@@ -29,7 +29,6 @@ push workflow changes. Lifecycle:
 How to check: the policy text exists in this file, and a manual rotation following it succeeds.
 
 ## Tests
-- [ ] (2026-12-22) `docs/shelters.js`: node tests for `nearestPoints`/`km` rings around the user and for the navigation app links (Android `geo:`, Apple Maps, Google Maps, Waze); new `tests/shelters.test.mjs`; check `node --test tests/shelters.test.mjs`. Gives site-fixer's paths product work while its only cause, #271, stays outside the repository.
 - [ ] (2026-12-22) `scripts/rcb.py`: lock parser-doctor's clean bill — every saved gov.pl page under `tests/fixtures/` parses to an alert whose category is one of air, drill, water, weather, ordnance, fire, chemical, other with its TTL, and `unmatched.json` gains no new place; check `python3 -I -m unittest discover -s tests -p test_rcb.py`.
 - [ ] (2026-12-22) `docs/app.js` + `docs/common.js`: the period picker's two handles and the quick buttons keep `?od=YYYY-MM-DD&do=YYYY-MM-DD` in sync, draw histogram days only inside [od, do], and paint incursion days red from `docs/events/incursions.json`; check `node --test tests/period.test.mjs tests/view.test.mjs`.
 
