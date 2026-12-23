@@ -23,10 +23,11 @@ const RCB = (() => {
   // the month names in the page's language (month.1 … month.12), filled with CAT below
   const MONTHS = [];
 
-  // The live service (casper-infra deploy/alerty-api): polls gov.pl every 20 s and streams new alerts.
-  // localStorage "alerty-api" overrides it for local testing.
-  const API = (typeof localStorage !== "undefined" && localStorage.getItem("alerty-api")) ||
-    "https://alerty-pl-cao.polandcentral.cloudapp.azure.com/alerty";
+  // The live service (casper-infra deploy/alerty-api) is decommissioned: its VM is off since
+  // 2026-11-26 and docs/data/ on Pages is the only source. localStorage "alerty-api" still
+  // overrides it for local testing (README.md); without an override there is no service to ask
+  // and the page goes straight to the copy.
+  const API = (typeof localStorage !== "undefined" && localStorage.getItem("alerty-api")) || undefined;
   const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
 
   const $ = (s, root = document) => root.querySelector(s);

@@ -97,10 +97,12 @@ const fail = (kind, url, text = "net::ERR_FAILED") => ({ kind, detail: `${text} 
 const EVENTS = LIVE + "events";
 const tile = (n) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2026-08-15/GoogleMapsCompatible_Level9/${n}/3/4.jpg`;
 
-test("LIVE is the live service docs/common.js talks to", () => {
+test("docs/common.js no longer names the decommissioned live service (#578)", () => {
+  // the alerty-api VM is off since 2026-11-26: neither an API fallback nor a CSP connect-src
+  // source may still point at alerty-pl-cao.polandcentral.cloudapp.azure.com
   const common = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
-  const api = common.match(/"(https:\/\/[^"]+\/alerty)"/)[1];
-  assert.equal(LIVE, api + "/");
+  assert.ok(!common.includes("alerty-pl-cao.polandcentral.cloudapp.azure.com"),
+    "common.js still points at the decommissioned live service");
 });
 
 test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
