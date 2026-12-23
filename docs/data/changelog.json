@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-22",
-   "time": "2026-12-22T18:25:49Z",
-   "sha": "deccd57",
+   "date": "2026-12-23",
+   "time": "2026-12-23T03:42:38Z",
+   "sha": "6891db0",
    "changes": [
+    {
+     "type": "test",
+     "scope": "shelters",
+     "breaking": false,
+     "text": "add node tests for docs/shelters.js (#564)",
+     "sha": "6891db0",
+     "date": "2026-12-23",
+     "time": "2026-12-23T03:42:38Z"
+    },
     {
      "type": "chore",
      "scope": "process",

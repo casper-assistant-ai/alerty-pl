@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### test
+
+- **shelters:** add node tests for docs/shelters.js (#564) ([6891db0](https://github.com/casper-assistant-ai/alerty-pl/commit/6891db0))
+
 ### chore
 
 - **process:** update failure ledger counts for the last 7 days (#563) ([deccd57](https://github.com/casper-assistant-ai/alerty-pl/commit/deccd57))
