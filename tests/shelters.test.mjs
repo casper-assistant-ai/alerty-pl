@@ -16,8 +16,6 @@ const SHELTERS_I18N = readFileSync(new URL("../docs/i18n-shelters.js", import.me
 const COMMON = readFileSync(new URL("../docs/common.js", import.meta.url), "utf8");
 const SRC = readFileSync(new URL("../docs/shelters.js", import.meta.url), "utf8");
 
-// A cell row as scripts/shelters.py saves it: [lat, lon, addr, gmina, access]
-const row = (lat, lon, addr, gmina = "Gmina", access = 0) => [lat, lon, addr, gmina, access];
 const INDEX = {
   updated_at: "2026-12-01T12:00:00Z", cells: {}, count: 7, source: "Straż Pożarna", license: "CC BY 4.0", cell: 0.25,
 };
@@ -90,6 +88,7 @@ const strip = el("#strip");
 strip.append(el(".state"), el(".others"), el(".checked"));
 // $ is available to the tests; the module's own $ (created inside its scope) queries the same document stub.
 globalThis.$ = el;
+const $ = globalThis.$;
 const document = {
   title: "Alerty",
   // like common.test.mjs's stub: querySelectorAll missing keeps i18n's on-load IIFE from running
