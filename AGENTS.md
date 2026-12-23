@@ -191,7 +191,7 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-22: 32% (8 product PRs, all the issue-worker's; 17 book). Raise it:
+  bookkeeping. Week to 2026-12-23: 30% (8 product PRs, all the issue-worker's; 19 book). Raise it:
   ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-15 (NIM switch tail:
   engine crash 11 runs, timeouts 9 runs), 12-18, 12-19 and 12-21 — every run that day was a data chore
   (docs-keeper `chore(data): 1 active, 68 alerts`, parser-doctor and region-keeper `chore(data): 0 active`,
