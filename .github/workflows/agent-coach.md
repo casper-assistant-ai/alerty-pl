@@ -23,7 +23,7 @@ engine:
   # a 429: Pi waits and asks again (`retry`).
   model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
   model-provider: openai
-  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-ultra-550b-a55b, openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning]
+  fallback-models: [openai/z-ai/glm-5.3-flash, openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning, openai/qwen/qwen4-35b-a3b]
   env:
     OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
     OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
@@ -64,7 +64,7 @@ safe-outputs:
     engine:
       id: copilot
       model: nvidia/nemotron-3.5-super-vl-120b-a12b
-      fallback-models: [z-ai/glm-5.3-flash, nvidia/nemotron-3-ultra-550b-a55b, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning]
+      fallback-models: [z-ai/glm-5.3-flash, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning, qwen/qwen4-35b-a3b]
       harness:
         max-retries: 2
         initial-delay-ms: 20000
