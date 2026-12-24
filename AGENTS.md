@@ -191,28 +191,27 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-22: 32% (8 product PRs, all the issue-worker's; 17 book). Raise it:
-  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-15 (NIM switch tail:
-  engine crash 11 runs, timeouts 9 runs), 12-18, 12-19 and 12-21 — every run that day was a data chore
-  (docs-keeper `chore(data): 1 active, 68 alerts`, parser-doctor and region-keeper `chore(data): 0 active`,
-  site-fixer data chores), so no product PR merged.
+  bookkeeping. Week to 2026-12-24: 20% (4 product PRs, all the issue-worker’s; 16 book). Raise it:
+  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days this window: 12-17, 12-18,
+  12-19 and 12-21 (12-24 so far) — every cause is the gov.pl outage (`fetch failed: [Errno 101] Network is unreachable`
+  from the runners since 2026-12-23 ~04:08 UTC): parser-doctor 47 failed of 74 runs, docs-keeper no run,
+  site-fixer idle (19 of 20); the gate closed site-designer’s #572 and site-fixer’s #600 as external —
+  no code change can make gov.pl reachable, so while it is down hold PRs and let the gate close them
+  (two shut PRs are a give-up, #73; a red run leaves parser-doctor nothing to parse).
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
-- Gov.pl hold: while the last Update data run fails on `fetch failed`, hold the PR and say so on the
-  issue (two shut PRs are a give-up, #73); a red run leaves parser-doctor nothing to parse.
-- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; the z.ai quota gate is gone
-  (2026-12-13): NIM limits requests per minute now, so a green run of seconds is a crash to read,
-  not a skip.
 - Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
   none and dispatches the issue-worker to the oldest (#513 site-designer, #516 test-improver, both
-  open since 12-18 and untaken: #513 touches docs/vendor/leaflet, vendored code — off-limits to agents,
-  needs Casper; #516 unstarted). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
-- The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
+  open since 12-16; #513 touches docs/vendor/leaflet — vendored code, off-limits to agents, needs
+  Casper; #516 unstarted). Every dev-task is the team’s: the issue-worker files its workflow part as
+  a `workflow-change` issue and does the rest in its PR.
+- The issue-worker’s improvement PR takes a product item of `process/improvements.md` (§ Tests,
   § Simpler upkeep) before a process-tooling item while both are open.
 - Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should
-  build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the
-  repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired live service is no cause (the Site check leaves it out since 12-13).
+  build or fix what it found so the next retro can turn it into a dev-task. A cause outside the
+  repository the Site check reports 24 h or more goes under «Needs a human look» (#611 meta.json stale:
+  gov.pl outage, not yet 24 h); the retired live service is no cause (the Site check leaves it out since 12-13).
 <!-- process:end -->
 
 ## Learned rules
