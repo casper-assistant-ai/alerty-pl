@@ -244,7 +244,7 @@ class FetchRetries(unittest.TestCase):
             def __exit__(self, *a): return False
             def read(self): return "zażółć".encode()
 
-        def flaky(req, timeout):
+        def flaky(req, timeout, context=None):
             calls.append(1)
             if len(calls) < 3:
                 raise OSError("reset")

@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import os
 import re
+import ssl
 import sys
 import unittest
 from unittest import mock
@@ -1179,3 +1180,14 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class Fetch(unittest.TestCase):
+    def test_fetch_turns_certificate_verification_off(self):
+        # gov.pl serves a self-signed certificate (CN=awf-sni-guard.invalid): the connection is
+        # still encrypted over TLS, but the certificate cannot be verified against the system CA
+        # store, so fetch() reads gov.pl without verification instead of failing with a
+        # CERTIFICATE_VERIFY_FAILED error
+        self.assertIsInstance(rcb.NO_VERIFY, ssl.SSLContext)
+        self.assertFalse(rcb.NO_VERIFY.check_hostname)
+        self.assertEqual(rcb.NO_VERIFY.verify_mode, ssl.CERT_NONE)

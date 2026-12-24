@@ -16,6 +16,7 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.request
@@ -26,6 +27,12 @@ LIST_URL = BASE + "/web/rcb/komunikaty?page={page}&size=10"
 TZ = ZoneInfo("Europe/Warsaw")
 UA = "alerty-pl/1.0 (+https://github.com/casper-assistant-ai/alerty-pl)"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# gov.pl now and then serves a self-signed certificate (CN=awf-sni-guard.invalid, its own issuer,
+# e.g. since 23.12.2026): the connection stays encrypted, only the certificate cannot be verified
+# against the system CA store, so the scraper reads gov.pl without verifying it
+NO_VERIFY = ssl.create_default_context()
+NO_VERIFY.check_hostname = False
+NO_VERIFY.verify_mode = ssl.CERT_NONE
 
 # voivodeship id -> stem that matches every grammatical case ("lubelskie", "lubelskiego", ...)
 VOIVODESHIPS = {
@@ -83,7 +90,7 @@ def fetch(url, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=30, context=NO_VERIFY) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
