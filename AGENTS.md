@@ -303,10 +303,12 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   copy its context lines from main character for character and keep lines with «…» out of it, since the safe
   output turns them into «...» [#374, #393]. Close a health issue the day its fix is on main with no failure
   after it, a weekly agent's too [#363].
-- site-designer: stop reading by minute 15, pick one change, and open the PR by minute 20 instead of spending
-  the whole budget on reading `docs/style.css`, all pages and the main scripts [unfinished, run 49892117588]
 - every agent: an engine crash (the CLI exits with no clearer line — on 2026-12-13 the NIM API key was missing
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- parser doctor: when gov.pl is unreachable from the sandbox (the Update data scrape and the CI live smoke test
+  fail with `Network is unreachable`), report the outside cause once — what waits on it: the live page, a
+  fixture, a failing test, a fix PR — and end with `report_incomplete` at once; repeated parser-doctor runs
+  cannot diagnose a page they cannot fetch [unfinished: parser doctor, runs 51488096638, 51485265447]
 <!-- reliability:end -->
