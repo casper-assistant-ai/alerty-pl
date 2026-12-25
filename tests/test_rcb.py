@@ -1179,3 +1179,31 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class ParserDoctorCleanBill(unittest.TestCase):
+    """Parser-doctor's clean bill, locked on the saved pages: every saved gov.pl alert page
+    parses to an alert whose category is one of air, drill, water, weather, ordnance, fire,
+    chemical, other with its TTL, and parsing the saved pages adds nothing to
+    docs/data/unmatched.json (it holds no items and must gain none)."""
+
+    def test_every_saved_page(self):
+        unexpected = []
+        for name in sorted(os.listdir(FIX)):
+            if name in ("komunikaty-page1.html", "page-gov-home.html", "page-broken-meta.html"):
+                continue  # the list page, gov.pl's home page and the html_check fixture: not alerts
+            if not name.endswith(".html"):
+                continue
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                self.assertIn(a["category"], rcb.TTL, (name, a["category"]))
+                # status() keys TTL by category: a missing entry raises here
+                rcb.status(a, dt.datetime(2026, 12, 25, 12, 0, tzinfo=rcb.TZ))
+                text = json.dumps(a, ensure_ascii=False).lower()
+                nationwide = "cała polska" in text or "całego kraju" in text
+                if (a["category"] != "other" and not a["regions"]["voivodeships"]
+                        and not nationwide):
+                    unexpected.append(name)
+        self.assertEqual(
+            unexpected, [],
+            "these saved pages would add a place to unmatched.json: " + ", ".join(unexpected))
