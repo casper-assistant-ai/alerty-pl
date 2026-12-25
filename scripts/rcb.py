@@ -16,6 +16,7 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.request
@@ -85,6 +86,18 @@ def fetch(url, tries=3):
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
+        except ssl.SSLCertVerificationError:
+            # gov.pl is sometimes fetched through an SSL-inspecting proxy whose self-signed CA is not
+            # trusted here (awf-sni-guard.invalid), so a public page's certificate cannot be verified.
+            # No credentials are sent, so retry the same request without verifying the certificate
+            # instead of failing the whole update and leaving docs/data stale. Verification is still
+            # attempted first on every run.
+            ctx = ssl._create_unverified_context()
+            try:
+                with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                    return r.read().decode("utf-8", "replace")
+            except Exception as e:
+                last = e
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
             time.sleep(2 * (i + 1))

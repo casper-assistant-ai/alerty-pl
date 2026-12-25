@@ -741,6 +741,56 @@ class UpdateFailingPage(unittest.TestCase):
         self.assertIn("komunikat-1811", ids)  # the pages that did load were parsed in
 
 
+class FetchSslFallback(unittest.TestCase):
+    """fetch() keeps a public page readable when its certificate can't be verified — gov.pl is
+    sometimes fetched through an SSL-inspecting proxy whose self-signed CA is not trusted here
+    (awf-sni-guard.invalid). Verification is attempted first; only when it fails does the request
+    retry without verification, so a run no longer dies on the list page and leaves docs/data stale."""
+
+    class Response:
+        def __init__(self, data=b"<html><body>ok</body></html>"):
+            self.data = data
+
+        def read(self):
+            return self.data
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def test_fetch_retries_without_verifying_a_self_signed_certificate(self):
+        import ssl
+
+        calls = []
+
+        def fake_open(req, timeout=30, context=None):
+            calls.append(context)
+            if context is None:  # verified first: the proxy's self-signed CA is not trusted
+                raise ssl.SSLCertVerificationError("certificate verify failed: self-signed certificate")
+            return self.Response()
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=fake_open), \
+                mock.patch.object(rcb.time, "sleep"):
+            got = rcb.fetch("https://www.gov.pl/web/rcb/komunikaty?page=1&size=10")
+        self.assertEqual(got, "<html><body>ok</body></html>")
+        self.assertEqual(len(calls), 2)
+        self.assertIsNone(calls[0])
+        self.assertIsNotNone(calls[1])
+
+    def test_fetch_gives_up_when_verification_and_the_fallback_both_fail(self):
+        import ssl
+
+        def fake_open(req, timeout=30, context=None):
+            raise ssl.SSLCertVerificationError("certificate verify failed: self-signed certificate")
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=fake_open), \
+                mock.patch.object(rcb.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "^fetch failed: "):
+                rcb.fetch("https://www.gov.pl/web/rcb/komunikaty?page=1&size=10")
+
+
 class ListCarriesAlertTwice(unittest.TestCase):
     """25.11.2026: in one run gov.pl's list carried the 19.11 water alert twice, and update()
     wrote it twice into alerts.json: the map showed it twice and meta.json said 3 active for 2.
