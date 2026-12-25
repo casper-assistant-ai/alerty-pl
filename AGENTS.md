@@ -189,30 +189,14 @@ goes out by minute 20 of the 35, from current main, with no `[process-doctor]` P
 files (#291 and #310 were shut on a conflict with a PR merged while they were open; the fixer can clear neither).
 
 <!-- process:start -->
-- Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
-  on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-22: 32% (8 product PRs, all the issue-worker's; 17 book). Raise it:
-  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-15 (NIM switch tail:
-  engine crash 11 runs, timeouts 9 runs), 12-18, 12-19 and 12-21 — every run that day was a data chore
-  (docs-keeper `chore(data): 1 active, 68 alerts`, parser-doctor and region-keeper `chore(data): 0 active`,
-  site-fixer data chores), so no product PR merged.
-- Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
-  `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
-  (site-fixer and parser-doctor while all is green: a clean bill).
-- Gov.pl hold: while the last Update data run fails on `fetch failed`, hold the PR and say so on the
-  issue (two shut PRs are a give-up, #73); a red run leaves parser-doctor nothing to parse.
-- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; the z.ai quota gate is gone
-  (2026-12-13): NIM limits requests per minute now, so a green run of seconds is a crash to read,
-  not a skip.
-- Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
-  none and dispatches the issue-worker to the oldest (#513 site-designer, #516 test-improver, both
-  open since 12-18 and untaken: #513 touches docs/vendor/leaflet, vendored code — off-limits to agents,
-  needs Casper; #516 unstarted). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
-- The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
-  § Simpler upkeep) before a process-tooling item while both are open.
-- Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should
-  build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the
-  repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired live service is no cause (the Site check leaves it out since 12-13).
+- Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are bookkeeping. Week to 2026-12-25: 15% (4 product PRs, all the issue-worker's; 22 docs/chore PRs and reports). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a merge.
+- Failed days this week: 12-18, 12-19 and 12-21 — every run a data chore (docs-keeper green `chore(data)`, parser-doctor and region-keeper clean bills, site-fixer data chores) — and 12-24 and 12-25 on the gov.pl outage since 12-23 ~04:08 UTC: ci-doctor #647 holds PR #646 (`fetch` failed, ENETUNREACH) and site-error #645 reports `meta.json` stale since 12-23 16:56. The Gov.pl hold blocks data commits and leaves parser-doctor nothing to parse.
+- Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists (site-fixer and parser-doctor while all is green: a clean bill).
+- Gov.pl hold: while the last Update data run fails on `fetch failed`, hold the PR and say so on the issue (two shut PRs are a give-up, #73); a red run leaves parser-doctor nothing to parse.
+- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; the z.ai quota gate is gone (2026-12-13): a green run of seconds is a crash to read, not a skip.
+- Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens none and the issue-worker takes the oldest (#513 site-designer, #516 test-improver, both open since 12-16 and untaken: #513 touches docs/vendor/leaflet, vendored code — off-limits to agents, needs Casper; #516 unstarted). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
+- The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests, § Simpler upkeep) before a process-tooling item while both are open.
+- Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired live service is no cause (the Site check leaves it out since 12-13).
 <!-- process:end -->
 
 ## Learned rules
