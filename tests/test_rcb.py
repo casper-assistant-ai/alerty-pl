@@ -3,8 +3,10 @@ import datetime as dt
 import json
 import os
 import re
+import ssl
 import sys
 import unittest
+import urllib.error
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +29,31 @@ class ListPage(unittest.TestCase):
         self.assertEqual(items[1]["slug"], "alert-rcb---atak-z-powietrza-2011")
         self.assertEqual(items[1]["date"], "2026-11-20")
         self.assertTrue(items[1]["intro"].startswith("„UWAGA!"))
+
+
+class FetchRetries(unittest.TestCase):
+    """fetch() on gov.pl: its TLS now and then drops the connection
+    (SSL: UNEXPECTED_EOF_WHILE_READING, handshake timeout). Retries with
+    backoff instead of failing the whole scrape run on one bad minute."""
+
+    def test_fetch_retries_past_ssl_errors_with_backoff(self):
+        body = page("alert-rcb---atak-z-powietrza-2011.html").encode("utf-8")
+        response = mock.MagicMock()
+        response.read.return_value = body
+        response.__enter__.return_value = response
+        errors = [urllib.error.URLError(ssl.SSLError("EOF occurred in violation of protocol")),
+                  urllib.error.URLError(ssl.SSLError("handshake operation timed out"))]
+        with mock.patch("urllib.request.urlopen", side_effect=errors + [response]), \
+                mock.patch.object(rcb.time, "sleep") as sleep:
+            got = rcb.fetch(rcb.BASE + "/web/rcb/alert-rcb---atak-z-powietrza-2011")
+        self.assertIn("atak-z-powietrza-2011", got)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 4])
+
+    def test_fetch_gives_up_after_the_retries(self):
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("EOF")), \
+                mock.patch.object(rcb.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "^fetch failed: "):
+                rcb.fetch(rcb.BASE + "/web/rcb/komunikaty?page=1&size=10")
 
 
 class AirAlert(unittest.TestCase):

@@ -78,7 +78,10 @@ TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fir
        "chemical": 48, "other": 24}
 
 
-def fetch(url, tries=3):
+def fetch(url, tries=5):
+    """gov.pl's TLS now and then drops the connection mid-handshake
+    (SSL: UNEXPECTED_EOF_WHILE_READING, handshake timeout); retry with
+    backoff so one bad minute does not fail the whole scrape run."""
     last = None
     for i in range(tries):
         try:
@@ -87,7 +90,8 @@ def fetch(url, tries=3):
                 return r.read().decode("utf-8", "replace")
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
-            time.sleep(2 * (i + 1))
+            if i + 1 < tries:
+                time.sleep(min(30, 2 ** (i + 1)))
     raise RuntimeError(f"fetch failed: {url}: {last}")
 
 
