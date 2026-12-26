@@ -58,16 +58,6 @@ def resource_hosts() -> set[str]:
     return hosts
 
 
-def local_api() -> str:
-    """The address the README gives for a local run of the live service: common.js reads it from
-    localStorage "alerty-api" in place of the live host, so connect-src of every page has to allow it."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    found = re.search(r'localStorage\.setItem\("alerty-api", "([^"]+)"\)', readme)
-    if not found:
-        raise ValueError('README.md no longer sets localStorage "alerty-api"')
-    return found.group(1)
-
-
 class HtmlCheck(unittest.TestCase):
     def test_site_pages_are_clean(self):
         pages = sorted((ROOT / "docs").glob("*.html"))
@@ -121,9 +111,8 @@ class HtmlCheck(unittest.TestCase):
         # a host the scripts talk to that is not in HOSTS was never looked at: read it, then add it above
         # and to the policy of every page (a branch may lack a script main has, so HOSTS can know more hosts)
         self.assertEqual(resource_hosts() - set(HOSTS), set())
-        # the README's address is read, not copied, and may only be a loopback address: the README cannot widen the policy
-        local = local_api()
-        self.assertRegex(local, r"^http://127\.0\.0\.1:\d+$")
+        # the README no longer documents a local run of the retired live service (server/ is off since
+        # 2026-11-26; docs/data/ is the only source), so connect-src covers only the script hosts
         pages = sorted((ROOT / "docs").glob("*.html"))
         self.assertTrue(pages)
         for page in pages:
@@ -135,7 +124,6 @@ class HtmlCheck(unittest.TestCase):
                 self.assertIn("'self'", allowed)  # the data files of GitHub Pages
                 self.assertIn("data:", p.get("img-src", set()))  # the favicon of every page
                 self.assertEqual({h for h in HOSTS if f"https://{h}" not in allowed}, set())
-                self.assertIn(local, p.get("connect-src", set()))  # the README's local run of the live service
         # the policy is split into directives and sources as the browser splits it
         self.assertEqual(html_check.policy(GOOD)["connect-src"], {"'self'", "https://example.invalid"})
 
