@@ -291,9 +291,9 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   fix the head lacks: never merge main, the push would be refused), or when the change asked for lies in a
   title, a body, `AGENTS.md` or `README.md` [#160, #228]. A patch over 4 MB is refused too: generated data and
   screenshots stay under `/tmp/gh-aw/agent/` [45011310218].
-- site-designer: the PR changes `docs/*.html`, `docs/*.js` and `docs/*.css` only. The node tests pin the front end: run
-  them before the PR and never edit a test to make a change pass; drop or reshape the change
-  [safe-outputs: 45606766890].
+- site-designer: stop reading by minute 15, pick one change, open the PR by minute 20; its PR changes
+  `docs/*.html`, `docs/*.js` and `docs/*.css` only, and it runs the node tests before it opens
+  [unfinished, run 49892117588; safe-outputs: 45606766890].
 - pr-reviewer: judge each head from the diff of its code files, skim ledgers, Markdown and data, and send each verdict the
   moment it is judged. One review per PR in a run: a second one is refused and fails the run
   [timeout: 45739178322; safe-outputs: 47425883046].
@@ -303,10 +303,11 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   copy its context lines from main character for character and keep lines with «…» out of it, since the safe
   output turns them into «...» [#374, #393]. Close a health issue the day its fix is on main with no failure
   after it, a weekly agent's too [#363].
-- site-designer: stop reading by minute 15, pick one change, and open the PR by minute 20 instead of spending
-  the whole budget on reading `docs/style.css`, all pages and the main scripts [unfinished, run 49892117588]
 - every agent: an engine crash (the CLI exits with no clearer line — on 2026-12-13 the NIM API key was missing
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- parser-doctor: when gov.pl is unreachable and the live parse fails with `fetch failed`, call `noop`
+  at once with the cause instead of spending the session [unfinished: parser-doctor, runs
+  51870226702, 51867435276, 51861814364]
 <!-- reliability:end -->
