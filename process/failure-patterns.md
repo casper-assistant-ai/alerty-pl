@@ -9,6 +9,14 @@ of the z.ai months and the long form of these are in `archive/failure-patterns-2
 
 | signature | agents | first seen | last seen | runs (7 d) | cause | fix (date, PR/issue/commit) | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| unfinished | Parser doctor | 2026-12-26 | 2026-12-26 | 6 | The sandbox blocks outbound HTTPS to gov.pl (Squid 403 / TLS timeouts; github.com works), so the live parse cannot run and the session ends in report_incomplete after 8–19 min; agent-retry cannot fix a network block [51897498915, 51894812790, 51889501484] | rule in AGENTS.md: report incomplete at once instead of burning sessions (this PR); failures stop when the network is restored | outside |
+| unread | Parser doctor | 2026-12-24 | 2026-12-26 | 63 | counted only — the log was not read; same parser-doctor window as the unfinished row (outside block likely) [51878684339, 51878448717, 51875883652] | diagnose when a log is readable | open |
+| engine-crash | Update data | 2026-12-26 | 2026-12-26 | 30 | gov.pl unreachable from GitHub runners at "Scrape RCB" ([Errno 101] Network is unreachable); outside service, nothing to change [51899854387, 51897251921] | — | outside |
+| engine-crash | CI | 2026-12-23 | 2026-12-24 | 3 | live smoke test fetches the gov.pl list page; same network block [51612962534, 51453056680] | — | outside |
+| unknown | Agent health | 2026-12-20 | 2026-12-23 | 3 | HttpError from GitHub API while reconciling agent-health issues; last run success → works again [51391993517, 50694737058] | — | outside |
+| engine-crash | Security watch | 2026-12-23 | 2026-12-23 | 1 | RemoteDisconnected from the watched service mid-run; last run success [51459981634] | — | outside |
+| engine-crash | Agent PR gate | 2026-12-20 | 2026-12-20 | 1 | HTTP 503 fetching a PR diff; last run success [50618263917] | — | outside |
+| timeout | Workflow maintainer | 2026-12-19 | 2026-12-19 | 1 | git fetch timed out after 300 s (network); last run success [50417414795] | — | outside |
 | slow-model (NVIDIA NIM) | every agent | 2026-12-13 | 2026-12-17 | 15 | Kimi K3.1 Pro, the first model since the switch to NIM, was overloaded, and GLM 5.3 Flash behind it took 1 to 5 minutes an answer: sessions met their step limit with a dozen answers. Raised limits (#471, #480) only made the runs longer | measured order with Nemotron 3 Ultra first, the Model keeper, retries by Agent retry (2026-12-16) | outside |
 | provider-overload (NVIDIA NIM, 5xx or a lost connection) | every agent | 2026-12-13 | 2026-12-16 | 6 | gh-aw gave a refused request two tries in three seconds, then the session was over | Pi's own retry, 8 tries up to a minute apart, and the Model keeper (2026-12-16) | outside |
 | cut-answer (NVIDIA NIM) | every agent | 2026-12-14 | 2026-12-16 | 2 | GLM 5.3 Flash thought until the limit of its answer and called no tool, so nothing was sent | answers of 16384 tokens without forced reasoning, another first model (2026-12-16) | outside |
