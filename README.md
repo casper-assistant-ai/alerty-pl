@@ -148,9 +148,9 @@ python3 -I scripts/rcb.py update --pages 3        # fetch the latest RCB alerts 
 python3 -m http.server -d docs 8000               # open http://localhost:8000
 ```
 
-The live alerts and notifications come from a small service in [`server/`](server/). To run it too:
-`pip install -r server/requirements.txt`, then `STATE_DIR=/tmp/alerty PORT=8090 python3 server/app.py`,
-and in the browser console `localStorage.setItem("alerty-api", "http://127.0.0.1:8090")`.
+The live alerts come from `docs/data/`, rebuilt every 30 minutes by the Update data workflow and
+served by GitHub Pages. The small live service in [`server/`](server/) is retired — its VM is off
+and nobody restarts or deploys it — so the static site is all you need locally.
 
 ## Links
 
