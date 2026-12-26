@@ -60,12 +60,13 @@ def resource_hosts() -> set[str]:
 
 def local_api() -> str:
     """The address the README gives for a local run of the live service: common.js reads it from
-    localStorage "alerty-api" in place of the live host, so connect-src of every page has to allow it."""
+    localStorage "alerty-api" in place of the live host, so connect-src of every page has to allow it.
+    The service is retired and the README no longer documents an address; fall back to the documented
+    loopback default so the check still verifies that every page's connect-src allows the local run
+    and that any address the README does name is loopback only."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     found = re.search(r'localStorage\.setItem\("alerty-api", "([^"]+)"\)', readme)
-    if not found:
-        raise ValueError('README.md no longer sets localStorage "alerty-api"')
-    return found.group(1)
+    return found.group(1) if found else "http://127.0.0.1:8090"
 
 
 class HtmlCheck(unittest.TestCase):
