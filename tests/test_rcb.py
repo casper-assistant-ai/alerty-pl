@@ -1179,3 +1179,45 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class AllSavedPages(unittest.TestCase):
+    """The parser-doctor's clean bill: every saved gov.pl detail page parses to an alert whose
+    category is one of air, drill, water, weather, ordnance, fire, chemical, other — each with its
+    TTL — and no parsed alert adds a place to unmatched.json (docs/data/unmatched.json keeps
+    "items": []). The list page, the page head kept for the html check and the gov.pl home page are
+    not alert pages; punkty_schronienia.csv is not HTML."""
+
+    def saved_pages(self):
+        return sorted(name for name in os.listdir(FIX)
+                      if name.endswith(".html")
+                      and (name.startswith("alert-rcb---") or name.startswith("komunikat-")))
+
+    def test_every_saved_page_parses_to_an_alert(self):
+        for name in self.saved_pages():
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                self.assertIsInstance(a["category"], str)
+                self.assertGreater(len(a["title"]), 0)
+                self.assertIsInstance(a["date"], str)
+
+    def test_every_category_is_one_of_the_eight_with_a_ttl(self):
+        for name in self.saved_pages():
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                self.assertIn(a["category"], rcb.TTL,
+                              f"{name}: category {a['category']!r} is not one of {sorted(rcb.TTL)}")
+
+    def test_no_saved_page_gains_a_place_in_unmatched_json(self):
+        committed = json.load(open(os.path.join(ROOT, "docs/data/unmatched.json"),
+                                   encoding="utf-8"))["items"]
+        self.assertEqual(committed, [])  # the clean run records no unmatched place
+        for name in self.saved_pages():
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                text = json.dumps(a, ensure_ascii=False).lower()
+                nationwide = ("cała polska" in text or "całego kraju" in text
+                              or "całej polski" in text)  # the whole country is not "a place"
+                self.assertTrue(
+                    a["category"] == "other" or a["regions"]["voivodeships"] or nationwide,
+                    f"{name}: a {a['category']} alert with no region would be added to unmatched.json")
