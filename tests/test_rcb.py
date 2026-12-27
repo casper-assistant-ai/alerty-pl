@@ -1035,6 +1035,66 @@ class DrillCityGliwice(unittest.TestCase):
         self.assertEqual(started, "2026-12-02T09:00:00+01:00")
 
 
+class Fixtures(unittest.TestCase):
+    """Parser-doctor's clean bill, locked on the saved pages: every saved gov.pl page under
+    tests/fixtures/ parses to an alert whose category is one of air, drill, water, weather,
+    ordnance, fire, chemical, other with its TTL, and unmatched.json gains no new place."""
+
+    def detail_pages(self):
+        for name in sorted(os.listdir(FIX)):
+            if name.endswith(".html") and name not in (
+                    "komunikaty-page1.html", "page-broken-meta.html", "page-gov-home.html"):
+                yield name
+
+    def test_every_fixture_parses_to_a_known_category_with_its_ttl(self):
+        cats = {"air", "drill", "water", "weather", "ordnance", "fire", "chemical", "other"}
+        for name in self.detail_pages():
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                self.assertIn(a["category"], cats, name)
+                self.assertIn(a["category"], rcb.TTL, name)
+                self.assertIsInstance(rcb.TTL[a["category"]], int)
+                self.assertGreater(rcb.TTL[a["category"]], 0)
+
+    def test_no_fixture_gains_a_place_in_unmatched_json(self):
+        """A non-'other' alert names a region or all of Poland ('cała Polska', 'całego kraju',
+        ...): update() would not write any of the saved pages into unmatched.json."""
+        for name in self.detail_pages():
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                dumped = json.dumps(a, ensure_ascii=False).lower()
+                if a["category"] != "other":
+                    self.assertTrue(
+                        a["regions"]["voivodeships"] or rcb.NATIONWIDE.search(dumped),
+                        f"{name}: {a['category']} without a region would newly enter unmatched.json")
+
+    def test_update_over_the_saved_pages_writes_no_unmatched_place(self):
+        """update() over the saved list and detail pages writes unmatched.json with no item."""
+        import contextlib
+        import io
+        import tempfile
+
+        def fetch(url, tries=3):
+            if "komunikaty?page=" in url:
+                return page("komunikaty-page1.html")
+            slug = url.rstrip("/").rsplit("/", 1)[-1]
+            path = os.path.join(FIX, slug + ".html")
+            if os.path.exists(path):
+                return open(path, encoding="utf-8").read()
+            return page("alert-rcb---trening-systemow-alarmowania-2111.html")
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(rcb, "fetch", fetch), \
+                mock.patch.object(rcb.time, "sleep"), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch("builtins.print"):
+            rcb.update(1, d)
+            unmatched = json.load(
+                open(os.path.join(d, "unmatched.json"), encoding="utf-8"))["items"]
+        self.assertEqual(unmatched, [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

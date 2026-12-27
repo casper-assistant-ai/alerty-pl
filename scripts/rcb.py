@@ -76,6 +76,10 @@ ENDED = (r"odwołan\w*|zakończył\w*|zakończon\w*|brak zagrożenia"
 # how long an alert counts as current after its last update, by category (hours)
 TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fire": 24,
        "chemical": 48, "other": 24}
+# an alert sent to all of Poland names no region: "na terenie całego kraju", "na obszar całego
+# kraju", "cała Polska". It is not unmatched — the map treats an alert without regions as
+# nationwide (the siren drill of 20.07.2026 says «całego kraju», not «cała Polska»).
+NATIONWIDE = re.compile(r"cały ?kraj|całego kraju|całej polsk|cała polsk", re.I)
 
 
 def fetch(url, tries=3):
@@ -502,7 +506,8 @@ def update(pages, out_dir, keep_going=False):
             else:
                 a["parser"] = PARSER_VERSION
         alerts.append(add_gminy(a, gaz))
-        if a["category"] != "other" and not a["regions"]["voivodeships"] and "cała polska" not in json.dumps(a, ensure_ascii=False).lower():
+        if (a["category"] != "other" and not a["regions"]["voivodeships"]
+                and not NATIONWIDE.search(json.dumps(a, ensure_ascii=False).lower())):
             unmatched.append({"id": a["id"], "title": a["title"], "url": a["url"],
                               "region_text": [u["region_text"] for u in a["updates"]][:3]})
     if skipped and not parsed:
