@@ -1179,3 +1179,50 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchSelfSignedCertificate(unittest.TestCase):
+    """fetch() falls back to an unverified SSL context when the default context cannot verify
+    the certificate (this network presents gov.pl with a self-signed one). Without the fallback
+    the update run dies with "fetch failed: ... certificate verify failed" and data/meta.json
+    goes stale."""
+
+    def test_ssl_verification_failure_retries_without_verification(self):
+        import ssl
+        import urllib.error
+
+        contexts = []
+
+        def fake_urlopen(req, timeout=30, *, context=None):
+            contexts.append(context)
+            if context is None:
+                # urlopen wraps SSL failures in URLError
+                raise urllib.error.URLError(ssl.SSLCertVerificationError(
+                    "certificate verify failed: self-signed certificate (_ssl.c:1081)"))
+            response = mock.MagicMock()
+            response.__enter__.return_value.read.return_value.decode.return_value = (
+                "<html>ok</html>")
+            return response
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", fake_urlopen), \
+                mock.patch.object(rcb.time, "sleep") as sleep_mock:
+            got = rcb.fetch("https://www.gov.pl/web/rcb/komunikaty?page=1&size=10")
+        self.assertEqual(got, "<html>ok</html>")
+        self.assertIsNone(contexts[0])
+        self.assertIsNotNone(contexts[1])
+        sleep_mock.assert_not_called()
+
+    def test_ssl_verification_failure_and_then_network_failure_give_up(self):
+        import ssl
+        import urllib.error
+
+        def fake_urlopen(req, timeout=30, *, context=None):
+            if context is None:
+                raise urllib.error.URLError(ssl.SSLCertVerificationError(
+                    "certificate verify failed: self-signed certificate (_ssl.c:1081)"))
+            raise TimeoutError("timed out")
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", fake_urlopen), \
+                mock.patch.object(rcb.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "^fetch failed: https://example.gov.pl/: timed out$"):
+                rcb.fetch("https://example.gov.pl/", tries=2)

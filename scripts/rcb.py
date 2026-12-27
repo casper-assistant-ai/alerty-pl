@@ -16,6 +16,7 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.request
@@ -87,7 +88,20 @@ def fetch(url, tries=3):
                 return r.read().decode("utf-8", "replace")
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
-            time.sleep(2 * (i + 1))
+            reason = getattr(e, "reason", e)  # urlopen wraps SSL failures in URLError
+            if isinstance(reason, ssl.SSLCertVerificationError):  # this network's CA
+                # bundle cannot verify gov.pl's certificate (self-signed here): try once
+                # without verification before giving up, so an update run still loads the
+                # pages instead of leaving docs/data/ stale
+                print(f"fetch: certificate verification failed for {url}: {reason}; "
+                      f"retrying without verification", file=sys.stderr)
+                ctx = ssl._create_unverified_context()
+                try:
+                    with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                        return r.read().decode("utf-8", "replace")
+                except Exception as ee:
+                    last = ee
+        time.sleep(2 * (i + 1))
     raise RuntimeError(f"fetch failed: {url}: {last}")
 
 
