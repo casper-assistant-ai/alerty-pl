@@ -875,9 +875,7 @@ class MultiVoivodeshipAirAlert(unittest.TestCase):
         times = [u["time"] for u in self.a["updates"] if u["time"]]
         self.assertIn("05:13", times)
         self.assertIn("05:00", times)
-        # 04:57 is in the HTML as "Godz. 4:57" but the parser's regex is case-sensitive
-        # and only matches "godz." not "Godz." - parser bug
-        # self.assertIn("04:57", times)
+        self.assertIn("04:57", times)  # 'Godz. 4:57' opens its own update (parser 9)
         # Newest first (05:13 appears twice - ended and active)
         self.assertEqual(times[0], "05:13")
 
@@ -1073,7 +1071,9 @@ class WrongPage(unittest.TestCase):
         a = rcb.parse_detail(page(self.SLUG + ".html"), GAZ, title="Alert RCB - zagrożenie z powietrza (28.11)",
                              date="2026-11-28")
         self.assertEqual(a["category"], "air")
-        self.assertEqual([(u["time"], u["ended"]) for u in a["updates"]], [("21:02", True), (None, False)])
+        # 'Godz. 20:43' now opens its own timed update (parser 9; previously it was dropped)
+        self.assertEqual([(u["time"], u["ended"]) for u in a["updates"]],
+                         [("21:02", True), ("20:43", False), (None, False)])
         self.assertEqual(a["regions"]["voivodeships"], ["lubelskie"])
         self.assertIn("lubelskie/wlodawski", a["regions"]["powiaty"])
 
@@ -1093,7 +1093,8 @@ class WrongPage(unittest.TestCase):
                 rcb.update(1, out)
             got = json.load(open(os.path.join(out, "alerts.json"), encoding="utf-8"))["alerts"]
         self.assertEqual([a["id"] for a in got], [self.SLUG])
-        self.assertEqual([u["time"] for u in got[0]["updates"]], ["21:02", None])
+        # 'Godz. 20:43' now opens its own timed update (parser 9)
+        self.assertEqual([u["time"] for u in got[0]["updates"]], ["21:02", "20:43", None])
 
     def test_fetch_detail_gives_up(self):
         with mock.patch.object(rcb, "fetch", return_value=page("page-gov-home.html")), \

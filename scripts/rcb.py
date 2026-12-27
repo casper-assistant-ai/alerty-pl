@@ -161,7 +161,7 @@ def split_updates(body):
     then 'Aktualizacja - g. HH:MM' blocks, usually newest first. The heading also comes as
     'Aktualizacja! - g.19:20' and 'Aktualizacja! - godzina: 16:18' (the air alerts of 10.11 to 24.11.2026):
     with those three kept in the first chunk the alert read as one update, ended, at midnight."""
-    parts = re.split(r"(?:Aktualizacja\s*!?\s*[-–—]?\s*(?:godzina\s*:|g(?:odz)?\.?)?\s*|^|\n|-{3,}\s*)"
+    parts = re.split(r"(?:Aktualizacja\s*!?\s*[-–—]?\s*(?:godzina\s*:|g(?:odz)?\.?)?\s*|Godz\.\s*|^|\n|-{3,}\s*)"
                      r"(\d{1,2}[:.]\d{2})(?=\s*(?:\n|„|\"|$))",
                      body)
     out = [(None, parts[0])]
@@ -547,12 +547,13 @@ def write_if_changed(path, data, indent=1):
     return True
 
 
-PARSER_VERSION = 8  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
+PARSER_VERSION = 9  # 2: TOWNS rules for the Warsaw area (komunikat-1811); 4: «zła jakość powietrza» is weather
 # (#339); 5: a city in any case, a voivodeship before a hyphen and the voivodeship's name is not a powiat
 # (#309); 6: «nie nadaje się do spożycia» does not end a water alert (the pinned case of PR #287);
 # 7: «Aktualizacja! - g.19:20» and «godzina: 16:18» split the updates (the air alerts of 10.11 to 24.11.2026)
 # and the day before «w godz.» is the day of a drill's window; 8: «nadaje się do spożycia … po przegotowaniu»
-# (a boil-water notice) does not end a water alert
+# (a boil-water notice) does not end a water alert; 9: 'Godz. HH:MM' opens its own update instead of being
+# merged into the previous one (the 30.11 air alert's 04:57 update)
 # — re-parse cached alerts. Two parser changes open at once take different numbers: the one that lands
 # second conflicts here and keeps the higher, to re-parse too
 RECENT_DAYS = 60  # alerts.json keeps this many days; archive.json keeps everything
