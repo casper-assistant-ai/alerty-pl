@@ -9,6 +9,9 @@ of the z.ai months and the long form of these are in `archive/failure-patterns-2
 
 | signature | agents | first seen | last seen | runs (7 d) | cause | fix (date, PR/issue/commit) | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| unfinished | Parser doctor | 2026-12-26 | 2026-12-27 | 4 | the sandbox cannot reach gov.pl, so the doctor cannot fetch the live page, save it as a fixture or finish [runs 52031094077, 52028279772, 52024941765] | rule: noop with the network blocker as the reason when tests pass (this PR) | open |
+| network | Parser doctor | 2026-12-26 | 2026-12-27 | 2 | gov.pl is unreachable from the sandbox (DNS fails, TCP/TLS blocked, "Network is unreachable"); Update data and CI fail identically — an outside service [runs 52025204489, 52033828738] | nothing to change | outside |
+| unread | Parser doctor | 2026-12-26 | 2026-12-27 | 60 | older failed runs whose log was not read while the sandbox could not reach gov.pl; count it, do not diagnose it | none | outside |
 | slow-model (NVIDIA NIM) | every agent | 2026-12-13 | 2026-12-17 | 15 | Kimi K3.1 Pro, the first model since the switch to NIM, was overloaded, and GLM 5.3 Flash behind it took 1 to 5 minutes an answer: sessions met their step limit with a dozen answers. Raised limits (#471, #480) only made the runs longer | measured order with Nemotron 3 Ultra first, the Model keeper, retries by Agent retry (2026-12-16) | outside |
 | provider-overload (NVIDIA NIM, 5xx or a lost connection) | every agent | 2026-12-13 | 2026-12-16 | 6 | gh-aw gave a refused request two tries in three seconds, then the session was over | Pi's own retry, 8 tries up to a minute apart, and the Model keeper (2026-12-16) | outside |
 | cut-answer (NVIDIA NIM) | every agent | 2026-12-14 | 2026-12-16 | 2 | GLM 5.3 Flash thought until the limit of its answer and called no tool, so nothing was sent | answers of 16384 tokens without forced reasoning, another first model (2026-12-16) | outside |
