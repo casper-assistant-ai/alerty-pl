@@ -3959,46 +3959,6 @@
    "started_at": "2026-11-03T00:00:00+01:00",
    "last_at": "2026-11-03T00:00:00+01:00",
    "parser": 2
-  },
-  {
-   "title": "Alert RCB - trening systemu alarmowania (29.10)",
-   "date": "2026-10-29",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIA: Dziś (29.10) w godz. 10.00-12.00 na terenie powiatu leskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "podkarpackie"
-      ],
-      "powiaty": [
-       "podkarpackie/leski"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "na terenie powiatu leskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój“.\nAlert RCB został wysłany do odbiorców na terenie powiatu leskiego (woj. podkarpackie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "podkarpackie"
-    ],
-    "powiaty": [
-     "podkarpackie/leski"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---trening-systemu-alarmowania-2910",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania-2910",
-   "intro": "„ĆWICZENIA: Dziś (29.10) w godz. 10.00-12.00 na terenie powiatu leskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
-   "status": "ended",
-   "started_at": "2026-10-29T10:00:00+01:00",
-   "last_at": "2026-10-29T00:00:00+01:00",
-   "parser": 2
   }
  ]
 }
