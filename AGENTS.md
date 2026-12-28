@@ -191,11 +191,15 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-22: 32% (8 product PRs, all the issue-worker's; 17 book). Raise it:
-  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-15 (NIM switch tail:
-  engine crash 11 runs, timeouts 9 runs), 12-18, 12-19 and 12-21 — every run that day was a data chore
-  (docs-keeper `chore(data): 1 active, 68 alerts`, parser-doctor and region-keeper `chore(data): 0 active`,
-  site-fixer data chores), so no product PR merged.
+  bookkeeping. Week to 2026-12-28: 3% (2 product PRs, both the issue-worker's — #561 fix(agent-tooling)
+  list workflow-change issues in the failure report on 12-22 and #564 test(shelters) node tests on
+  12-23; 57 docs/chore + reports). Raise it: ≥ 50%, ≥ 4 product PRs a week, no live day without a
+  merge. Failed days: 12-21, 12-24 → 12-28 with no product PR merged; confirmed cause on 12-27 →
+  12-28: gov.pl unreachable from the runners — Update data fails at "Scrape RCB" (`fetch failed`)
+  and holds every builder (parser-doctor nothing to parse, site-fixer/data chores only, docs-keeper
+  data chores, security-fixer reports only), and CI's live gov.pl smoke test leaves the issue-worker's
+  open PRs (parser-doctor fixture coverage, failure-ledger recording) unjudged; 12-21/12-24–12-26 run
+  logs not yet parsed, cause unconfirmed.
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
@@ -205,14 +209,19 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
   (2026-12-13): NIM limits requests per minute now, so a green run of seconds is a crash to read,
   not a skip.
 - Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
-  none and dispatches the issue-worker to the oldest (#513 site-designer, #516 test-improver, both
-  open since 12-18 and untaken: #513 touches docs/vendor/leaflet, vendored code — off-limits to agents,
-  needs Casper; #516 unstarted). Every dev-task is the team's: the issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
+  none and dispatches the issue-worker to the oldest (#513 Leaflet SRI hash → site-designer's paths,
+  vendored Leaflet — off-limits to agents, needs Casper; #516 workflow_change.py guard bypass tests
+  → test-improver's paths, unstarted; both open since 12-18). Every dev-task is the team's: the
+  issue-worker files its workflow part as a `workflow-change` issue and does the rest in its PR.
 - The issue-worker's improvement PR takes a product item of `process/improvements.md` (§ Tests,
   § Simpler upkeep) before a process-tooling item while both are open.
 - Reporters (daily-status, ci-doctor, security-auditor): name, in each report, the builder that should
   build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the
-  repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired live service is no cause (the Site check leaves it out since 12-13).
+  repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired
+  live service is no cause (the Site check leaves it out since 12-13).
+- Schedule: `process/schedule.json` gains one Monday extra run of issue-worker and parser-doctor so
+  builders retry once gov.pl is back after a `fetch failed` day (max 3 extra runs per agent per
+  week); review at the next retro — remove if two Mondays produce nothing.
 <!-- process:end -->
 
 ## Learned rules
