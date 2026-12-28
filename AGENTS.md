@@ -309,4 +309,8 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- process-doctor: never file a workflow-change issue that adds `id-token: write` or any `x: write` permission
+  line — the guard refuses it as a hard stop and closes the issue ("do not file again"); a workflow that needs
+  such a permission needs someone outside the agent loop [update.yml: `id-token: write` removed by workflow-change
+  #58; its 30 failed runs are in `process/failure-patterns.md` as `blocked`]
 <!-- reliability:end -->
