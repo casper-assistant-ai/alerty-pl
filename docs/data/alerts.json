@@ -3,6 +3,80 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - Zagrożenie z powietrza (28.12.)",
+   "date": "2026-12-28",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/brzozowski",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/jasielski",
+       "podkarpackie/krosnienski",
+       "podkarpackie/krosno",
+       "podkarpackie/lancucki",
+       "podkarpackie/leski",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przemyski",
+       "podkarpackie/przemysl",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski",
+       "podkarpackie/sanocki",
+       "podkarpackie/strzyzowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa podkarpackiego -powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski, jasielski, strzyżowski, brzozowski, Przemyśl, przemyski, sanocki, leski, Krosno, krośnieński, bieszczadzki."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "podkarpackie/bieszczadzki",
+     "podkarpackie/brzozowski",
+     "podkarpackie/debicki",
+     "podkarpackie/jaroslawski",
+     "podkarpackie/jasielski",
+     "podkarpackie/krosnienski",
+     "podkarpackie/krosno",
+     "podkarpackie/lancucki",
+     "podkarpackie/leski",
+     "podkarpackie/lubaczowski",
+     "podkarpackie/przemyski",
+     "podkarpackie/przemysl",
+     "podkarpackie/przeworski",
+     "podkarpackie/ropczycko-sedziszowski",
+     "podkarpackie/rzeszow",
+     "podkarpackie/rzeszowski",
+     "podkarpackie/sanocki",
+     "podkarpackie/strzyzowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-z-powietrza-2812",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2812",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "active",
+   "started_at": "2026-12-28T00:00:00+01:00",
+   "last_at": "2026-12-28T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - ćwiczenia z wykorzystaniem syren (pow. bolesławiecki)",
    "date": "2026-12-28",
    "category": "drill",
