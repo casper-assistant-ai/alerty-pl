@@ -3,6 +3,116 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - ćwiczenia z wykorzystaniem syren (pow. bolesławiecki)",
+   "date": "2026-12-28",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (28.12) w godz. 12-14 na terenie Bolesławca i gm. Osiecznica odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "dolnoslaskie"
+      ],
+      "powiaty": [
+       "dolnoslaskie/boleslawiecki"
+      ],
+      "whole": [],
+      "gminy": [
+       "Osiecznica"
+      ]
+     },
+     "region_text": "na terenie Bolesławca i gm. Osiecznica odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.\nAlert RCB o tej treści został wysłany do odbiorców na terenie powiatu bolesławieckiego (woj. dolnośląskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "dolnoslaskie"
+    ],
+    "powiaty": [
+     "dolnoslaskie/boleslawiecki"
+    ],
+    "whole": [],
+    "gminy": [
+     "Osiecznica"
+    ]
+   },
+   "id": "alert-rcb---cwiczenia-z-wykorzystaniem-syren-pow-boleslawiecki",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---cwiczenia-z-wykorzystaniem-syren-pow-boleslawiecki",
+   "intro": "",
+   "status": "active",
+   "started_at": "2026-12-28T00:00:00+01:00",
+   "last_at": "2026-12-28T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (27.12)",
+   "date": "2026-12-27",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie",
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/tomaszowski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc",
+       "podkarpackie/debicki",
+       "podkarpackie/jaroslawski",
+       "podkarpackie/lancucki",
+       "podkarpackie/lubaczowski",
+       "podkarpackie/przeworski",
+       "podkarpackie/ropczycko-sedziszowski",
+       "podkarpackie/rzeszow",
+       "podkarpackie/rzeszowski"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski\n- podkarpackiego - powiaty: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie",
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/tomaszowski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc",
+     "podkarpackie/debicki",
+     "podkarpackie/jaroslawski",
+     "podkarpackie/lancucki",
+     "podkarpackie/lubaczowski",
+     "podkarpackie/przeworski",
+     "podkarpackie/ropczycko-sedziszowski",
+     "podkarpackie/rzeszow",
+     "podkarpackie/rzeszowski"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-2712",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-2712",
+   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-27T00:00:00+01:00",
+   "last_at": "2026-12-27T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - zagrożenie atakiem z powietrza (26.12)",
    "date": "2026-12-26",
    "category": "air",
