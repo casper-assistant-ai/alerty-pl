@@ -71,7 +71,7 @@
    "id": "alert-rcb---zagrozenie-z-powietrza-2812",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2812",
    "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "active",
+   "status": "expired",
    "started_at": "2026-12-28T00:00:00+01:00",
    "last_at": "2026-12-28T00:00:00+01:00",
    "parser": 8
@@ -115,7 +115,7 @@
    "id": "alert-rcb---cwiczenia-z-wykorzystaniem-syren-pow-boleslawiecki",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---cwiczenia-z-wykorzystaniem-syren-pow-boleslawiecki",
    "intro": "",
-   "status": "active",
+   "status": "expired",
    "started_at": "2026-12-28T00:00:00+01:00",
    "last_at": "2026-12-28T00:00:00+01:00",
    "parser": 8
