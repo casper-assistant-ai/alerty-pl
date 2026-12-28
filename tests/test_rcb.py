@@ -1035,6 +1035,59 @@ class DrillCityGliwice(unittest.TestCase):
         self.assertEqual(started, "2026-12-02T09:00:00+01:00")
 
 
+class FixtureCoverage(unittest.TestCase):
+    """parser-doctor's clean bill, locked: every saved gov.pl page under tests/fixtures/ parses to
+    an alert whose category is one of air, drill, water, weather, ordnance, fire, chemical, other
+    with its TTL, and parsing the fixtures gains no new place in unmatched.json."""
+
+    def test_every_saved_page_parses_to_a_category_with_a_ttl(self):
+        allowed = {"air", "drill", "water", "weather", "ordnance", "fire", "chemical", "other"}
+        for name in sorted(os.listdir(FIX)):
+            if not name.endswith(".html"):
+                continue
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                self.assertIn(a["category"], allowed,
+                              f"{name}: unexpected category {a['category']!r}")
+                self.assertIn(a["category"], rcb.TTL,
+                              f"{name}: category {a['category']!r} has no TTL")
+
+    def test_every_saved_page_expires_after_its_category_ttl(self):
+        # a drill ends by its window instead, covered per page; the TTL of the other categories
+        # must still run out
+        for name in sorted(os.listdir(FIX)):
+            if not name.endswith(".html"):
+                continue
+            with self.subTest(page=name):
+                a = rcb.parse_detail(page(name), GAZ)
+                if a["category"] == "drill" or not a["date"]:
+                    continue
+                a.update(id=name, url="u", intro="")
+                start = dt.datetime.combine(dt.date.fromisoformat(a["date"]), dt.time(0, 0), rcb.TZ)
+                st, _, _ = rcb.status(a,
+                                      start + dt.timedelta(hours=rcb.TTL[a["category"]] + 26))
+                self.assertIn(st, ("ended", "expired"),
+                              f"{name}: still active after the {a['category']} TTL")
+
+    def test_fixtures_gain_no_new_place_in_unmatched_json(self):
+        """update() puts an alert into unmatched.json when it is not 'other', names no
+        voivodeship and is not 'cała polska'. Parsing the saved pages must not add a place
+        there: an alert the parser places nowhere covers the whole country ('całego kraju' or
+        'cała polska'), which is not a place."""
+        with open(os.path.join(ROOT, "docs/data/unmatched.json"), encoding="utf-8") as fh:
+            known = {it["id"] for it in json.load(fh)["items"]}
+        gained = []
+        for name in sorted(os.listdir(FIX)):
+            if not name.endswith(".html"):
+                continue
+            a = rcb.parse_detail(page(name), GAZ)
+            text = json.dumps(a, ensure_ascii=False).lower()
+            if (a["category"] != "other" and not a["regions"]["voivodeships"]
+                    and "cała polska" not in text and "całego kraju" not in text):
+                gained.append(a["id"])
+        self.assertEqual(set(gained) - known, set())
+
+
 if __name__ == "__main__":
     unittest.main()
 
