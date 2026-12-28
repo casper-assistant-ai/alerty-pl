@@ -15,11 +15,29 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-28",
-   "time": "2026-12-28T22:18:46Z",
-   "sha": "9b9b49b",
+   "version": "1.38.0",
+   "date": "2026-12-29",
+   "time": "2026-12-29T01:51:45+02:00",
+   "sha": "709d978",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "smoke",
+     "breaking": false,
+     "text": "warn and pass when gov.pl is unreachable (#814)",
+     "sha": "709d978",
+     "date": "2026-12-29",
+     "time": "2026-12-29T01:51:45+02:00"
+    },
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "add a Markdown blog with generated pages and sitemap (#813)",
+     "sha": "cb95169",
+     "date": "2026-12-29",
+     "time": "2026-12-29T01:41:11+02:00"
+    },
     {
      "type": "chore",
      "scope": "process",

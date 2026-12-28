@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.38.0 (2026-12-29)
+
+### feat
+
+- **site:** add a Markdown blog with generated pages and sitemap (#813) ([cb95169](https://github.com/casper-assistant-ai/alerty-pl/commit/cb95169))
 
 ### test
 
@@ -10,6 +14,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **smoke:** warn and pass when gov.pl is unreachable (#814) ([709d978](https://github.com/casper-assistant-ai/alerty-pl/commit/709d978))
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#749) ([65782d1](https://github.com/casper-assistant-ai/alerty-pl/commit/65782d1))
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#708) ([11cd232](https://github.com/casper-assistant-ai/alerty-pl/commit/11cd232))
 - **workflows:** models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-nano-omni-30b-a3b-reaso (#618) ([26565af](https://github.com/casper-assistant-ai/alerty-pl/commit/26565af))
