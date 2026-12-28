@@ -15,7 +15,11 @@ CSP_EMPTY = '<meta http-equiv="Content-Security-Policy" content="">'
 GOOD = f"""<!doctype html><html lang="pl"><head><meta charset="utf-8">
 {CSP}
 <meta name="viewport" content="width=device-width"><title>T</title>
-<meta name="description" content="Opis strony, także jako powiadomienia."></head>
+<meta name="description" content="Opis strony, także jako powiadomienia.">
+<link rel="canonical" href="https://alerty.klioba.com/">
+<meta property="og:title" content="T">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"></head>
 <body><header class="top"><a href="./">A</a></header><main><p>x<p>y<ul><li>a<li>b</ul></main></body></html>"""
 
 # every host a script of docs/ loads an image from or talks to, and what for. The Content-Security-Policy of

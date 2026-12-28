@@ -1,0 +1,45 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Jak korzystać z mapy alertów RCB",
+      "description": "Czym jest nieoficjalna mapa Alerty RCB, skąd bierze komunikaty i jak sprawdzić alerty na mapie, w historii, w analityce i na mapie schronów.",
+      "datePublished": "2026-12-28",
+      "inLanguage": "pl",
+      "mainEntityOfPage": "https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/",
+      "image": "https://alerty.klioba.com/og.png",
+      "author": {
+        "@type": "Organization",
+        "name": "Alerty RCB"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Alerty RCB"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Mapa alertów RCB",
+          "item": "https://alerty.klioba.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://alerty.klioba.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Jak korzystać z mapy alertów RCB",
+          "item": "https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/"
+        }
+      ]
+    }
+  ]
+}

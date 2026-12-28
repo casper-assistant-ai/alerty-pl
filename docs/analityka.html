@@ -4,14 +4,27 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n-title="title.analytics">Analityka Alertów RCB — ile, gdzie i kiedy</title>
-<meta name="description" content="Statystyki Alertów RCB w Polsce: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia.">
+<title data-i18n-title="title.analytics">Statystyki alertów RCB — ile, gdzie i kiedy</title>
+<meta name="description" content="Statystyki alertów RCB: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia od 2021 roku.">
+<link rel="canonical" href="https://alerty.klioba.com/analityka.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Statystyki alertów RCB — ile, gdzie i kiedy">
+<meta property="og:description" content="Statystyki alertów RCB: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia od 2021 roku.">
+<meta property="og:url" content="https://alerty.klioba.com/analityka.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Statystyki alertów RCB — ile, gdzie i kiedy">
+<meta name="twitter:description" content="Statystyki alertów RCB: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia od 2021 roku.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="ld/analityka.jsonld"></script>
 </head>
 <body>
 <header class="top">
@@ -33,7 +46,7 @@
 <main id="main" tabindex="-1">
   <div class="page-head">
     <div>
-      <h1 data-i18n="ana.h1">Analityka alertów</h1>
+      <h1 data-i18n="ana.h1">Analityka alertów RCB</h1>
       <p id="span-note" data-i18n="ana.lead">Ile Alertów RCB wysłano, gdzie i o jakiej porze.</p>
     </div>
     <div class="seg" role="group" aria-label="Okres" data-i18n-aria="ana.period" id="period">
@@ -82,6 +95,9 @@
     </section>
   </div>
 </main>
+<noscript>
+  <p lang="pl">Statystyki alertów RCB: liczba, miejsce i pora. Wykresy wczytują się po włączeniu JavaScriptu.</p>
+</noscript>
 <footer>
   <div class="in">
     <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, sprawdzane co 20 sekund; nowe alerty pojawiają się od razu, także jako</span> <a href="powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>

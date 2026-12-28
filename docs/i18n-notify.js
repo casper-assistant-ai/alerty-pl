@@ -3,8 +3,8 @@
 // The notifications themselves are written and sent by the server.
 i18nAdd({
   pl: {
-    "notif.meta": "Powiadomienia o Alertach RCB w Telegramie, e-mailem i w przeglądarce, w ciągu minuty od komunikatu na gov.pl. Wybierz województwa.",
-    "notif.h1": "Powiadomienia",
+    "notif.meta": "Otrzymuj alerty RCB w Telegramie, e-mailem lub w przeglądarce w ciągu minuty od komunikatu. Wybierz województwa.",
+    "notif.h1": "Powiadomienia o alertach RCB",
     "notif.lead": "Nowy Alert RCB przychodzi w ciągu minuty od komunikatu na gov.pl: serwer sprawdza go co 20 sekund. Wybierz obszar, a potem kanał. Strona jest nieoficjalna; prawdziwe Alerty RCB nadal przychodzą SMS-em.",
     "notif.area.h": "Obszar",
     "notif.area.sub": "Bez zaznaczenia: cała Polska. Alerty dla całego kraju przychodzą zawsze.",
@@ -36,7 +36,7 @@ i18nAdd({
   },
   en: {
     "notif.meta": "Notifications about RCB Alerts in Telegram, by e-mail and in the browser, within a minute of the announcement on gov.pl. Choose the voivodeships.",
-    "notif.h1": "Notifications",
+    "notif.h1": "RCB Alert notifications",
     "notif.lead": "A new RCB Alert arrives within a minute of the announcement on gov.pl: the server checks it every 20 seconds. Choose an area, then a channel. This site is unofficial; the real RCB Alerts still arrive by SMS.",
     "notif.area.h": "Area",
     "notif.area.sub": "Nothing ticked: all of Poland. Alerts for the whole country always arrive.",
@@ -68,7 +68,7 @@ i18nAdd({
   },
   uk: {
     "notif.meta": "Сповіщення про алерти RCB у Telegram, електронною поштою та в браузері, протягом хвилини після повідомлення на gov.pl. Оберіть воєводства.",
-    "notif.h1": "Сповіщення",
+    "notif.h1": "Сповіщення про алерти RCB",
     "notif.lead": "Новий алерт RCB надходить протягом хвилини після повідомлення на gov.pl: сервер перевіряє його кожні 20 секунд. Оберіть територію, а потім канал. Сайт неофіційний; справжні алерти RCB, як і раніше, приходять у SMS.",
     "notif.area.h": "Територія",
     "notif.area.sub": "Якщо нічого не вибрано: уся Польща. Алерти для всієї країни надходять завжди.",

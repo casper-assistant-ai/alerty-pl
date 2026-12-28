@@ -36,7 +36,7 @@ The blog is a set of Markdown files. You do not edit the HTML by hand.
    python3 -I scripts/build_blog.py
    ```
 
-   That writes `docs/blog/` (the list at `/blog/` and one folder per article) and rebuilds `docs/sitemap.xml`. The sitemap always includes the blog index and every article, so a new post is listed automatically. Then commit the Markdown file, any new image, and the generated files under `docs/blog/` and `docs/sitemap.xml`.
+   That writes `docs/blog/` (the list at `/blog/` and one folder per article) and rebuilds `docs/sitemap.xml`. The sitemap always includes the blog index and every article, with a `lastmod` date, so a new post is listed automatically. Then commit the Markdown file, any new image, and the generated files under `docs/blog/`, `docs/ld/` and `docs/sitemap.xml`.
 
 7. **What happens next.** After the change is on `main`, the **Update data** workflow publishes the `docs/` folder to GitHub Pages, which serves [alerty.klioba.com](https://alerty.klioba.com). You do not upload files by hand.
 

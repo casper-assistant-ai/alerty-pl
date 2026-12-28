@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://alerty.klioba.com/</loc></url>
-  <url><loc>https://alerty.klioba.com/historia.html</loc></url>
-  <url><loc>https://alerty.klioba.com/analityka.html</loc></url>
-  <url><loc>https://alerty.klioba.com/schrony.html</loc></url>
-  <url><loc>https://alerty.klioba.com/powiadomienia.html</loc></url>
-  <url><loc>https://alerty.klioba.com/porownaj.html</loc></url>
-  <url><loc>https://alerty.klioba.com/zmiany.html</loc></url>
-  <url><loc>https://alerty.klioba.com/blog/</loc></url>
+  <url><loc>https://alerty.klioba.com/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/historia.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/analityka.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/schrony.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/powiadomienia.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/porownaj.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://alerty.klioba.com/blog/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>

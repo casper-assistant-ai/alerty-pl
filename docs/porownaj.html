@@ -6,13 +6,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n-title="title.compare">Porównaj zdjęcia satelitarne — to samo miejsce w dwóch datach | Alerty RCB</title>
 <meta name="description" content="Dwie mapy obok siebie: to samo miejsce na zdjęciach satelitarnych Esri World Imagery Wayback z dwóch różnych dat. Przesuwanie i przybliżanie jednej mapy przesuwa drugą, np. przed i po powodzi w 2024 roku.">
+<link rel="canonical" href="https://alerty.klioba.com/porownaj.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Porównaj zdjęcia satelitarne — to samo miejsce w dwóch datach | Alerty RCB">
+<meta property="og:description" content="Dwie mapy obok siebie: to samo miejsce na zdjęciach satelitarnych Esri World Imagery Wayback z dwóch różnych dat. Przesuwanie i przybliżanie jednej mapy przesuwa drugą, np. przed i po powodzi w 2024 roku.">
+<meta property="og:url" content="https://alerty.klioba.com/porownaj.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Porównaj zdjęcia satelitarne — to samo miejsce w dwóch datach | Alerty RCB">
+<meta name="twitter:description" content="Dwie mapy obok siebie: to samo miejsce na zdjęciach satelitarnych Esri World Imagery Wayback z dwóch różnych dat. Przesuwanie i przybliżanie jednej mapy przesuwa drugą, np. przed i po powodzi w 2024 roku.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="ld/porownaj.jsonld"></script>
 </head>
 <body>
 <header class="top">
@@ -60,6 +73,9 @@
     <p class="base-note mono" id="cmp-note" role="status"></p>
   </section>
 </main>
+<noscript>
+  <p lang="pl">Porównanie zdjęć satelitarnych tego samego miejsca w dwóch datach. Mapy wymagają JavaScriptu.</p>
+</noscript>
 <footer>
   <div class="in">
     <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.imagery">Zdjęcia satelitarne i lotnicze:</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> <span data-i18n="foot.imageryMeta">(Esri, Maxar/Vantor, Airbus, Earthstar Geographics, GUGiK). Lista dat to wydania archiwum Esri, w których to miejsce wyglądało inaczej; datę wykonania zdjęcia środka widoku podaje opis pod listą.</span> <span data-i18n="foot.mapDot">Mapa</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.compareUrl">. Adres strony zawiera środek, przybliżenie i obie daty, więc można go wysłać jako link do tego samego porównania.</span></p>

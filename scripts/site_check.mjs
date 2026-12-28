@@ -71,6 +71,7 @@ const MARKUP = `(() => { const p = [];
 export const PAGES = [
   { path: "", name: "Mapa", check: `(() => { const p = [];
       if (document.querySelectorAll("#map path.pow, .leaflet-interactive").length < 300) p.push("map: powiaty not drawn");
+      if (!document.querySelector("h1")) p.push("home page has no h1");
       if (!document.querySelector("#active li")) p.push("list of active alerts is empty");
       if (!document.querySelector("#brush") || !document.querySelector("#spark path")) p.push("period picker is missing");
       return p; })()` },
@@ -139,10 +140,18 @@ export const PAGES = [
   { path: "blog/", name: "Blog", check: `(() => { const p = [];
       if (!document.querySelector(".blog-list li a")) p.push("blog list is empty");
       if (!document.querySelector('link[rel=canonical]')) p.push("blog index has no canonical URL");
+      if (document.querySelector('script[src*="leaflet"]')) p.push("blog index loads Leaflet");
       return p; })()` },
   { path: "blog/jak-korzystac-z-mapy-alertow/", name: "Blog, wpis", check: `(() => { const p = [];
       if (!document.querySelector(".blog-article h1")) p.push("blog article has no heading");
       if (!document.querySelector('link[rel=canonical]')) p.push("blog article has no canonical URL");
+      if (document.querySelector('script[src*="leaflet"]')) p.push("blog article loads Leaflet");
+      return p; })()` },
+  { path: "404.html", name: "404", check: `(() => { const p = [];
+      if (!document.querySelector("h1")) p.push("404 has no heading");
+      if (!document.querySelector('a[href="./"]') || !document.querySelector('a[href="historia.html"]')
+          || !document.querySelector('a[href="schrony.html"]') || !document.querySelector('a[href="blog/"]'))
+        p.push("404 is missing a link to the map, history, shelters or blog");
       return p; })()` },
 ];
 // Every page again in English and Ukrainian (?lang=en|uk, docs/i18n*.js): <html lang> follows the choice and no
@@ -168,7 +177,7 @@ export const langCheck = (code) => `(() => { const p = [];
       return p; })()`;
 const LANG_PAGES = ["", "historia.html", "analityka.html", "schrony.html?lat=52.2297&lon=21.0122", "powiadomienia.html", "zmiany.html",
   "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24", "blog/",
-  "blog/jak-korzystac-z-mapy-alertow/"];
+  "blog/jak-korzystac-z-mapy-alertow/", "404.html"];
 for (const code of ["en", "uk"]) for (const path of LANG_PAGES) {
   PAGES.push({ path: path + (path.includes("?") ? "&" : "?") + "lang=" + code, name: (path.split(/[.?]/)[0] || "index") + " · " + code.toUpperCase(), check: langCheck(code) });
 }

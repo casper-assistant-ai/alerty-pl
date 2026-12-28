@@ -45,7 +45,8 @@ class Checker(HTMLParser):
         self.in_head = False
         self.head_seen = False
         self.raw: str | None = None
-        self.has = {"lang": False, "title": False, "description": False, "viewport": False}
+        self.has = {"lang": False, "title": False, "description": False, "viewport": False,
+                    "canonical": False, "manifest": False, "og": False, "twitter": False}
         self.csp: str | None = None
 
     def bad(self, msg: str) -> None:
@@ -92,6 +93,14 @@ class Checker(HTMLParser):
             self.has["description"] = True
         if tag == "meta" and a.get("name") == "viewport":
             self.has["viewport"] = True
+        if tag == "link" and (a.get("rel") or "").lower() == "canonical" and (a.get("href") or "").strip():
+            self.has["canonical"] = True
+        if tag == "link" and (a.get("rel") or "").lower() == "manifest" and (a.get("href") or "").strip():
+            self.has["manifest"] = True
+        if tag == "meta" and (a.get("property") or "") == "og:title" and (a.get("content") or "").strip():
+            self.has["og"] = True
+        if tag == "meta" and (a.get("name") or "") == "twitter:card" and (a.get("content") or "").strip():
+            self.has["twitter"] = True
         # only one in <head> counts: everything above a policy further down the page loads unchecked
         if (tag == "meta" and self.in_head and (a.get("http-equiv") or "").lower() == "content-security-policy"
                 and (a.get("content") or "").strip()):
@@ -124,7 +133,9 @@ class Checker(HTMLParser):
         for t, line in self.stack:
             self.bad(f"<{t}> from line {line} is never closed")
         for k, msg in (("lang", "<html> has no lang"), ("title", "no <title>"),
-                       ("description", 'no <meta name="description">'), ("viewport", 'no <meta name="viewport">')):
+                       ("description", 'no <meta name="description">'), ("viewport", 'no <meta name="viewport">'),
+                       ("canonical", 'no <link rel="canonical">'), ("manifest", 'no <link rel="manifest">'),
+                       ("og", 'no <meta property="og:title">'), ("twitter", 'no <meta name="twitter:card">')):
             if not self.has[k]:
                 self.problems.append((1, msg))
         if self.csp is None:

@@ -15,9 +15,12 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import shutil
+import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,16 +46,18 @@ ICON = (
     "%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E"
     "%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E"
 )
+OG_IMAGE = f"{SITE}/og.png"
+# zmiany.html is a technical changelog: noindex, and left out of the sitemap.
 SITE_PAGES = [
-    ("/", None),
-    ("/historia.html", None),
-    ("/analityka.html", None),
-    ("/schrony.html", None),
-    ("/powiadomienia.html", None),
-    ("/porownaj.html", None),
-    ("/zmiany.html", None),
-    ("/blog/", None),
+    ("/", "docs/index.html"),
+    ("/historia.html", "docs/historia.html"),
+    ("/analityka.html", "docs/analityka.html"),
+    ("/schrony.html", "docs/schrony.html"),
+    ("/powiadomienia.html", "docs/powiadomienia.html"),
+    ("/porownaj.html", "docs/porownaj.html"),
+    ("/blog/", "docs/blog/index.html"),
 ]
+LD = ROOT / "docs" / "ld"
 
 
 class BlogError(Exception):
@@ -280,9 +285,25 @@ def footer(prefix: str) -> str:
 <script src="{prefix}blog.js" defer></script>"""
 
 
+def git_lastmod(rel: str) -> str:
+    """The date of the last commit that touched the file; today while the file is still uncommitted."""
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--", rel], cwd=ROOT, check=False, capture_output=True, text=True,
+    ).stdout.strip()
+    if dirty:
+        return datetime.now(UTC).date().isoformat()
+    logged = subprocess.run(
+        ["git", "log", "-1", "--format=%cs", "--", rel], cwd=ROOT, check=False, capture_output=True, text=True,
+    ).stdout.strip()
+    return logged or datetime.now(UTC).date().isoformat()
+
+
 def head(*, title: str, description: str, canonical: str, prefix: str, i18n_title: str | None,
-         og_type: str) -> str:
+         og_type: str, ld_href: str) -> str:
     title_attr = f' data-i18n-title="{i18n_title}"' if i18n_title else ""
+    t = html.escape(title, quote=True)
+    d = html.escape(description, quote=True)
+    c = html.escape(canonical, quote=True)
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -290,19 +311,26 @@ def head(*, title: str, description: str, canonical: str, prefix: str, i18n_titl
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title{title_attr}>{html.escape(title)}</title>
-<meta name="description" content="{html.escape(description, quote=True)}">
-<link rel="canonical" href="{html.escape(canonical, quote=True)}">
+<meta name="description" content="{d}">
+<link rel="canonical" href="{c}">
 <meta property="og:type" content="{og_type}">
-<meta property="og:title" content="{html.escape(title, quote=True)}">
-<meta property="og:description" content="{html.escape(description, quote=True)}">
-<meta property="og:url" content="{html.escape(canonical, quote=True)}">
+<meta property="og:title" content="{t}">
+<meta property="og:description" content="{d}">
+<meta property="og:url" content="{c}">
+<meta property="og:image" content="{OG_IMAGE}">
 <meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{t}">
+<meta name="twitter:description" content="{d}">
+<meta name="twitter:image" content="{OG_IMAGE}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="{prefix}fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{prefix}style.css">
+<link rel="manifest" href="{prefix}manifest.webmanifest">
 <link rel="icon" href="{ICON}">
+<script type="application/ld+json" src="{html.escape(ld_href, quote=True)}"></script>
 </head>"""
 
 
@@ -321,7 +349,7 @@ def index_page(posts: list[dict[str, str]]) -> str:
     canonical = f"{SITE}/blog/"
     return (
         head(title=title, description=desc, canonical=canonical, prefix="../",
-             i18n_title="title.blog", og_type="website")
+             i18n_title="title.blog", og_type="website", ld_href="../ld/blog.jsonld")
         + "\n<body>\n"
         + chrome("../", "blog")
         + f"""
@@ -336,6 +364,9 @@ def index_page(posts: list[dict[str, str]]) -> str:
       {listing}
   </ol>
 </main>
+<noscript>
+  <p lang="pl">Blog Alerty RCB: teksty o mapie alertów. Lista wpisów jest w HTML; do pełnego działania strony potrzebny jest JavaScript.</p>
+</noscript>
 """
         + footer("../")
         + "\n</body>\n</html>\n"
@@ -349,7 +380,7 @@ def article_page(post: dict[str, str]) -> str:
     canonical = f'{SITE}/blog/{post["slug"]}/'
     return (
         head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
-             i18n_title=None, og_type="article")
+             i18n_title=None, og_type="article", ld_href=f'../../ld/blog-{post["slug"]}.jsonld')
         + "\n<body>\n"
         + chrome(prefix, "blog")
         + f"""
@@ -367,6 +398,9 @@ def article_page(post: dict[str, str]) -> str:
     </div>
   </article>
 </main>
+<noscript>
+  <p lang="pl">Artykuł bloga Alerty RCB. Treść jest w HTML; mapa alertów wymaga JavaScriptu.</p>
+</noscript>
 """
         + footer(prefix)
         + "\n</body>\n</html>\n"
@@ -375,8 +409,10 @@ def article_page(post: dict[str, str]) -> str:
 
 def sitemap(posts: list[dict[str, str]]) -> str:
     urls = []
-    for path, _ in SITE_PAGES:
-        urls.append(f"  <url><loc>{SITE}{path}</loc></url>")
+    for path, rel in SITE_PAGES:
+        urls.append(
+            f"  <url><loc>{SITE}{path}</loc><lastmod>{git_lastmod(rel)}</lastmod></url>"
+        )
     for p in posts:
         urls.append(
             f'  <url><loc>{SITE}/blog/{p["slug"]}/</loc>'
@@ -391,14 +427,57 @@ def sitemap(posts: list[dict[str, str]]) -> str:
     )
 
 
+def blog_index_ld() -> str:
+    data = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE}/blog/"},
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def article_ld(post: dict[str, str]) -> str:
+    url = f'{SITE}/blog/{post["slug"]}/'
+    data = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Article",
+                "headline": post["title"],
+                "description": post["description"],
+                "datePublished": post["date"],
+                "inLanguage": "pl",
+                "mainEntityOfPage": url,
+                "image": OG_IMAGE,
+                "author": {"@type": "Organization", "name": "Alerty RCB"},
+                "publisher": {"@type": "Organization", "name": "Alerty RCB"},
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": f"{SITE}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE}/blog/"},
+                    {"@type": "ListItem", "position": 3, "name": post["title"], "item": url},
+                ],
+            },
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 def planned(posts: list[dict[str, str]] | None = None) -> dict[Path, str]:
     posts = posts if posts is not None else load_posts()
     files = {
         OUT / "index.html": index_page(posts),
         SITEMAP: sitemap(posts),
+        LD / "blog.jsonld": blog_index_ld(),
     }
     for p in posts:
         files[OUT / p["slug"] / "index.html"] = article_page(p)
+        files[LD / f'blog-{p["slug"]}.jsonld'] = article_ld(p)
     return files
 
 
@@ -437,6 +516,11 @@ def write(posts: list[dict[str, str]] | None = None) -> None:
                 extra.unlink()
     elif img_dir.exists():
         shutil.rmtree(img_dir)
+    wanted_ld = {LD / "blog.jsonld", *(LD / f'blog-{p["slug"]}.jsonld' for p in (posts or load_posts()))}
+    if LD.is_dir():
+        for extra in LD.glob("blog*.jsonld"):
+            if extra not in wanted_ld:
+                extra.unlink()
 
 
 def check() -> list[str]:
@@ -458,6 +542,11 @@ def check() -> list[str]:
     for dest, src in image_targets().items():
         if not dest.is_file() or dest.read_bytes() != src.read_bytes():
             problems.append(f"stale {dest.relative_to(ROOT)}; run python3 -I scripts/build_blog.py")
+    wanted_ld = {LD / "blog.jsonld", *(LD / f'blog-{p["slug"]}.jsonld' for p in load_posts())}
+    if LD.is_dir():
+        for extra in LD.glob("blog*.jsonld"):
+            if extra not in wanted_ld:
+                problems.append(f"extra {extra.relative_to(ROOT)}")
     return problems
 
 
