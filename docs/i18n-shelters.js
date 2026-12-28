@@ -2,7 +2,8 @@
 // Alerty RCB — the texts of the shelter page (schrony.html, shelters.js) in PL / EN / UK.
 i18nAdd({
   pl: {
-    "shel.meta": "Mapa ponad 88 tysięcy punktów schronienia w Polsce z oficjalnych danych Państwowej Straży Pożarnej. Podaj swoją lokalizację lub adres, zobacz najbliższe schronienia z odległością i włącz nawigację w Google Maps, Apple Maps lub Waze.",
+    "shel.meta": "Mapa ponad 88 tys. punktów schronienia w Polsce (dane PSP). Znajdź najbliższy schron lub ukrycie i wyznacz trasę.",
+    "shel.h1": "Schrony i punkty schronienia w Polsce — znajdź najbliższe miejsce schronienia",
     "shel.aria.wrap": "Mapa schronień",
     "shel.aria.map": "Mapa punktów schronienia w Polsce",
     "shel.locate": "Znajdź najbliższe schronienie",
@@ -67,7 +68,8 @@ i18nAdd({
     "shel.route.drive": "trasa samochodem"
   },
   en: {
-    "shel.meta": "A map of more than 88 thousand shelter points in Poland from the official data of the State Fire Service. Give your location or an address, see the nearest shelters with their distance and start navigation in Google Maps, Apple Maps or Waze.",
+    "shel.meta": "A map of more than 88 thousand shelter points in Poland (State Fire Service data). Find the nearest shelter or hiding place and get directions.",
+    "shel.h1": "Shelters and shelter points in Poland — find the nearest place of refuge",
     "shel.aria.wrap": "Shelter map",
     "shel.aria.map": "Map of shelter points in Poland",
     "shel.locate": "Find the nearest shelter",
@@ -132,7 +134,8 @@ i18nAdd({
     "shel.route.drive": "driving route"
   },
   uk: {
-    "shel.meta": "Мапа понад 88 тисяч пунктів сховищ у Польщі з офіційних даних Державної пожежної охорони. Вкажіть своє місцезнаходження або адресу, перегляньте найближчі сховища з відстанню й увімкніть навігацію в Google Maps, Apple Maps або Waze.",
+    "shel.meta": "Мапа понад 88 тис. пунктів сховищ у Польщі (дані Державної пожежної охорони). Знайдіть найближче сховище або укриття і прокладіть маршрут.",
+    "shel.h1": "Сховища і пункти сховищ у Польщі — знайдіть найближче місце схову",
     "shel.aria.wrap": "Мапа сховищ",
     "shel.aria.map": "Мапа пунктів сховищ у Польщі",
     "shel.locate": "Знайти найближче сховище",

@@ -19,10 +19,12 @@ const PAGES = ["", "?dzien=2025-09-10", "?podklad=esri", "historia.html", "histo
   "analityka.html", "analityka.html?okres=all", "powiadomienia.html", "schrony.html?lat=52.2297&lon=21.0122",
   "schrony.html", "zmiany.html", "?podklad=esri&srodek=50.5650,17.9650&zoom=15&zdjecie=2025-04-24",
   "?od=2024-09-12&do=2024-09-20&podklad=sentinel&srodek=50.7500,17.6100&zoom=13",
-  "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24"];
+  "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24",
+  "blog/", "blog/jak-korzystac-z-mapy-alertow/", "404.html"];
 // the English and Ukrainian texts are longer or shorter than the Polish: every page again in both (docs/i18n*.js)
 for (const code of ["en", "uk"]) for (const path of ["", "historia.html", "analityka.html", "powiadomienia.html",
-  "schrony.html?lat=52.2297&lon=21.0122", "zmiany.html", "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24"]) {
+  "schrony.html?lat=52.2297&lon=21.0122", "zmiany.html", "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24",
+  "blog/", "blog/jak-korzystac-z-mapy-alertow/", "404.html"]) {
   PAGES.push(path + (path.includes("?") ? "&" : "?") + "lang=" + code);
 }
 const VIEWPORTS = [

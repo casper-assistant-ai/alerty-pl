@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jak korzystać z mapy alertów RCB — Alerty RCB</title>
+<meta name="description" content="Czym jest nieoficjalna mapa Alerty RCB, skąd bierze komunikaty i jak sprawdzić alerty na mapie, w historii, w analityce i na mapie schronów.">
+<link rel="canonical" href="https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Jak korzystać z mapy alertów RCB — Alerty RCB">
+<meta property="og:description" content="Czym jest nieoficjalna mapa Alerty RCB, skąd bierze komunikaty i jak sprawdzić alerty na mapie, w historii, w analityce i na mapie schronów.">
+<meta property="og:url" content="https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jak korzystać z mapy alertów RCB — Alerty RCB">
+<meta name="twitter:description" content="Czym jest nieoficjalna mapa Alerty RCB, skąd bierze komunikaty i jak sprawdzić alerty na mapie, w historii, w analityce i na mapie schronów.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../../ld/blog-jak-korzystac-z-mapy-alertow.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Przejdź do treści</a>
+  <a class="logo" href="../../"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Strony" data-i18n-aria="nav.tabs">
+    <a href="../../" data-i18n="tab.map">Mapa</a>
+    <a href="../../schrony.html" data-i18n="tab.shelters">Schrony</a>
+    <a href="../../historia.html" data-i18n="tab.history">Historia</a>
+    <a href="../../analityka.html" data-i18n="tab.analytics">Analityka</a>
+    <a href="../../powiadomienia.html" data-i18n="tab.notify">Powiadomienia</a>
+    <a href="../../blog/" aria-current="page" data-i18n="tab.blog">Blog</a>
+    <a href="../../zmiany.html" data-i18n="tab.changes">Zmiany</a>
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">źródło: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Język" data-i18n-aria="nav.langs"><a href="?lang=pl" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl" aria-current="true">PL</a><a href="?lang=en" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en">EN</a><a href="?lang=uk" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Ładowanie…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" tabindex="-1">
+  <article class="blog-article" lang="pl">
+    <p class="blog-back"><a href="../" data-i18n="blog.back">Wszystkie wpisy</a></p>
+    <div class="page-head">
+      <div>
+        <h1>Jak korzystać z mapy alertów RCB</h1>
+        <p class="blog-date mono"><time datetime="2026-12-28">2026-12-28</time></p>
+      </div>
+    </div>
+    <div class="blog-body sheet">
+<p>Alerty RCB (<a href="https://alerty.klioba.com">alerty.klioba.com</a>) to nieoficjalna mapa Polski z komunikatami Rządowego Centrum Bezpieczeństwa. Pokazuje alerty tak, jak publikuje je <a href="https://www.gov.pl/web/rcb/komunikaty">gov.pl/web/rcb/komunikaty</a>. Oficjalnym kanałem pozostają Alerty RCB w telefonie i komunikaty służb.</p>
+<h2>Co jest na stronie</h2>
+<p>Na stronie głównej jest mapa powiatów. Kolor oznacza rodzaj alertu w wybranym okresie: między innymi zagrożenie z powietrza, pogodę, wodę niezdatną do picia, ćwiczenia syren, niewybuchy i pożary. Obok mapy widać alerty aktywne teraz oraz listę z ostatnich siedmiu dni.</p>
+<p>Pozostałe strony uzupełniają mapę:</p>
+<ul><li><a href="../../historia.html">Historia</a> — archiwum komunikatów od 2021 roku, z wyszukiwaniem i filtrami.</li><li><a href="../../analityka.html">Analityka</a> — wykresy: ile alertów, gdzie i o jakiej porze.</li><li><a href="../../schrony.html">Schrony</a> — punkty schronienia z danych Państwowej Straży Pożarnej i najbliższe miejsca względem wskazanego punktu.</li><li><a href="../../powiadomienia.html">Powiadomienia</a> — zapis na Telegram, e-mail albo powiadomienia w przeglądarce dla wybranych województw.</li><li><a href="../../porownaj.html">Porównaj daty</a> — dwa zdjęcia satelitarne tego samego miejsca z różnych dni.</li></ul>
+<p>Interfejs jest po polsku, angielsku i ukraińsku. Treść komunikatów RCB zostaje w oryginale, po polsku.</p>
+<h2>Jak korzystać z mapy</h2>
+<ol><li>Otwórz <a href="../../">mapę</a>. Przycisk <strong>Live</strong> zostawia tylko alerty aktywne w tej chwili. Przyciski <strong>24 h</strong>, <strong>7 dni</strong>, <strong>30 dni</strong>, <strong>rok</strong> i <strong>wszystko</strong> zmieniają okres; można też ustawić daty <strong>od</strong> i <strong>do</strong>.</li><li>Kliknij kategorię w legendzie, żeby zobaczyć tylko jeden rodzaj alertu. Ponowne kliknięcie przywraca wszystkie.</li><li>Przybliż mapę i przesuń ją. Wyszukiwarka miejsc przyjmuje współrzędne, adres albo polski kod pocztowy.</li><li>Przełącz podkład: zwykła mapa, zdjęcia Esri World Imagery Wayback, Sentinel-2 albo obraz NASA z ostatniego dnia okresu. Pole <strong>Pożary (NASA FIRMS)</strong> dokłada wykryte pożary z tego dnia.</li><li>Adres w pasku przeglądarki zapisuje widok, więc można go wysłać jako link.</li></ol>
+<p>W razie zagrożenia stosuj się do komunikatów służb i do Alertów RCB w telefonie. Ta strona pomaga zobaczyć, gdzie i kiedy opublikowano komunikat; nie zastępuje oficjalnego ostrzeżenia.</p>
+    </div>
+  </article>
+</main>
+<noscript>
+  <p lang="pl">Artykuł bloga Alerty RCB. Treść jest w HTML; mapa alertów wymaga JavaScriptu.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, sprawdzane co 20 sekund; nowe alerty pojawiają się od razu, także jako</span> <a href="../../powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
+    <p><span data-i18n="foot.builtBy">Stronę rozwijają i utrzymują agenci</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">kod i historia ich pracy</a><span data-i18n="foot.mapColon">. Mapa:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, krój: IBM Plex.</span>
+    <a class="mono" id="ver" href="../../zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../../i18n.js" defer></script>
+<script src="../../i18n-blog.js" defer></script>
+<script src="../../common.js" defer></script>
+<script src="../../blog.js" defer></script>
+</body>
+</html>

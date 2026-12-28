@@ -27,7 +27,7 @@ function load({ search = "", store = {}, doc } = {}) {
     "[data-i18n-tip]": [{ dataset: { i18nTip: "map.prev" } }],
   };
   const title = { dataset: { i18nTitle: "title.map" } };
-  const d = doc || { documentElement: {}, title: "Alerty RCB — mapa alertów w Polsce",
+  const d = doc || { documentElement: {}, title: "Alert RCB dzisiaj — mapa alertów RCB w Polsce",
     querySelector: (s) => (s === "title[data-i18n-title]" ? title : null),
     querySelectorAll: (s) => els[s] || [] };
   const store0 = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
@@ -56,7 +56,7 @@ test("the three dictionaries have the same keys and no empty text", () => {
 });
 
 test("every marked element of every page names a key of all three dictionaries", () => {
-  assert.equal(PAGES.length, 7);
+  assert.equal(PAGES.length, 8);
   for (const f of PAGES) {
     const html = read("docs/" + f);
     const used = [...text(html, /data-i18n(?:-aria|-title|-param-\w+)?="([^"]+)"/g)].map((m) => m[1]);
@@ -153,7 +153,7 @@ test("applyI18n(): a page that chose no language keeps its text, the switcher st
   const { RCB, d, els } = load({ search: "?zoom=7" });
   assert.equal(RCB.applyI18n(d), "pl");
   assert.equal(d.documentElement.lang, undefined);
-  assert.equal(d.title, "Alerty RCB — mapa alertów w Polsce");
+  assert.equal(d.title, "Alert RCB dzisiaj — mapa alertów RCB w Polsce");
   assert.equal(els["[data-i18n]"][0].textContent, undefined);
   assert.equal(els["[data-i18n-tip]"][0].title, undefined); // the Polish title of the HTML stays
   const [pl, en, uk] = els["nav.langs a[data-lang]"];
@@ -166,7 +166,7 @@ test("applyI18n(): ?lang=uk translates the chrome, sets <html lang> and <title>,
   const { RCB, d, els, store } = load({ search: "?lang=uk&srodek=52,21" });
   assert.equal(RCB.applyI18n(d), "uk");
   assert.equal(d.documentElement.lang, "uk");
-  assert.equal(d.title, "Алерти RCB — мапа алертів Польщі");
+  assert.equal(d.title, "Алерт RCB сьогодні — мапа алертів RCB у Польщі");
   const [src, tab] = els["[data-i18n]"];
   assert.equal(src.textContent, "джерело: Державна пожежна охорона, dane.gov.pl"); // {name} from data-i18n-param-name
   assert.equal(tab.textContent, "Мапа");
@@ -230,6 +230,25 @@ test("the shared helpers speak the page's language: categories, months, regions,
   assert.equal(en.duration(ago(3 * 24 * 60)), "3 days");
   assert.equal(uk.duration(ago(5 * 24 * 60)), "5 днів");
   assert.equal(pl.duration(ago(2 * 24 * 60)), "2 dni");
+});
+
+test("blog pages keep the shared chrome in all three languages", () => {
+  const files = ["docs/blog/index.html", ...readdirSync(new URL("../docs/blog", import.meta.url))
+    .filter((f) => f !== "index.html" && f !== "images")
+    .map((f) => `docs/blog/${f}/index.html`)];
+  assert.ok(files.length >= 2, "blog index and at least one article");
+  for (const f of files) {
+    const html = read(f);
+    const prefix = f === "docs/blog/index.html" ? "../" : "../../";
+    const i18nAt = html.indexOf(`src="${prefix}i18n.js" defer`);
+    const blogAt = html.indexOf(`src="${prefix}i18n-blog.js" defer`);
+    const commonAt = html.indexOf(`src="${prefix}common.js" defer`);
+    assert.ok(i18nAt >= 0 && blogAt > i18nAt && commonAt > blogAt, `${f}: i18n.js, i18n-blog.js, common.js`);
+    const used = [...text(html, /data-i18n(?:-aria|-title|-param-\w+)?="([^"]+)"/g)].map((m) => m[1]);
+    for (const k of used) for (const c of CODES) assert.ok(i18n[c][k] !== undefined, `${f}: ${c} has no ${k}`);
+    assert.match(html, /<nav class="tabs"[^>]*>[\s\S]*data-i18n="tab.blog"/);
+    assert.match(html, /<link rel="canonical" href="https:\/\/alerty\.klioba\.com\/blog\//);
+  }
 });
 
 test("lang(): with no choice in the URL or kept, the first of the browser's languages the site has", () => {

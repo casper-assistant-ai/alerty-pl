@@ -15,7 +15,11 @@ CSP_EMPTY = '<meta http-equiv="Content-Security-Policy" content="">'
 GOOD = f"""<!doctype html><html lang="pl"><head><meta charset="utf-8">
 {CSP}
 <meta name="viewport" content="width=device-width"><title>T</title>
-<meta name="description" content="Opis strony, także jako powiadomienia."></head>
+<meta name="description" content="Opis strony, także jako powiadomienia.">
+<link rel="canonical" href="https://alerty.klioba.com/">
+<meta property="og:title" content="T">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"></head>
 <body><header class="top"><a href="./">A</a></header><main><p>x<p>y<ul><li>a<li>b</ul></main></body></html>"""
 
 # every host a script of docs/ loads an image from or talks to, and what for. The Content-Security-Policy of
@@ -70,10 +74,10 @@ def local_api() -> str:
 
 class HtmlCheck(unittest.TestCase):
     def test_site_pages_are_clean(self):
-        pages = sorted((ROOT / "docs").glob("*.html"))
+        pages = sorted([*(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html")])
         self.assertTrue(pages)
         for page in pages:
-            with self.subTest(page=page.name):
+            with self.subTest(page=str(page.relative_to(ROOT / "docs"))):
                 self.assertEqual(html_check.check(page.read_text(encoding="utf-8")), [])
 
     def test_broken_meta_of_0423ed9_is_caught(self):
@@ -124,10 +128,10 @@ class HtmlCheck(unittest.TestCase):
         # the README's address is read, not copied, and may only be a loopback address: the README cannot widen the policy
         local = local_api()
         self.assertRegex(local, r"^http://127\.0\.0\.1:\d+$")
-        pages = sorted((ROOT / "docs").glob("*.html"))
+        pages = sorted([*(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html")])
         self.assertTrue(pages)
         for page in pages:
-            with self.subTest(page=page.name):
+            with self.subTest(page=str(page.relative_to(ROOT / "docs"))):
                 p = html_check.policy(page.read_text(encoding="utf-8"))
                 self.assertEqual(p.get("default-src"), {"'self'"})
                 self.assertEqual(p.get("script-src"), {"'self'"})  # no inline script and no eval

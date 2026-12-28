@@ -3,8 +3,8 @@
 "use strict";
 i18nAdd({
   pl: {
-    "ana.desc": "Statystyki Alertów RCB w Polsce: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia.",
-    "ana.h1": "Analityka alertów",
+    "ana.desc": "Statystyki alertów RCB: liczba alertów w czasie, województwa, powiaty, rodzaje zagrożeń i pory dnia od 2021 roku.",
+    "ana.h1": "Analityka alertów RCB",
     "ana.lead": "Ile Alertów RCB wysłano, gdzie i o jakiej porze.",
     "ana.archive.one": "Ile Alertów RCB wysłano, gdzie i o jakiej porze. Archiwum: {n} alert od {date}.",
     "ana.archive.few": "Ile Alertów RCB wysłano, gdzie i o jakiej porze. Archiwum: {n} alerty od {date}.",
@@ -57,7 +57,7 @@ i18nAdd({
   },
   en: {
     "ana.desc": "RCB Alerts statistics for Poland: the number of alerts over time, voivodeships, counties, types of threat and times of day.",
-    "ana.h1": "Alert analytics",
+    "ana.h1": "RCB Alerts analytics",
     "ana.lead": "How many RCB Alerts were sent, where and at what time.",
     "ana.archive.one": "How many RCB Alerts were sent, where and at what time. Archive: {n} alert since {date}.",
     "ana.archive.few": "How many RCB Alerts were sent, where and at what time. Archive: {n} alerts since {date}.",
@@ -110,7 +110,7 @@ i18nAdd({
   },
   uk: {
     "ana.desc": "Статистика алертів RCB у Польщі: кількість алертів у часі, воєводства, повіти, види загроз і час доби.",
-    "ana.h1": "Аналітика алертів",
+    "ana.h1": "Аналітика алертів RCB",
     "ana.lead": "Скільки алертів RCB надіслано, де і о котрій годині.",
     "ana.archive.one": "Скільки алертів RCB надіслано, де і о котрій годині. Архів: {n} алерт від {date}.",
     "ana.archive.few": "Скільки алертів RCB надіслано, де і о котрій годині. Архів: {n} алерти від {date}.",

@@ -3,8 +3,8 @@
 "use strict";
 i18nAdd({
   pl: {
-    "hist.desc": "Archiwum wszystkich Alertów RCB z gov.pl: daty, rodzaje zagrożeń, województwa i powiaty. Filtrowanie i wyszukiwanie.",
-    "hist.h1": "Historia alertów",
+    "hist.desc": "Archiwum wszystkich alertów RCB od 2021 roku: daty, rodzaje zagrożeń, województwa i powiaty. Wyszukiwanie i filtrowanie komunikatów.",
+    "hist.h1": "Archiwum alertów RCB",
     "hist.lead": "Każdy Alert RCB opublikowany na gov.pl, od najnowszego. Rodzaj i obszar odczytujemy z treści komunikatu.",
     "hist.orig": "Oryginalna treść komunikatów RCB (po polsku)",
     "hist.q": "Szukaj w treści",
@@ -30,7 +30,7 @@ i18nAdd({
   },
   en: {
     "hist.desc": "The archive of all RCB Alerts from gov.pl: dates, types of threat, voivodeships and counties. Filtering and search.",
-    "hist.h1": "Alert history",
+    "hist.h1": "RCB Alerts archive",
     "hist.lead": "Every RCB Alert published on gov.pl, newest first. We read the type and the area from the text of the message.",
     "hist.orig": "Original RCB message (Polish)",
     "hist.q": "Search the message text",
@@ -56,7 +56,7 @@ i18nAdd({
   },
   uk: {
     "hist.desc": "Архів усіх алертів RCB з gov.pl: дати, види загроз, воєводства й повіти. Фільтри та пошук.",
-    "hist.h1": "Історія алертів",
+    "hist.h1": "Архів алертів RCB",
     "hist.lead": "Кожен алерт RCB, опублікований на gov.pl, від найновішого. Вид і територію визначаємо з тексту повідомлення.",
     "hist.orig": "Оригінальне повідомлення RCB (польською)",
     "hist.q": "Пошук у тексті",
