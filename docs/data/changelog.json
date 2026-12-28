@@ -16,10 +16,19 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-27",
-   "time": "2026-12-27T11:05:08Z",
-   "sha": "65782d1",
+   "date": "2026-12-28",
+   "time": "2026-12-28T22:09:51Z",
+   "sha": "9f16f6b",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger after the 12-28 failures (#809)",
+     "sha": "9f16f6b",
+     "date": "2026-12-28",
+     "time": "2026-12-28T22:09:51Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
