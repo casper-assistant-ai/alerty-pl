@@ -309,4 +309,7 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- parser-doctor: when the live fetch fails from the sandbox with a network error and the last Update data run
+  failed with the same `fetch failed` error, report `outside: gov.pl unreachable from the sandbox` at once and
+  stop — do not burn the session retrying the live page [unfinished: 52202869705, 52200678312, 52194526672]
 <!-- reliability:end -->
