@@ -10,7 +10,7 @@
     {
      "time": null,
      "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
-     "ended": false,
+     "ended": true,
      "regions": {
       "voivodeships": [
        "podkarpackie"
@@ -71,7 +71,7 @@
    "id": "alert-rcb---zagrozenie-z-powietrza-2812",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2812",
    "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "expired",
+   "status": "ended",
    "started_at": "2026-12-28T00:00:00+01:00",
    "last_at": "2026-12-28T00:00:00+01:00",
    "parser": 8
