@@ -1,0 +1,79 @@
+"""scripts/build_blog.py: Markdown posts become the blog pages and the sitemap."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_blog
+import html_check
+
+POST = """---
+title: Przykład
+description: Krótki opis wpisu do testu generatora.
+date: 2026-12-01
+slug: przyklad
+---
+
+Akapit z [historią](historia.html) i **wytłuszczeniem**.
+
+## Nagłówek
+
+- jeden
+- dwa
+"""
+
+
+class BlogBuild(unittest.TestCase):
+    def test_committed_output_matches_the_generator(self):
+        self.assertEqual(build_blog.check(), [])
+
+    def test_starter_article_is_on_the_list_and_in_the_sitemap(self):
+        index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
+        article = (ROOT / "docs/blog/jak-korzystac-z-mapy-alertow/index.html").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        home = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+        self.assertIn('href="jak-korzystac-z-mapy-alertow/"', index)
+        self.assertIn("Jak korzystać z mapy alertów RCB", article)
+        self.assertIn("<link rel=\"canonical\" href=\"https://alerty.klioba.com/blog/\">", index)
+        self.assertIn("<link rel=\"canonical\" href=\"https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/\">", article)
+        self.assertIn('property="og:title"', index)
+        self.assertIn('property="og:url"', article)
+        self.assertIn("https://alerty.klioba.com/blog/</loc>", sitemap)
+        self.assertIn("https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/</loc>", sitemap)
+        self.assertIn('href="blog/"', home)
+        self.assertEqual(html_check.check(index), [])
+        self.assertEqual(html_check.check(article), [])
+
+    def test_markdown_and_front_matter(self):
+        html = build_blog.markdown("Akapit z [historią](historia.html) i **wytłuszczeniem**.\n\n## Nagłówek\n\n- jeden\n- dwa\n")
+        self.assertIn("<strong>wytłuszczeniem</strong>", html)
+        self.assertIn('<a href="historia.html">historią</a>', html)
+        self.assertIn("<h2>Nagłówek</h2>", html)
+        self.assertIn("<li>jeden</li>", html)
+        rewritten = build_blog.rewrite_links(html, "../../")
+        self.assertIn('<a href="../../historia.html">', rewritten)
+
+    def test_a_new_post_lands_in_the_sitemap(self):
+        with tempfile.TemporaryDirectory() as d:
+            posts = Path(d)
+            (posts / "przyklad.md").write_text(POST, encoding="utf-8")
+            loaded = build_blog.load_posts(posts)
+            xml = build_blog.sitemap(loaded)
+            self.assertIn("https://alerty.klioba.com/blog/przyklad/</loc>", xml)
+            page = build_blog.article_page(loaded[0])
+            self.assertIn("<title>Przykład — Alerty RCB</title>", page)
+            self.assertIn('href="../../historia.html"', page)
+
+    def test_bad_slug_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            posts = Path(d)
+            (posts / "zly.md").write_text(POST.replace("slug: przyklad", "slug: Zly Slug"), encoding="utf-8")
+            with self.assertRaises(build_blog.BlogError):
+                build_blog.load_posts(posts)
+
+
+if __name__ == "__main__":
+    unittest.main()

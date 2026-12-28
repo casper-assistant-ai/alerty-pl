@@ -115,6 +115,12 @@ test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
     assert.ok(paths.some((p) => !/[?&]lang=/.test(p)), `${f} is not opened in Polish by the site check`);
     for (const code of ["en", "uk"]) assert.ok(langs.has(code), `${f} is not opened in ${code} by the site check`);
   }
+  for (const path of ["blog/", "blog/jak-korzystac-z-mapy-alertow/"]) {
+    const paths = PAGES.map((p) => p.path).filter((p) => p.split("?")[0] === path);
+    const langs = new Set(paths.flatMap((p) => [...p.matchAll(/[?&]lang=(\w+)/g)].map((m) => m[1])));
+    assert.ok(paths.some((p) => !/[?&]lang=/.test(p)), `${path} is not opened in Polish by the site check`);
+    for (const code of ["en", "uk"]) assert.ok(langs.has(code), `${path} is not opened in ${code} by the site check`);
+  }
 });
 
 test("the notifications check wants the voivodeships of #areas and the three channels", () => {

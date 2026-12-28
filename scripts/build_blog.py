@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""Build the blog of alerty.klioba.com from Markdown posts.
+
+A content writer adds a file under blog/posts/ (and optional images under blog/images/).
+This script writes the list page, one article page per post, copies the images, and
+rebuilds docs/sitemap.xml so every article is listed. GitHub Pages has no build step:
+commit the generated files under docs/. The Update data workflow deploys docs/.
+
+    python3 -I scripts/build_blog.py           # write docs/blog/ and docs/sitemap.xml
+    python3 -I scripts/build_blog.py --check   # fail when the committed output is stale
+
+Python 3, stdlib only.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+POSTS = ROOT / "blog" / "posts"
+IMAGES = ROOT / "blog" / "images"
+OUT = ROOT / "docs" / "blog"
+SITEMAP = ROOT / "docs" / "sitemap.xml"
+SITE = "https://alerty.klioba.com"
+SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n(.*)\Z", re.S)
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com "
+    "https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; "
+    "connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com "
+    "https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com "
+    "https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com "
+    "http://127.0.0.1:8090"
+)
+ICON = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+    "%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E"
+    "%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E"
+)
+SITE_PAGES = [
+    ("/", None),
+    ("/historia.html", None),
+    ("/analityka.html", None),
+    ("/schrony.html", None),
+    ("/powiadomienia.html", None),
+    ("/porownaj.html", None),
+    ("/zmiany.html", None),
+    ("/blog/", None),
+]
+
+
+class BlogError(Exception):
+    """A post the writer must fix."""
+
+
+def parse_front(text: str, path: Path) -> tuple[dict[str, str], str]:
+    m = FRONT.match(text)
+    if not m:
+        raise BlogError(f"{path}: missing YAML front matter between --- lines")
+    meta: dict[str, str] = {}
+    for raw in m.group(1).splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ":" not in line:
+            raise BlogError(f"{path}: front matter line is not key: value: {raw!r}")
+        key, val = line.split(":", 1)
+        key, val = key.strip(), val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        meta[key] = val
+    return meta, m.group(2)
+
+
+def slug_of(meta: dict[str, str], path: Path) -> str:
+    slug = meta.get("slug") or path.stem
+    slug = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug)
+    if not SLUG.match(slug):
+        raise BlogError(f"{path}: slug {slug!r} must be lowercase letters, digits and hyphens")
+    return slug
+
+
+def load_posts(posts_dir: Path = POSTS) -> list[dict[str, str]]:
+    if not posts_dir.is_dir():
+        raise BlogError(f"no posts directory: {posts_dir}")
+    posts = []
+    seen: dict[str, Path] = {}
+    for path in sorted(posts_dir.glob("*.md")):
+        meta, body = parse_front(path.read_text(encoding="utf-8"), path)
+        for field in ("title", "description", "date"):
+            if not meta.get(field):
+                raise BlogError(f"{path}: front matter needs {field}")
+        if not DATE.match(meta["date"]):
+            raise BlogError(f"{path}: date must be YYYY-MM-DD")
+        slug = slug_of(meta, path)
+        if slug in seen:
+            raise BlogError(f"{path}: slug {slug!r} already used by {seen[slug].name}")
+        seen[slug] = path
+        posts.append({
+            "slug": slug,
+            "title": meta["title"],
+            "description": meta["description"],
+            "date": meta["date"],
+            "body": body,
+            "source": path.name,
+        })
+    if not posts:
+        raise BlogError(f"{posts_dir}: no Markdown posts")
+    posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
+    return posts
+
+
+def inline(text: str) -> str:
+    """Escape HTML, then apply a small subset of Markdown inline markup."""
+    parts: list[str] = []
+    i = 0
+    token = re.compile(
+        r"!\[([^\]]*)\]\(([^)]+)\)"  # image
+        r"|\[([^\]]+)\]\(([^)]+)\)"  # link
+        r"|`([^`]+)`"  # code
+        r"|\*\*([^*]+)\*\*"  # bold
+        r"|\*([^*]+)\*"  # italic
+    )
+    for m in token.finditer(text):
+        parts.append(html.escape(text[i:m.start()]))
+        if m.group(1) is not None:
+            alt, src = m.group(1), m.group(2).strip()
+            parts.append(f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt, quote=True)}">')
+        elif m.group(3) is not None:
+            label, href = m.group(3), m.group(4).strip()
+            parts.append(f'<a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>')
+        elif m.group(5) is not None:
+            parts.append(f"<code>{html.escape(m.group(5))}</code>")
+        elif m.group(6) is not None:
+            parts.append(f"<strong>{html.escape(m.group(6))}</strong>")
+        else:
+            parts.append(f"<em>{html.escape(m.group(7))}</em>")
+        i = m.end()
+    parts.append(html.escape(text[i:]))
+    return "".join(parts)
+
+
+def markdown(src: str) -> str:
+    """A small Markdown subset: headings, paragraphs, lists, quotes, fenced code, images."""
+    lines = src.replace("\r\n", "\n").split("\n")
+    out: list[str] = []
+    i = 0
+    para: list[str] = []
+
+    def flush_para() -> None:
+        if para:
+            out.append("<p>" + inline(" ".join(para)) + "</p>")
+            para.clear()
+
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("```"):
+            flush_para()
+            i += 1
+            block: list[str] = []
+            while i < len(lines) and not lines[i].startswith("```"):
+                block.append(lines[i])
+                i += 1
+            out.append("<pre><code>" + html.escape("\n".join(block)) + "</code></pre>")
+            i += 1
+            continue
+        if re.match(r"^#{1,3} ", line):
+            flush_para()
+            level = len(line) - len(line.lstrip("#"))
+            out.append(f"<h{level}>{inline(line[level + 1:].strip())}</h{level}>")
+            i += 1
+            continue
+        if re.match(r"^[-*] ", line):
+            flush_para()
+            items = []
+            while i < len(lines) and re.match(r"^[-*] ", lines[i]):
+                items.append("<li>" + inline(lines[i][2:].strip()) + "</li>")
+                i += 1
+            out.append("<ul>" + "".join(items) + "</ul>")
+            continue
+        if re.match(r"^\d+\. ", line):
+            flush_para()
+            items = []
+            while i < len(lines) and re.match(r"^\d+\. ", lines[i]):
+                items.append("<li>" + inline(re.sub(r"^\d+\. ", "", lines[i]).strip()) + "</li>")
+                i += 1
+            out.append("<ol>" + "".join(items) + "</ol>")
+            continue
+        if line.startswith("> "):
+            flush_para()
+            quote = []
+            while i < len(lines) and lines[i].startswith("> "):
+                quote.append(lines[i][2:])
+                i += 1
+            out.append("<blockquote><p>" + inline(" ".join(quote)) + "</p></blockquote>")
+            continue
+        if not line.strip():
+            flush_para()
+            i += 1
+            continue
+        para.append(line.strip())
+        i += 1
+    flush_para()
+    return "\n".join(out)
+
+
+def rewrite_asset(src: str, prefix: str) -> str:
+    """Point a Markdown image at the published copy under docs/blog/images/."""
+    if re.match(r"^[a-z]+:", src, re.I) or src.startswith("/"):
+        return src
+    name = Path(src).name
+    return f"{prefix}images/{name}"
+
+
+def rewrite_images(html_body: str, prefix: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        src = html.unescape(m.group(1))
+        return f'<img src="{html.escape(rewrite_asset(src, prefix), quote=True)}"'
+    return re.sub(r'<img src="([^"]+)"', repl, html_body)
+
+
+def rewrite_links(html_body: str, prefix: str) -> str:
+    """A post names site pages as historia.html or ./ for the map; the article sits two folders down."""
+    def repl(m: re.Match[str]) -> str:
+        href = html.unescape(m.group(1))
+        if re.match(r"^[a-z]+:", href, re.I) or href.startswith(("#", "/", "../")):
+            return m.group(0)
+        if href in ("./", ".", ""):
+            href = prefix
+        else:
+            href = prefix + (href[2:] if href.startswith("./") else href)
+        return f'<a href="{html.escape(href, quote=True)}"'
+    return re.sub(r'<a href="([^"]+)"', repl, html_body)
+
+
+def chrome(prefix: str, current: str) -> str:
+    tabs = [
+        (f"{prefix}", "tab.map", "Mapa", False),
+        (f"{prefix}schrony.html", "tab.shelters", "Schrony", False),
+        (f"{prefix}historia.html", "tab.history", "Historia", False),
+        (f"{prefix}analityka.html", "tab.analytics", "Analityka", False),
+        (f"{prefix}powiadomienia.html", "tab.notify", "Powiadomienia", False),
+        (f"{prefix}blog/", "tab.blog", "Blog", current == "blog"),
+        (f"{prefix}zmiany.html", "tab.changes", "Zmiany", False),
+    ]
+    links = []
+    for href, key, label, on in tabs:
+        cur = ' aria-current="page"' if on else ""
+        links.append(f'    <a href="{href}"{cur} data-i18n="{key}">{label}</a>')
+    nav = "\n".join(links)
+    return f"""<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Przejdź do treści</a>
+  <a class="logo" href="{prefix}"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Strony" data-i18n-aria="nav.tabs">
+{nav}
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">źródło: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Język" data-i18n-aria="nav.langs"><a href="?lang=pl" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl" aria-current="true">PL</a><a href="?lang=en" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en">EN</a><a href="?lang=uk" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Ładowanie…</span><span class="others"></span><span class="checked mono"></span></div>"""
+
+
+def footer(prefix: str) -> str:
+    return f"""<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, sprawdzane co 20 sekund; nowe alerty pojawiają się od razu, także jako</span> <a href="{prefix}powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
+    <p><span data-i18n="foot.builtBy">Stronę rozwijają i utrzymują agenci</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">kod i historia ich pracy</a><span data-i18n="foot.mapColon">. Mapa:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, krój: IBM Plex.</span>
+    <a class="mono" id="ver" href="{prefix}zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="{prefix}i18n.js" defer></script>
+<script src="{prefix}i18n-blog.js" defer></script>
+<script src="{prefix}common.js" defer></script>
+<script src="{prefix}blog.js" defer></script>"""
+
+
+def head(*, title: str, description: str, canonical: str, prefix: str, i18n_title: str | None,
+         og_type: str) -> str:
+    title_attr = f' data-i18n-title="{i18n_title}"' if i18n_title else ""
+    return f"""<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title{title_attr}>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(description, quote=True)}">
+<link rel="canonical" href="{html.escape(canonical, quote=True)}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:title" content="{html.escape(title, quote=True)}">
+<meta property="og:description" content="{html.escape(description, quote=True)}">
+<meta property="og:url" content="{html.escape(canonical, quote=True)}">
+<meta property="og:locale" content="pl_PL">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="{prefix}fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{prefix}style.css">
+<link rel="icon" href="{ICON}">
+</head>"""
+
+
+def index_page(posts: list[dict[str, str]]) -> str:
+    items = []
+    for p in posts:
+        items.append(
+            f'<li lang="pl"><a href="{html.escape(p["slug"], quote=True)}/">'
+            f'<span class="blog-date mono">{html.escape(p["date"])}</span>'
+            f'<span class="blog-title">{html.escape(p["title"])}</span>'
+            f'<span class="blog-desc">{html.escape(p["description"])}</span></a></li>'
+        )
+    listing = "\n      ".join(items)
+    title = "Blog — Alerty RCB"
+    desc = "Teksty o mapie Alerty RCB: czym jest strona, skąd bierze komunikaty i jak z niej korzystać."
+    canonical = f"{SITE}/blog/"
+    return (
+        head(title=title, description=desc, canonical=canonical, prefix="../",
+             i18n_title="title.blog", og_type="website")
+        + "\n<body>\n"
+        + chrome("../", "blog")
+        + f"""
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="blog.h1">Blog</h1>
+      <p data-i18n="blog.lead">Teksty o mapie Alerty RCB: czym jest strona, skąd bierze komunikaty i jak z niej korzystać.</p>
+    </div>
+  </div>
+  <ol class="blog-list sheet">
+      {listing}
+  </ol>
+</main>
+"""
+        + footer("../")
+        + "\n</body>\n</html>\n"
+    )
+
+
+def article_page(post: dict[str, str]) -> str:
+    prefix = "../../"
+    body = rewrite_links(rewrite_images(markdown(post["body"]), prefix), prefix)
+    title = f'{post["title"]} — Alerty RCB'
+    canonical = f'{SITE}/blog/{post["slug"]}/'
+    return (
+        head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
+             i18n_title=None, og_type="article")
+        + "\n<body>\n"
+        + chrome(prefix, "blog")
+        + f"""
+<main id="main" tabindex="-1">
+  <article class="blog-article" lang="pl">
+    <p class="blog-back"><a href="../" data-i18n="blog.back">Wszystkie wpisy</a></p>
+    <div class="page-head">
+      <div>
+        <h1>{html.escape(post["title"])}</h1>
+        <p class="blog-date mono"><time datetime="{html.escape(post["date"], quote=True)}">{html.escape(post["date"])}</time></p>
+      </div>
+    </div>
+    <div class="blog-body sheet">
+{body}
+    </div>
+  </article>
+</main>
+"""
+        + footer(prefix)
+        + "\n</body>\n</html>\n"
+    )
+
+
+def sitemap(posts: list[dict[str, str]]) -> str:
+    urls = []
+    for path, _ in SITE_PAGES:
+        urls.append(f"  <url><loc>{SITE}{path}</loc></url>")
+    for p in posts:
+        urls.append(
+            f'  <url><loc>{SITE}/blog/{p["slug"]}/</loc>'
+            f'<lastmod>{p["date"]}</lastmod></url>'
+        )
+    body = "\n".join(urls)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{body}\n"
+        "</urlset>\n"
+    )
+
+
+def planned(posts: list[dict[str, str]] | None = None) -> dict[Path, str]:
+    posts = posts if posts is not None else load_posts()
+    files = {
+        OUT / "index.html": index_page(posts),
+        SITEMAP: sitemap(posts),
+    }
+    for p in posts:
+        files[OUT / p["slug"] / "index.html"] = article_page(p)
+    return files
+
+
+def image_targets() -> dict[Path, Path]:
+    if not IMAGES.is_dir():
+        return {}
+    out = {}
+    for src in sorted(IMAGES.iterdir()):
+        if src.is_file() and not src.name.startswith("."):
+            out[OUT / "images" / src.name] = src
+    return out
+
+
+def write(posts: list[dict[str, str]] | None = None) -> None:
+    files = planned(posts)
+    keep_dirs = {OUT / p["slug"] for p in (posts or load_posts())}
+    if OUT.exists():
+        for child in OUT.iterdir():
+            if child.name == "images":
+                continue
+            if child.is_dir() and child not in keep_dirs:
+                shutil.rmtree(child)
+            elif child.is_file() and child.name != "index.html":
+                child.unlink()
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    img_dir = OUT / "images"
+    wanted = image_targets()
+    if wanted:
+        img_dir.mkdir(parents=True, exist_ok=True)
+        for dest, src in wanted.items():
+            shutil.copy2(src, dest)
+        for extra in img_dir.iterdir():
+            if extra not in wanted:
+                extra.unlink()
+    elif img_dir.exists():
+        shutil.rmtree(img_dir)
+
+
+def check() -> list[str]:
+    problems = []
+    try:
+        files = planned()
+    except BlogError as e:
+        return [str(e)]
+    for path, text in files.items():
+        if not path.is_file():
+            problems.append(f"missing {path.relative_to(ROOT)}")
+        elif path.read_text(encoding="utf-8") != text:
+            problems.append(f"stale {path.relative_to(ROOT)}; run python3 -I scripts/build_blog.py")
+    if OUT.is_dir():
+        expected_dirs = {Path(p["slug"]) for p in load_posts()}
+        for child in OUT.iterdir():
+            if child.is_dir() and child.name != "images" and Path(child.name) not in expected_dirs:
+                problems.append(f"extra {child.relative_to(ROOT)}")
+    for dest, src in image_targets().items():
+        if not dest.is_file() or dest.read_bytes() != src.read_bytes():
+            problems.append(f"stale {dest.relative_to(ROOT)}; run python3 -I scripts/build_blog.py")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--check", action="store_true", help="compare committed output with a fresh build")
+    a = ap.parse_args(argv)
+    try:
+        if a.check:
+            problems = check()
+            for line in problems:
+                print(line)
+            if problems:
+                return 1
+            print("blog output is current")
+            return 0
+        write()
+        print(f"wrote {OUT.relative_to(ROOT)}/ and {SITEMAP.relative_to(ROOT)}")
+        return 0
+    except BlogError as e:
+        print(e, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

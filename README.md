@@ -145,6 +145,7 @@ Fork this repository freely: the code is under the MIT licence.
 python3 -I -m unittest discover -s tests          # tests
 node --test tests/*.test.mjs                      # the JavaScript tests
 python3 -I scripts/rcb.py update --pages 3        # fetch the latest RCB alerts into docs/data/
+python3 -I scripts/build_blog.py                  # rebuild docs/blog/ and docs/sitemap.xml from blog/posts/
 python3 -m http.server -d docs 8000               # open http://localhost:8000
 ```
 

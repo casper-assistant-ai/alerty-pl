@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static check of the site's HTML pages (docs/*.html); plain Python, no npm.
+"""Static check of the site's HTML pages (docs/*.html and docs/blog/); plain Python, no npm.
 
 It catches markup that a browser repairs silently but that shows to a visitor: a quote inside an
 attribute value that ends it early (22.11.2026: a link inside <meta name="description"> printed
@@ -11,7 +11,7 @@ It also refuses what that policy (script-src 'self') forbids and the browser pas
 error of the page's own, so that a control is merely dead on the live page: an inline event handler
 attribute, a <script> without src and a javascript: URL.
 
-    python3 -I scripts/html_check.py [FILE ...]   (default: docs/*.html)
+    python3 -I scripts/html_check.py [FILE ...]   (default: docs/*.html and docs/blog/**/*.html)
 
 Prints one line per problem, FILE:LINE: message; exit code 1 when there is any.
 """
@@ -152,7 +152,8 @@ def policy(text: str) -> dict[str, set[str]]:
 
 
 def main(argv: list[str]) -> int:
-    files = [Path(a) for a in argv] or sorted(Path(__file__).resolve().parent.parent.joinpath("docs").glob("*.html"))
+    docs = Path(__file__).resolve().parent.parent.joinpath("docs")
+    files = [Path(a) for a in argv] or sorted([*docs.glob("*.html"), *docs.glob("blog/**/*.html")])
     n = 0
     for f in files:
         for line, msg in check(f.read_text(encoding="utf-8")):

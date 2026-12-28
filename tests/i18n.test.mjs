@@ -232,6 +232,25 @@ test("the shared helpers speak the page's language: categories, months, regions,
   assert.equal(pl.duration(ago(2 * 24 * 60)), "2 dni");
 });
 
+test("blog pages keep the shared chrome in all three languages", () => {
+  const files = ["docs/blog/index.html", ...readdirSync(new URL("../docs/blog", import.meta.url))
+    .filter((f) => f !== "index.html" && f !== "images")
+    .map((f) => `docs/blog/${f}/index.html`)];
+  assert.ok(files.length >= 2, "blog index and at least one article");
+  for (const f of files) {
+    const html = read(f);
+    const prefix = f === "docs/blog/index.html" ? "../" : "../../";
+    const i18nAt = html.indexOf(`src="${prefix}i18n.js" defer`);
+    const blogAt = html.indexOf(`src="${prefix}i18n-blog.js" defer`);
+    const commonAt = html.indexOf(`src="${prefix}common.js" defer`);
+    assert.ok(i18nAt >= 0 && blogAt > i18nAt && commonAt > blogAt, `${f}: i18n.js, i18n-blog.js, common.js`);
+    const used = [...text(html, /data-i18n(?:-aria|-title|-param-\w+)?="([^"]+)"/g)].map((m) => m[1]);
+    for (const k of used) for (const c of CODES) assert.ok(i18n[c][k] !== undefined, `${f}: ${c} has no ${k}`);
+    assert.match(html, /<nav class="tabs"[^>]*>[\s\S]*data-i18n="tab.blog"/);
+    assert.match(html, /<link rel="canonical" href="https:\/\/alerty\.klioba\.com\/blog\//);
+  }
+});
+
 test("lang(): with no choice in the URL or kept, the first of the browser's languages the site has", () => {
   const { RCB } = load();
   assert.equal(RCB.lang("", null, ["uk-UA", "en-US"]), "uk");

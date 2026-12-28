@@ -80,6 +80,7 @@ i18nAdd({
     "map.now": "Teraz",
     "map.week": "Ostatnie 7 dni",
     "map.history": "Pełna historia od 2021 roku",
+    "map.blog": "Jak korzystać z mapy — blog",
     "map.orig": "Treść komunikatów RCB w oryginale (po polsku)",
 
     // ---------- the map page: built in JS ----------
@@ -251,6 +252,7 @@ i18nAdd({
     "map.now": "Now",
     "map.week": "Last 7 days",
     "map.history": "Full history since 2021",
+    "map.blog": "How to use the map — blog",
     "map.orig": "The text of RCB messages is shown as published (in Polish)",
 
     "map.failLoad": "Could not load the map: {msg}",
@@ -419,6 +421,7 @@ i18nAdd({
     "map.now": "Зараз",
     "map.week": "Останні 7 днів",
     "map.history": "Повна історія з 2021 року",
+    "map.blog": "Як користуватися мапою — блог",
     "map.orig": "Текст повідомлень RCB наведено в оригіналі (польською)",
 
     "map.failLoad": "Не вдалося завантажити мапу: {msg}",

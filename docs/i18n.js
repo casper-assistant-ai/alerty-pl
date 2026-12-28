@@ -14,6 +14,7 @@ const I18N = {
     "tab.history": "Historia",
     "tab.analytics": "Analityka",
     "tab.notify": "Powiadomienia",
+    "tab.blog": "Blog",
     "tab.changes": "Zmiany",
     "nav.langs": "Język",
     "lang.pl": "Polski",
@@ -29,6 +30,7 @@ const I18N = {
     "title.analytics": "Analityka Alertów RCB — ile, gdzie i kiedy",
     "title.shelters": "Schrony — najbliższe miejsca schronienia | Alerty RCB",
     "title.notify": "Powiadomienia — Alerty RCB",
+    "title.blog": "Blog — Alerty RCB",
     "title.changes": "Zmiany na stronie — Alerty RCB",
     "title.compare": "Porównaj zdjęcia satelitarne — to samo miejsce w dwóch datach | Alerty RCB",
 
@@ -123,6 +125,7 @@ const I18N = {
     "tab.history": "History",
     "tab.analytics": "Analytics",
     "tab.notify": "Notifications",
+    "tab.blog": "Blog",
     "tab.changes": "Changelog",
     "nav.langs": "Language",
     "lang.pl": "Polski",
@@ -138,6 +141,7 @@ const I18N = {
     "title.analytics": "RCB Alerts analytics — how many, where and when",
     "title.shelters": "Shelters — the nearest places of refuge | RCB Alerts",
     "title.notify": "Notifications — RCB Alerts",
+    "title.blog": "Blog — RCB Alerts",
     "title.changes": "What changed on the site — RCB Alerts",
     "title.compare": "Compare satellite imagery — the same place on two dates | RCB Alerts",
 
@@ -232,6 +236,7 @@ const I18N = {
     "tab.history": "Історія",
     "tab.analytics": "Аналітика",
     "tab.notify": "Сповіщення",
+    "tab.blog": "Блог",
     "tab.changes": "Зміни",
     "nav.langs": "Мова",
     "lang.pl": "Polski",
@@ -247,6 +252,7 @@ const I18N = {
     "title.analytics": "Аналітика алертів RCB — скільки, де і коли",
     "title.shelters": "Сховища — найближчі місця сховищ | Алерти RCB",
     "title.notify": "Сповіщення — Алерти RCB",
+    "title.blog": "Блог — Алерти RCB",
     "title.changes": "Зміни на сайті — Алерти RCB",
     "title.compare": "Порівняти супутникові знімки — те саме місце у двох датах | Алерти RCB",
 

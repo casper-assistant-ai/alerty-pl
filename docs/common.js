@@ -41,11 +41,22 @@ const RCB = (() => {
   // answered first); a browser without AbortSignal.any lets them run out, to the same result.
   const waited = (ms, stop) => (!ms ? undefined
     : stop && AbortSignal.any ? AbortSignal.any([AbortSignal.timeout(ms), stop]) : AbortSignal.timeout(ms));
+  // Blog pages live under /blog/ and load this file as ../common.js or ../../common.js; data/ and geo/
+  // stay at the site root. Existing pages load common.js from the root, so the prefix is empty.
+  // Tests stub querySelector, so they still see the bare "data/alerts.json" URL.
+  function sitePath(url) {
+    if (!url || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("/") || url.startsWith("?")) return url;
+    const el = typeof document !== "undefined" && typeof document.querySelector === "function"
+      ? document.querySelector('script[src$="common.js"]') : null;
+    const src = el && typeof el.getAttribute === "function" ? (el.getAttribute("src") || "") : "";
+    const cut = src.lastIndexOf("common.js");
+    return (cut >= 0 ? src.slice(0, cut) : "") + url;
+  }
   async function getJSON(url, ms, stop) {
     let r;
     for (let attempt = 0; ; attempt++) {
       try {
-        r = await fetch(url + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store", signal: waited(ms, stop) });
+        r = await fetch(sitePath(url) + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store", signal: waited(ms, stop) });
       } catch (e) {
         if (attempt === 0 && e instanceof TypeError) continue;
         throw new Error(url + ": " + (e && e.name === "TimeoutError" ? "timeout" : e.message), { cause: e });
