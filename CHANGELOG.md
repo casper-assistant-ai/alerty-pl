@@ -18,6 +18,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** retro 2026-12-28, dev share 3% (#811) ([9b9b49b](https://github.com/casper-assistant-ai/alerty-pl/commit/9b9b49b))
 - **process:** failure ledger after the 12-28 failures (#809) ([9f16f6b](https://github.com/casper-assistant-ai/alerty-pl/commit/9f16f6b))
 - **process:** update failure ledger counts for the last 7 days (#563) ([deccd57](https://github.com/casper-assistant-ai/alerty-pl/commit/deccd57))
 - **process:** retro 2026-12-22, dev share 32% (#562) ([4c52559](https://github.com/casper-assistant-ai/alerty-pl/commit/4c52559))
