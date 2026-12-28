@@ -8,6 +8,14 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 - **shelters:** add node tests for docs/shelters.js (#564) ([6891db0](https://github.com/casper-assistant-ai/alerty-pl/commit/6891db0))
 
+### ci
+
+- **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#749) ([65782d1](https://github.com/casper-assistant-ai/alerty-pl/commit/65782d1))
+- **workflows:** models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#708) ([11cd232](https://github.com/casper-assistant-ai/alerty-pl/commit/11cd232))
+- **workflows:** models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-nano-omni-30b-a3b-reaso (#618) ([26565af](https://github.com/casper-assistant-ai/alerty-pl/commit/26565af))
+- **workflows:** models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-ultra-550b-a55b, nemotr (#591) ([856a0dd](https://github.com/casper-assistant-ai/alerty-pl/commit/856a0dd))
+- **workflows:** workflow-change: remove unused id-token: write from .github/workflows/update.yml (#578 fin (#581) ([d304c47](https://github.com/casper-assistant-ai/alerty-pl/commit/d304c47))
+
 ### chore
 
 - **process:** update failure ledger counts for the last 7 days (#563) ([deccd57](https://github.com/casper-assistant-ai/alerty-pl/commit/deccd57))

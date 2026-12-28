@@ -16,10 +16,55 @@
  "releases": [
   {
    "version": null,
-   "date": "2026-12-23",
-   "time": "2026-12-23T03:42:38Z",
-   "sha": "6891db0",
+   "date": "2026-12-27",
+   "time": "2026-12-27T11:05:08Z",
+   "sha": "65782d1",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#749)",
+     "sha": "65782d1",
+     "date": "2026-12-27",
+     "time": "2026-12-27T11:05:08Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3.5-super-vl-120b-a12b, nemotron-3-nano-omni-30b-a3b-reasoning, qwen4-35b (#708)",
+     "sha": "11cd232",
+     "date": "2026-12-26",
+     "time": "2026-12-26T17:55:21Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-nano-omni-30b-a3b-reaso (#618)",
+     "sha": "26565af",
+     "date": "2026-12-24",
+     "time": "2026-12-24T15:16:48Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, nemotron-3-ultra-550b-a55b, nemotr (#591)",
+     "sha": "856a0dd",
+     "date": "2026-12-23",
+     "time": "2026-12-23T22:26:16Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "workflow-change: remove unused id-token: write from .github/workflows/update.yml (#578 fin (#581)",
+     "sha": "d304c47",
+     "date": "2026-12-23",
+     "time": "2026-12-23T20:10:54Z"
+    },
     {
      "type": "test",
      "scope": "shelters",

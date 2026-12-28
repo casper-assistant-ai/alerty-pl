@@ -3,6 +3,66 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - zagrożenie atakiem z powietrza (26.12)",
+   "date": "2026-12-26",
+   "category": "air",
+   "updates": [
+    {
+     "time": null,
+     "message": "UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.",
+     "ended": true,
+     "regions": {
+      "voivodeships": [
+       "lubelskie"
+      ],
+      "powiaty": [
+       "lubelskie/bilgorajski",
+       "lubelskie/chelm",
+       "lubelskie/chelmski",
+       "lubelskie/hrubieszowski",
+       "lubelskie/krasnostawski",
+       "lubelskie/leczynski",
+       "lubelskie/swidnicki",
+       "lubelskie/tomaszowski",
+       "lubelskie/wlodawski",
+       "lubelskie/zamojski",
+       "lubelskie/zamosc"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "lubelskie"
+    ],
+    "powiaty": [
+     "lubelskie/bilgorajski",
+     "lubelskie/chelm",
+     "lubelskie/chelmski",
+     "lubelskie/hrubieszowski",
+     "lubelskie/krasnostawski",
+     "lubelskie/leczynski",
+     "lubelskie/swidnicki",
+     "lubelskie/tomaszowski",
+     "lubelskie/wlodawski",
+     "lubelskie/zamojski",
+     "lubelskie/zamosc"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---zagrozenie-atakiem-z-powietrza-2612",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-atakiem-z-powietrza-2612",
+   "intro": "„UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.”",
+   "status": "ended",
+   "started_at": "2026-12-26T00:00:00+01:00",
+   "last_at": "2026-12-26T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - trening systemu alarmowania (22.12)",
    "date": "2026-12-22",
    "category": "drill",
@@ -3730,216 +3790,6 @@
    "status": "ended",
    "started_at": "2026-10-29T10:00:00+01:00",
    "last_at": "2026-10-29T00:00:00+01:00",
-   "parser": 2
-  },
-  {
-   "title": "Alert RCB - zagrożenie z powietrza (28.10)",
-   "date": "2026-10-28",
-   "category": "air",
-   "updates": [
-    {
-     "time": "10:49",
-     "message": "UWAGA! Zakończył się atak powietrzny na Ukrainę. Brak zagrożenia na terenie Polski.",
-     "ended": true,
-     "regions": {
-      "voivodeships": [
-       "lubelskie"
-      ],
-      "powiaty": [
-       "lubelskie/bilgorajski",
-       "lubelskie/chelm",
-       "lubelskie/chelmski",
-       "lubelskie/hrubieszowski",
-       "lubelskie/krasnostawski",
-       "lubelskie/leczynski",
-       "lubelskie/lubelski",
-       "lubelskie/swidnicki",
-       "lubelskie/tomaszowski",
-       "lubelskie/wlodawski",
-       "lubelskie/zamojski",
-       "lubelskie/zamosc"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski. został wysłany do odbiorców na terenie części województwa:\n- lubelskiego - powiaty: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski."
-    },
-    {
-     "time": null,
-     "message": "UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.",
-     "ended": false,
-     "regions": {
-      "voivodeships": [],
-      "powiaty": [],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”"
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "lubelskie"
-    ],
-    "powiaty": [
-     "lubelskie/bilgorajski",
-     "lubelskie/chelm",
-     "lubelskie/chelmski",
-     "lubelskie/hrubieszowski",
-     "lubelskie/krasnostawski",
-     "lubelskie/leczynski",
-     "lubelskie/lubelski",
-     "lubelskie/swidnicki",
-     "lubelskie/tomaszowski",
-     "lubelskie/wlodawski",
-     "lubelskie/zamojski",
-     "lubelskie/zamosc"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---zagrozenie-z-powietrza-2810",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---zagrozenie-z-powietrza-2810",
-   "intro": "„UWAGA! Rosyjski atak powietrzny na Ukrainie. Sytuacja jest monitorowana. Podniesiono gotowość Systemu Obrony Powietrznej RP. Oczekuj dalszych komunikatów.”",
-   "status": "ended",
-   "started_at": "2026-10-28T10:49:00+01:00",
-   "last_at": "2026-10-28T10:49:00+01:00",
-   "parser": 2
-  },
-  {
-   "title": "Alert RCB - trening systemu alarmowania",
-   "date": "2026-10-27",
-   "category": "drill",
-   "updates": [
-    {
-     "time": null,
-     "message": "ĆWICZENIA: Dziś (27.10) na terenie powiatu jaworskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "dolnoslaskie",
-       "malopolskie"
-      ],
-      "powiaty": [
-       "dolnoslaskie/jaworski",
-       "malopolskie/krakowski"
-      ],
-      "whole": [],
-      "gminy": [
-       "Czernichów"
-      ]
-     },
-     "region_text": "na terenie gminy Czernichów odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój“.\nAlert RCB został wysłany do odbiorców na terenie powiatu krakowskiego (woj. małopolskie). na terenie powiatu jaworskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój“.\nAlert RCB został wysłany do odbiorców na terenie powiatu jaworskiego (woj. dolnośląskie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "dolnoslaskie",
-     "malopolskie"
-    ],
-    "powiaty": [
-     "dolnoslaskie/jaworski",
-     "malopolskie/krakowski"
-    ],
-    "whole": [],
-    "gminy": [
-     "Czernichów"
-    ]
-   },
-   "id": "alert-rcb---trening-systemu-alarmowania3",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-systemu-alarmowania3",
-   "intro": "„ĆWICZENIA: Dziś (27.10) na terenie powiatu jaworskiego odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".\n„ĆWICZENIA: Dziś (27.10) od godz. 10:00 na terenie gminy Czernichów odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój\".",
-   "status": "expired",
-   "started_at": "2026-10-27T00:00:00+01:00",
-   "last_at": "2026-10-27T00:00:00+01:00",
-   "parser": 2
-  },
-  {
-   "title": "Alert RCB - ostrzeżenie przed silnym wiatrem (24.10)",
-   "date": "2026-10-25",
-   "category": "weather",
-   "updates": [
-    {
-     "time": null,
-     "message": "Pogoda: jutro (25.10) prognozowany silny wiatr. Zachowaj ostrożność podczas aktywności na zewnątrz. Zabezpiecz rzeczy, które może porwać wiatr.",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "dolnoslaskie"
-      ],
-      "powiaty": [
-       "dolnoslaskie/kamiennogorski",
-       "dolnoslaskie/lwowecki",
-       "dolnoslaskie/walbrzyski"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "został wysłany do mieszkańców Jeleniej Góry, Wałbrzycha oraz pow. kamiennogórskiego, karkonoskiego, lwóweckiego i wałbrzyskiego (woj. dolnośląskie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "dolnoslaskie"
-    ],
-    "powiaty": [
-     "dolnoslaskie/kamiennogorski",
-     "dolnoslaskie/lwowecki",
-     "dolnoslaskie/walbrzyski"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---ostrzezenie-przed-silnym-wiatrem-2510",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---ostrzezenie-przed-silnym-wiatrem-2510",
-   "intro": "„Pogoda: jutro (25.10) prognozowany silny wiatr. Zachowaj ostrożność podczas aktywności na zewnątrz. Zabezpiecz rzeczy, które może porwać wiatr.”",
-   "status": "expired",
-   "started_at": "2026-10-25T00:00:00+02:00",
-   "last_at": "2026-10-25T00:00:00+02:00",
-   "parser": 2
-  },
-  {
-   "title": "Alert RCB - ostrzeżenie przed silnym wiatrem (25.10)",
-   "date": "2026-10-25",
-   "category": "weather",
-   "updates": [
-    {
-     "time": null,
-     "message": "Pogoda: dziś (25.10) prognozowany silny wiatr. Zachowaj ostrożność podczas aktywności na zewnątrz. Zabezpiecz rzeczy, które może porwać wiatr.",
-     "ended": false,
-     "regions": {
-      "voivodeships": [
-       "slaskie"
-      ],
-      "powiaty": [
-       "slaskie/bielski",
-       "slaskie/cieszynski",
-       "slaskie/zywiecki"
-      ],
-      "whole": [],
-      "gminy": []
-     },
-     "region_text": "został wysłany do mieszkańców Bielska Białej oraz pow. bielskiego, cieszyńskiego oraz żywieckiego (woj. śląskie)."
-    }
-   ],
-   "regions": {
-    "voivodeships": [
-     "slaskie"
-    ],
-    "powiaty": [
-     "slaskie/bielski",
-     "slaskie/cieszynski",
-     "slaskie/zywiecki"
-    ],
-    "whole": [],
-    "gminy": []
-   },
-   "id": "alert-rcb---ostrzezenie-przed-silnym-wiatrem-2511",
-   "url": "https://www.gov.pl/web/rcb/alert-rcb---ostrzezenie-przed-silnym-wiatrem-2511",
-   "intro": "„Pogoda: dziś (25.10) prognozowany silny wiatr. Zachowaj ostrożność podczas aktywności na zewnątrz. Zabezpiecz rzeczy, które może porwać wiatr.”",
-   "status": "expired",
-   "started_at": "2026-10-25T00:00:00+02:00",
-   "last_at": "2026-10-25T00:00:00+02:00",
    "parser": 2
   }
  ]
