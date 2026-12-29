@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.38.2 (2026-12-29)
+
+### fix
+
+- **site:** make the blog back link and the 404 page links 24 px tap targets (#834) ([39da652](https://github.com/casper-assistant-ai/alerty-pl/commit/39da652))
+
 ## 1.38.1 (2026-12-29)
 
 ### fix
