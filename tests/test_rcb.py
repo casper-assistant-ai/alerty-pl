@@ -854,6 +854,29 @@ class Gminy(unittest.TestCase):
         self.assertEqual(a["updates"][0]["regions"]["gminy"], ["Gostyń"])
 
 
+class SavedGovPlPages(unittest.TestCase):
+    """The parser-doctor's clean bill: every saved gov.pl page under tests/fixtures/ parses to an
+    alert whose category is one of air, drill, water, weather, ordnance, fire, chemical, other,
+    each with its TTL, and unmatched.json gains no new place (an alert outside 'other' needs
+    regions, unless it covers the whole country: «cała polska», «całego kraju»)."""
+
+    def test_every_saved_page_parses_with_category_and_ttl(self):
+        pages = sorted(os.path.join(FIX, name) for name in os.listdir(FIX)
+                       if (name.startswith("alert-rcb---") or name.startswith("komunikat-"))
+                       and name.endswith(".html"))
+        self.assertGreater(len(pages), 0)
+        for path in pages:
+            with self.subTest(page=os.path.basename(path)):
+                alert = rcb.parse_detail(open(path, encoding="utf-8").read(), GAZ)
+                self.assertIn(alert["category"], rcb.TTL)
+                self.assertIsInstance(rcb.TTL[alert["category"]], int)
+                self.assertGreater(rcb.TTL[alert["category"]], 0)
+                blob = json.dumps(alert, ensure_ascii=False).lower()
+                self.assertFalse(alert["category"] != "other" and not alert["regions"]["voivodeships"]
+                                 and "cała polska" not in blob and "całego kraju" not in blob,
+                                 os.path.basename(path) + " would be added to unmatched.json")
+
+
 class MultiVoivodeshipAirAlert(unittest.TestCase):
     """30.11.2026: multi-voivodeship air alert (lubelskie + podkarpackie) with multiple
     updates including times with leading zero (05:13, 05:00, 04:57)."""

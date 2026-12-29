@@ -502,7 +502,11 @@ def update(pages, out_dir, keep_going=False):
             else:
                 a["parser"] = PARSER_VERSION
         alerts.append(add_gminy(a, gaz))
-        if a["category"] != "other" and not a["regions"]["voivodeships"] and "cała polska" not in json.dumps(a, ensure_ascii=False).lower():
+        blob = json.dumps(a, ensure_ascii=False).lower()
+        # an alert across the whole country («cała polska», «całego kraju») is matched
+        # everywhere by definition: it is not an unmatched place
+        if a["category"] != "other" and not a["regions"]["voivodeships"] \
+                and "cała polska" not in blob and "całego kraju" not in blob:
             unmatched.append({"id": a["id"], "title": a["title"], "url": a["url"],
                               "region_text": [u["region_text"] for u in a["updates"]][:3]})
     if skipped and not parsed:
