@@ -51,3 +51,18 @@ test("on a phone the header's source link is a tap target of at least 24 px, and
   // here would bring it back on a narrow phone, where it does not fit next to the logo
   assert.doesNotMatch(rule[0], /display/, "the phone rule for .top .src must not set display");
 });
+
+test("on a phone the blog's back link and the 404 page's links are tap targets of at least 24 px", () => {
+  // each of these links stands alone in a <p> or <li>: one inline text line (~19 px) is under the
+  // 24 px tap target the mobile audit flags on blog/jak-korzystac-z-mapy-alertow/ and 404.html
+  // (all languages, mobile audit of issue #833).
+  const phone = mediaBlock(PHONE);
+  for (const sel of [".blog-back a", ".missing-links a"]) {
+    const rule = phone.match(new RegExp(sel.replace(".", "\\.") + ` \\{[^}]*\\}`));
+    assert.ok(rule, `no ${sel} rule in the phone block`);
+    const min = rule[0].match(/min-height:\s*([\d.]+)px/);
+    assert.ok(min, `the phone rule gives ${sel} a min-height`);
+    assert.ok(Number(min[1]) >= 24, `min-height ${min[1]}px is under the 24 px of a tap target`);
+    assert.match(rule[0], /display:\s*inline-block/, `${sel} is blockified so padding applies`);
+  }
+});
