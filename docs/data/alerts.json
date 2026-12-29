@@ -3,6 +3,90 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - trening z wykorzystaniem syren, pow. krakowski (29.12)",
+   "date": "2026-12-29",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (29.12) w godz. 10.00-12.00 na terenie gminy Kocmyrzów-Luborzyca odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "malopolskie"
+      ],
+      "powiaty": [
+       "malopolskie/krakowski"
+      ],
+      "whole": [],
+      "gminy": [
+       "Kocmyrzów-Luborzyca"
+      ]
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu krakowskiego (woj. małopolskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "malopolskie"
+    ],
+    "powiaty": [
+     "malopolskie/krakowski"
+    ],
+    "whole": [],
+    "gminy": [
+     "Kocmyrzów-Luborzyca"
+    ]
+   },
+   "id": "alert-rcb---trening-z-wykorzystaniem-syren-pow-krakowski-2912",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-z-wykorzystaniem-syren-pow-krakowski-2912",
+   "intro": "„ĆWICZENIA: Dziś (29.12) w godz. 10.00-12.00 na terenie gminy Kocmyrzów-Luborzyca odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.”",
+   "status": "planned",
+   "started_at": "2026-12-29T10:00:00+01:00",
+   "last_at": "2026-12-29T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - trening z wykorzystaniem syren, pow. ostrowiecki (29.12)",
+   "date": "2026-12-29",
+   "category": "drill",
+   "updates": [
+    {
+     "time": null,
+     "message": "ĆWICZENIA: Dziś (29.12) w godz. 10-11 na terenie gminy Ostrowiec Św. odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "swietokrzyskie"
+      ],
+      "powiaty": [
+       "swietokrzyskie/ostrowiecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu ostrowieckiego (woj. świętokrzyskie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "swietokrzyskie"
+    ],
+    "powiaty": [
+     "swietokrzyskie/ostrowiecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---trening-z-wykorzystaniem-syren-pow-ostrowiecki-2912",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---trening-z-wykorzystaniem-syren-pow-ostrowiecki-2912",
+   "intro": "„ĆWICZENIA: Dziś (29.12) w godz. 10-11 na terenie gminy Ostrowiec Św. odbędzie się trening systemu alarmowania z wykorzystaniem syren. Zachowaj spokój.”",
+   "status": "active",
+   "started_at": "2026-12-29T00:00:00+01:00",
+   "last_at": "2026-12-29T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - ćwiczenia z wykorzystaniem syren (pow. bolesławiecki)",
    "date": "2026-12-28",
    "category": "drill",
