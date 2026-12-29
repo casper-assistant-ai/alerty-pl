@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.38.1 (2026-12-29)
+
+### fix
+
+- **ci:** restore Pages OIDC permission in Update data (#818) ([c7af22e](https://github.com/casper-assistant-ai/alerty-pl/commit/c7af22e))
 
 ### test
 

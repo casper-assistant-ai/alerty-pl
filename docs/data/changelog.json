@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.38.1",
    "date": "2026-12-29",
-   "time": "2026-12-29T03:48:08Z",
-   "sha": "82ee4d9",
+   "time": "2026-12-29T09:12:26+01:00",
+   "sha": "c7af22e",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "ci",
+     "breaking": false,
+     "text": "restore Pages OIDC permission in Update data (#818)",
+     "sha": "c7af22e",
+     "date": "2026-12-29",
+     "time": "2026-12-29T09:12:26+01:00"
+    },
     {
      "type": "test",
      "scope": "parser",
