@@ -318,4 +318,7 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
+  allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
+  docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
 <!-- reliability:end -->
