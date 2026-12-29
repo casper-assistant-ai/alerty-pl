@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### test
+
+- **parser:** lock the parser-doctor's clean bill on every saved gov.pl page (#828) ([82ee4d9](https://github.com/casper-assistant-ai/alerty-pl/commit/82ee4d9))
+
 ### ci
 
 - **workflows:** update.yml: run build_blog.py and commit regenerated docs (#821) ([466fcbc](https://github.com/casper-assistant-ai/alerty-pl/commit/466fcbc))

@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-29",
-   "time": "2026-12-29T00:47:18Z",
-   "sha": "466fcbc",
+   "time": "2026-12-29T03:48:08Z",
+   "sha": "82ee4d9",
    "changes": [
+    {
+     "type": "test",
+     "scope": "parser",
+     "breaking": false,
+     "text": "lock the parser-doctor's clean bill on every saved gov.pl page (#828)",
+     "sha": "82ee4d9",
+     "date": "2026-12-29",
+     "time": "2026-12-29T03:48:08Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
