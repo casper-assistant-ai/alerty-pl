@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-29",
+   "time": "2026-12-29T18:42:20Z",
+   "sha": "d54bea8",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-29, dev share 5% (#837)",
+     "sha": "d54bea8",
+     "date": "2026-12-29",
+     "time": "2026-12-29T18:42:20Z"
+    }
+   ]
+  },
+  {
    "version": "1.39.0",
    "date": "2026-12-29",
    "time": "2026-12-29T13:34:08+02:00",

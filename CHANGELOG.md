@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** retro 2026-12-29, dev share 5% (#837) ([d54bea8](https://github.com/casper-assistant-ai/alerty-pl/commit/d54bea8))
+
 ## 1.39.0 (2026-12-29)
 
 ### feat
