@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** update.yml: run build_blog.py and commit regenerated docs (#821) ([466fcbc](https://github.com/casper-assistant-ai/alerty-pl/commit/466fcbc))
+
+### chore
+
+- **process:** failure ledger for the last 7 days; issue-worker rule for generated docs (#822) ([66e5a5c](https://github.com/casper-assistant-ai/alerty-pl/commit/66e5a5c))
+
 ## 1.38.0 (2026-12-29)
 
 ### feat

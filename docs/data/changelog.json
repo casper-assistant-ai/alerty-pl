@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-29",
+   "time": "2026-12-29T00:47:18Z",
+   "sha": "466fcbc",
+   "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "update.yml: run build_blog.py and commit regenerated docs (#821)",
+     "sha": "466fcbc",
+     "date": "2026-12-29",
+     "time": "2026-12-29T00:47:18Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger for the last 7 days; issue-worker rule for generated docs (#822)",
+     "sha": "66e5a5c",
+     "date": "2026-12-29",
+     "time": "2026-12-29T01:01:02Z"
+    }
+   ]
+  },
+  {
    "version": "1.38.0",
    "date": "2026-12-29",
    "time": "2026-12-29T01:51:45+02:00",
