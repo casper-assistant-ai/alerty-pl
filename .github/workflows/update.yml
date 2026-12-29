@@ -61,6 +61,16 @@ jobs:
             git pull --rebase --autostash -X theirs origin main
             git push
           fi
+      - name: Regenerate the blog, JSON-LD and the sitemap
+        run: |
+          git config user.name "alerty-pl bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -I scripts/build_blog.py
+          git add docs/blog docs/ld docs/sitemap.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(site): regenerate blog pages and sitemap"
+            git push
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
