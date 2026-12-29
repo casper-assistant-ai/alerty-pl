@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.analytics">RCB Alerts statistics — how many, where and when</title>
+<meta name="description" content="RCB Alerts statistics for Poland: the number of alerts over time, voivodeships, counties, types of threat and times of day.">
+<link rel="canonical" href="https://alerty.klioba.com/en/analityka.html">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/analityka.html">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/analityka.html">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/analityka.html">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/analityka.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RCB Alerts statistics — how many, where and when">
+<meta property="og:description" content="RCB Alerts statistics for Poland: the number of alerts over time, voivodeships, counties, types of threat and times of day.">
+<meta property="og:url" content="https://alerty.klioba.com/en/analityka.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RCB Alerts statistics — how many, where and when">
+<meta name="twitter:description" content="RCB Alerts statistics for Poland: the number of alerts over time, voivodeships, counties, types of threat and times of day.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/en/analityka.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.tabs">
+    <a href="./" data-i18n="tab.map">Map</a>
+    <a href="schrony.html" data-i18n="tab.shelters">Shelters</a>
+    <a href="historia.html" data-i18n="tab.history">History</a>
+    <a href="analityka.html" aria-current="page" data-i18n="tab.analytics">Analytics</a>
+    <a href="powiadomienia.html" data-i18n="tab.notify">Notifications</a>
+    <a href="blog/" data-i18n="tab.blog">Blog</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Changelog</a>
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">source: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Language" data-i18n-aria="nav.langs"><a href="/analityka.html" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/analityka.html" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en" aria-current="true">EN</a><a href="/uk/analityka.html" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Loading…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="ana.h1">RCB Alerts analytics</h1>
+      <p id="span-note" data-i18n="ana.lead">How many RCB Alerts were sent, where and at what time.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Period" data-i18n-aria="ana.period" id="period">
+      <button type="button" data-p="90" aria-pressed="false" data-i18n="ana.p90">90 days</button>
+      <button type="button" data-p="365" aria-pressed="true" data-i18n="ana.p365">12 months</button>
+      <button type="button" data-p="all" aria-pressed="false" data-i18n="ana.pAll">since 2021</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="grid-a">
+    <section class="card" aria-labelledby="h-time">
+      <h2 id="h-time" data-i18n="ana.hTime">Alerts over time</h2>
+      <p class="sub" id="time-sub"></p>
+      <ul class="chart-legend"><li><i class="sw" style="--c:var(--accent)"></i><span data-i18n="ana.air">Air threat</span></li><li><i class="sw" style="--c:var(--bar)"></i><span data-i18n="ana.rest">Other alerts</span></li></ul>
+      <svg class="chart" id="c-time" role="img" aria-labelledby="h-time time-sub"></svg>
+    </section>
+    <div class="grid-b">
+      <section class="card" aria-labelledby="h-map">
+        <h2 id="h-map" data-i18n="ana.hMap">Voivodeships</h2>
+        <p class="sub" data-i18n="ana.subMap">The number of alerts that covered the voivodeship in whole or in part</p>
+        <svg class="map" id="c-map" role="img" aria-labelledby="h-map"></svg>
+        <div class="heat-legend"><span class="mono" id="ramp-min"></span><span class="ramp" id="ramp"></span><span class="mono" id="ramp-max"></span></div>
+      </section>
+      <section class="card" aria-labelledby="h-voiv">
+        <h2 id="h-voiv" data-i18n="ana.hVoiv">Voivodeship ranking</h2>
+        <p class="sub" data-i18n="ana.subVoiv">Alerts in the chosen period; a click opens them in the history</p>
+        <ul class="ranked" id="c-voiv"></ul>
+      </section>
+    </div>
+    <div class="grid-c">
+      <section class="card" aria-labelledby="h-cat">
+        <h2 id="h-cat" data-i18n="ana.hCat">Types of threat</h2>
+        <p class="sub" data-i18n="ana.subCat">By the text of the message; a click opens them in the history</p>
+        <ul class="ranked" id="c-cat"></ul>
+      </section>
+      <section class="card" aria-labelledby="h-pow">
+        <h2 id="h-pow" data-i18n="ana.hPow">Counties alerted most often</h2>
+        <p class="sub" data-i18n="ana.subPow">Alerts that list counties; an alert for a whole voivodeship is not counted here; a click opens them in the history</p>
+        <ul class="ranked" id="c-pow"></ul>
+      </section>
+    </div>
+    <section class="card" aria-labelledby="h-hour">
+      <h2 id="h-hour" data-i18n="ana.hHour">Time of day</h2>
+      <p class="sub" id="hour-sub" data-i18n="ana.subHour">The hour of the first message, Polish time; only alerts with an hour given</p>
+      <svg class="chart" id="c-hour" role="img" aria-labelledby="h-hour hour-sub"></svg>
+    </section>
+  </div>
+</main>
+<noscript>
+  <p lang="pl">Statystyki alertów RCB: liczba, miejsce i pora. Wykresy wczytują się po włączeniu JavaScriptu.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.dataFrom">Data from</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">announcements of the Government Centre for Security (RCB)</a><span data-i18n="foot.checked">, checked every 20 seconds; new alerts appear at once, also as</span> <a href="powiadomienia.html" data-i18n="foot.notify">notifications</a><span data-i18n="foot.listen">. In an emergency, follow the announcements of the services and the RCB alerts on your phone.</span></p>
+    <p><span data-i18n="foot.builtBy">The site is built and kept running by</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">the code and the history of their work</a><span data-i18n="foot.mapColon">. Map:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, font: IBM Plex.</span>
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-analytics.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../analytics.js" defer></script>
+</body>
+</html>

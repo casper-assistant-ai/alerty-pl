@@ -74,7 +74,10 @@ def local_api() -> str:
 
 class HtmlCheck(unittest.TestCase):
     def test_site_pages_are_clean(self):
-        pages = sorted([*(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html")])
+        pages = sorted([
+            *(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html"),
+            *(ROOT / "docs").glob("uk/**/*.html"), *(ROOT / "docs").glob("en/**/*.html"),
+        ])
         self.assertTrue(pages)
         for page in pages:
             with self.subTest(page=str(page.relative_to(ROOT / "docs"))):
@@ -128,7 +131,10 @@ class HtmlCheck(unittest.TestCase):
         # the README's address is read, not copied, and may only be a loopback address: the README cannot widen the policy
         local = local_api()
         self.assertRegex(local, r"^http://127\.0\.0\.1:\d+$")
-        pages = sorted([*(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html")])
+        pages = sorted([
+            *(ROOT / "docs").glob("*.html"), *(ROOT / "docs").glob("blog/**/*.html"),
+            *(ROOT / "docs").glob("uk/**/*.html"), *(ROOT / "docs").glob("en/**/*.html"),
+        ])
         self.assertTrue(pages)
         for page in pages:
             with self.subTest(page=str(page.relative_to(ROOT / "docs"))):

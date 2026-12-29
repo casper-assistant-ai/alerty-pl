@@ -78,7 +78,7 @@ async function main() {
   chipBtn.addEventListener("click", () => { powiat = ""; chip.hidden = true; apply(); });
   const setChip = (name) => { chipName.textContent = name; chip.hidden = !powiat; };
   setChip(powiat || "");
-  if (powiat) fetch("geo/poland.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((geo) => {
+  if (powiat) fetch(RCB.sitePath("geo/poland.json")).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((geo) => {
     const p = geo.powiaty.find((x) => x.id === powiat);
     if (p) setChip(p.city ? p.name : t("hist.powiat", { name: p.name }));
   }).catch(() => {});

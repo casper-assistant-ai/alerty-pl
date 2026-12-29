@@ -179,7 +179,11 @@ const LANG_PAGES = ["", "historia.html", "analityka.html", "schrony.html?lat=52.
   "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24", "blog/",
   "blog/jak-korzystac-z-mapy-alertow/", "404.html"];
 for (const code of ["en", "uk"]) for (const path of LANG_PAGES) {
-  PAGES.push({ path: path + (path.includes("?") ? "&" : "?") + "lang=" + code, name: (path.split(/[.?]/)[0] || "index") + " · " + code.toUpperCase(), check: langCheck(code) });
+  // Blog posts stay Polish; the 404 page is one file at the root. Other pages have /en/ and /uk/ copies.
+  const translated = path.startsWith("blog/") && path !== "blog/" || path === "404.html"
+    ? path + (path.includes("?") ? "&" : "?") + "lang=" + code
+    : code + "/" + path;
+  PAGES.push({ path: translated, name: (path.split(/[.?]/)[0] || "index") + " · " + code.toUpperCase(), check: langCheck(code) });
 }
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900, mobile: false, scale: 1 },

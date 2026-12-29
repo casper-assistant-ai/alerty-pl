@@ -110,16 +110,25 @@ test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
   const html = readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".html"));
   assert.ok(html.length >= 7, "docs/*.html reads short");
   for (const f of html) {
-    const paths = PAGES.map((p) => p.path).filter((p) => p.split("?")[0] === (f === "index.html" ? "" : f));
-    const langs = new Set(paths.flatMap((p) => [...p.matchAll(/[?&]lang=(\w+)/g)].map((m) => m[1])));
-    assert.ok(paths.some((p) => !/[?&]lang=/.test(p)), `${f} is not opened in Polish by the site check`);
-    for (const code of ["en", "uk"]) assert.ok(langs.has(code), `${f} is not opened in ${code} by the site check`);
+    const polish = f === "index.html" ? "" : f;
+    const paths = PAGES.map((p) => p.path);
+    assert.ok(paths.some((p) => p.split("?")[0] === polish), `${f} is not opened in Polish by the site check`);
+    for (const code of ["en", "uk"]) {
+      const opened = f === "404.html"
+        ? paths.some((p) => p.startsWith("404.html") && p.includes("lang=" + code))
+        : paths.some((p) => p.split("?")[0] === code + "/" + polish);
+      assert.ok(opened, `${f} is not opened in ${code} by the site check`);
+    }
   }
   for (const path of ["blog/", "blog/jak-korzystac-z-mapy-alertow/"]) {
-    const paths = PAGES.map((p) => p.path).filter((p) => p.split("?")[0] === path);
-    const langs = new Set(paths.flatMap((p) => [...p.matchAll(/[?&]lang=(\w+)/g)].map((m) => m[1])));
-    assert.ok(paths.some((p) => !/[?&]lang=/.test(p)), `${path} is not opened in Polish by the site check`);
-    for (const code of ["en", "uk"]) assert.ok(langs.has(code), `${path} is not opened in ${code} by the site check`);
+    const paths = PAGES.map((p) => p.path);
+    assert.ok(paths.some((p) => p.split("?")[0] === path && !/[?&]lang=/.test(p)), `${path} is not opened in Polish by the site check`);
+    for (const code of ["en", "uk"]) {
+      const opened = path === "blog/"
+        ? paths.some((p) => p.split("?")[0] === code + "/blog/")
+        : paths.some((p) => p.startsWith(path) && p.includes("lang=" + code));
+      assert.ok(opened, `${path} is not opened in ${code} by the site check`);
+    }
   }
 });
 

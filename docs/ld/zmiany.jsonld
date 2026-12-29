@@ -2,7 +2,18 @@
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": "https://alerty.klioba.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Zmiany na stronie", "item": "https://alerty.klioba.com/zmiany.html"}
-  ]
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Mapa alertów RCB",
+      "item": "https://alerty.klioba.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Historia zmian",
+      "item": "https://alerty.klioba.com/zmiany.html"
+    }
+  ],
+  "inLanguage": "pl"
 }

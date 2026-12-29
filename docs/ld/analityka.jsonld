@@ -2,7 +2,18 @@
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": "https://alerty.klioba.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Analityka alertów RCB", "item": "https://alerty.klioba.com/analityka.html"}
-  ]
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Mapa alertów RCB",
+      "item": "https://alerty.klioba.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Analityka alertów RCB",
+      "item": "https://alerty.klioba.com/analityka.html"
+    }
+  ],
+  "inLanguage": "pl"
 }

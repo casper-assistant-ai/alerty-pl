@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.map">RCB Alert today — the RCB alert map of Poland</title>
+<meta name="description" content="Map of RCB Alerts in Poland, for today and for any day or period since 2021, on a map or on satellite imagery with NASA fires: air threat, water, weather, drills. Data from gov.pl/web/rcb/komunikaty, checked every 20 seconds; new alerts appear at once, also as notifications.">
+<link rel="canonical" href="https://alerty.klioba.com/en/">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RCB Alert today — the RCB alert map of Poland">
+<meta property="og:description" content="Map of RCB Alerts in Poland, for today and for any day or period since 2021, on a map or on satellite imagery with NASA fires: air threat, water, weather, drills. Data from gov.pl/web/rcb/komunikaty, checked every 20 seconds; new alerts appear at once, also as notifications.">
+<meta property="og:url" content="https://alerty.klioba.com/en/">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RCB Alert today — the RCB alert map of Poland">
+<meta name="twitter:description" content="Map of RCB Alerts in Poland, for today and for any day or period since 2021, on a map or on satellite imagery with NASA fires: air threat, water, weather, drills. Data from gov.pl/web/rcb/komunikaty, checked every 20 seconds; new alerts appear at once, also as notifications.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/en/home.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.tabs">
+    <a href="./" aria-current="page" data-i18n="tab.map">Map</a>
+    <a href="schrony.html" data-i18n="tab.shelters">Shelters</a>
+    <a href="historia.html" data-i18n="tab.history">History</a>
+    <a href="analityka.html" data-i18n="tab.analytics">Analytics</a>
+    <a href="powiadomienia.html" data-i18n="tab.notify">Notifications</a>
+    <a href="blog/" data-i18n="tab.blog">Blog</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Changelog</a>
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">source: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Language" data-i18n-aria="nav.langs"><a href="/" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en" aria-current="true">EN</a><a href="/uk/" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="map.loading">Loading…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" class="map-page" tabindex="-1">
+  <h1 class="page-h1" data-i18n="map.h1">RCB Alerts — the alert map of Poland today</h1>
+  <section class="map-wrap" aria-label="Map" data-i18n-aria="map.aria.map">
+    <div class="period" role="group" aria-label="Period on the map" data-i18n-aria="map.aria.period">
+      <div class="brush" id="brush">
+          <svg id="spark" class="spark" aria-hidden="true" preserveAspectRatio="none"></svg>
+          <div class="brush-sel" id="brush-sel"></div>
+          <div class="brush-h" id="h-from" role="slider" tabindex="0" aria-label="Start of the period" data-i18n-aria="map.aria.from" aria-valuemin="0"></div>
+          <div class="brush-h" id="h-to" role="slider" tabindex="0" aria-label="End of the period" data-i18n-aria="map.aria.to" aria-valuemin="0"></div>
+          <div class="brush-axis mono" id="brush-axis" aria-hidden="true"></div>
+          <div class="raid-ticks" id="raid-ticks"></div>
+      </div>
+      <div class="period-ctl">
+        <div class="presets" id="presets" role="group" aria-label="Quick choice of the period" data-i18n-aria="map.aria.presets">
+          <button type="button" data-days="live" class="live" title="Only the alerts on now" data-i18n-tip="map.preset.liveTip"><i class="live-dot" aria-hidden="true"></i><span data-i18n="map.preset.live">Live</span></button><button type="button" data-days="1" title="Today and the last 24 h, ended alerts too" data-i18n-tip="map.preset.todayTip" data-i18n="map.preset.24h">24 h</button><button type="button" data-days="7" data-i18n="map.preset.7d">7 days</button><button type="button" data-days="30" data-i18n="map.preset.30d">30 days</button><button type="button" data-days="365" data-i18n="map.preset.year">year</button><button type="button" data-days="all" data-i18n="map.preset.all">all</button>
+        </div>
+        <div class="dates">
+          <button type="button" class="btn icon" id="prev" aria-label="Previous period" data-i18n-aria="map.prev" title="Previous period" data-i18n-tip="map.prev"><svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>
+          <label><span data-i18n="map.dateFrom">from</span><input type="date" id="from"></label>
+          <label><span data-i18n="map.dateTo">to</span><input type="date" id="to"></label>
+          <button type="button" class="btn icon" id="next" aria-label="Next period" data-i18n-aria="map.next" title="Next period" data-i18n-tip="map.next"><svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+        </div>
+      </div>
+      <output id="day-label" class="day-label mono" aria-live="polite"></output>
+    </div>
+    <div class="raid-days" id="raid-days" hidden></div>
+    <section class="raid" id="raid" aria-live="polite" hidden></section>
+    <div id="map" class="lmap" role="region" aria-label="Map of Poland with its powiats; the powiats with an alert in the chosen period are coloured" data-i18n-aria="map.aria.region"></div>
+    <div class="layers">
+      <div class="seg" role="radiogroup" aria-label="Map base layer" data-i18n-aria="map.aria.base">
+        <label><input type="radio" name="base" value="mapa" checked><span data-i18n="map.base.map">Map</span></label>
+        <label><input type="radio" name="base" value="esri"><span data-i18n="map.base.esri">Satellite · Esri Wayback</span></label>
+        <label><input type="radio" name="base" value="sentinel"><span data-i18n="map.base.sentinel">Satellite · Sentinel-2 (10 m)</span></label>
+        <label><input type="radio" name="base" value="nasa"><span data-i18n="map.base.nasa">Satellite · NASA of the day</span></label>
+      </div>
+      <label class="wb" id="wb-wrap" hidden><span class="visually-hidden" data-i18n="map.wb.label">Date of the Esri Wayback image</span><select id="wayback"></select></label>
+      <label class="wb" id="s2-wrap" hidden><span class="visually-hidden" data-i18n="map.s2.label">Day of the Sentinel-2 image</span><select id="s2day"></select></label>
+      <a class="btn compare-link" id="compare" href="porownaj.html" hidden title="Two maps side by side: the same place in images from different dates" data-i18n-tip="map.compareTip" data-i18n="map.compare">Compare dates</a>
+      <label class="chk"><input type="checkbox" id="fires"><span data-i18n="map.fires">Fires (NASA FIRMS)</span></label>
+    </div>
+    <p class="base-note mono" id="fires-note" role="status"></p>
+    <p class="base-note mono" id="base-note"></p>
+    <ul class="legend" id="legend" aria-label="Alert categories — click to show only one" data-i18n-aria="map.aria.legend"></ul>
+  </section>
+  <div class="panel">
+    <p class="base-note mono" id="orig-note" hidden data-i18n="map.orig">The text of RCB messages is shown as published (in Polish)</p>
+    <section aria-labelledby="h-now">
+      <h2 id="h-now"><span id="now-title" data-i18n="map.now">Now</span> <span class="n" id="active-count"></span></h2>
+      <ul id="active" class="rows"></ul>
+    </section>
+    <section aria-labelledby="h-week">
+      <h2 id="h-week"><span id="week-title" data-i18n="map.week">Last 7 days</span> <span class="n" id="week-count"></span></h2>
+      <ul id="recent" class="rows compact"></ul>
+      <a class="more" id="more-history" href="historia.html" data-i18n="map.history">Full history since 2021</a>
+      <a class="more" id="more-blog" href="blog/" data-i18n="map.blog">How to use the map — blog</a>
+    </section>
+  </div>
+  <section class="seo-copy" aria-labelledby="h-about-map">
+    <h2 id="h-about-map" data-i18n="map.about.h">What an RCB Alert is, and what this map shows</h2>
+    <p data-i18n="map.about.p1">An RCB Alert is a message from the Government Centre for Security about a threat: weather, smog, water, drills, or an air threat. This unofficial map shows which counties the alert covers, today and for any period since 2021. The data comes from the announcements on gov.pl.</p>
+    <p><span data-i18n="map.about.p2a">The full list of messages is in the</span> <a href="historia.html" data-i18n="map.about.history">alert history</a><span data-i18n="map.about.p2b">, the nearest shelter points are on the</span> <a href="schrony.html" data-i18n="map.about.shelters">shelter map</a><span data-i18n="map.about.p2c">, and</span> <a href="powiadomienia.html" data-i18n="map.about.notify">notifications of new alerts</a> <span data-i18n="map.about.p2d">can be turned on for chosen voivodeships.</span> <a href="blog/" data-i18n="map.about.blog">How to use the map</a> <span data-i18n="map.about.p2e">is explained on the blog.</span></p>
+  </section>
+</main>
+<noscript>
+  <p lang="pl">Ta strona pokazuje alerty RCB na mapie Polski. Bez JavaScriptu mapa i listy się nie wczytają. Otwórz historię alertów, mapę schronów, powiadomienia albo blog. Oficjalne komunikaty: gov.pl/web/rcb/komunikaty.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.dataFrom">Data from</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">announcements of the Government Centre for Security (RCB)</a><span data-i18n="foot.checked">, checked every 20 seconds; new alerts appear at once, also as</span> <a href="powiadomienia.html" data-i18n="foot.notify">notifications</a><span data-i18n="foot.listen">. In an emergency, follow the announcements of the services and the RCB alerts on your phone.</span></p>
+    <p><span data-i18n="foot.builtBy">The site is built and kept running by</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">the code and the history of their work</a><span data-i18n="foot.bounds">. Boundaries:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.map">; map</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvas">, Esri Light/Dark Gray Canvas basemap (©</span> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.satellite">); satellite imagery</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> <span data-i18n="foot.and">and</span> <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a><span data-i18n="foot.fires">, fires</span> <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> <span data-i18n="foot.fontFires">(VIIRS 375 m); font: IBM Plex.</span>
+    <span data-i18n="map.foot.sentinel">Sentinel-2: contains modified</span> <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> <span data-i18n="map.foot.sentinelVia">data (ESA), via</span> <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a>.
+    <span data-i18n="map.foot.search">Place search:</span> <a href="https://nominatim.org">OpenStreetMap Nominatim</a>.
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../vendor/leaflet/leaflet.js" defer></script>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-map.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../wayback.js" defer></script>
+<script src="../sentinel.js" defer></script>
+<script src="../geosearch.js" defer></script>
+<script src="../app.js" defer></script>
+<script src="../attacks.js" defer></script>
+</body>
+</html>

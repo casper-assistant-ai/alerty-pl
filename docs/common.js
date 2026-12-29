@@ -42,7 +42,8 @@ const RCB = (() => {
   const waited = (ms, stop) => (!ms ? undefined
     : stop && AbortSignal.any ? AbortSignal.any([AbortSignal.timeout(ms), stop]) : AbortSignal.timeout(ms));
   // Blog pages live under /blog/ and load this file as ../common.js or ../../common.js; data/ and geo/
-  // stay at the site root. Existing pages load common.js from the root, so the prefix is empty.
+  // stay at the site root. Language copies live under /uk/ and /en/ and load ../common.js.
+  // Existing pages load common.js from the root, so the prefix is empty.
   // Tests stub querySelector, so they still see the bare "data/alerts.json" URL.
   function sitePath(url) {
     if (!url || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("/") || url.startsWith("?")) return url;
@@ -658,19 +659,24 @@ const RCB = (() => {
   if ($("#strip")) live();
 
   // ---------- interface language (docs/i18n.js: the shared chrome in PL / EN / UK) ----------
-  // ?lang=pl|en|uk wins, then the choice kept in localStorage (one key on every page), then the first of the
-  // browser's languages (navigator.languages: "uk-UA", "en-US", …) that the site has, then pl; an unknown code is ignored
+  // /uk/ and /en/ in the path win (those pages are pre-rendered). Else ?lang=pl|en|uk for old links,
+  // else Polish: the root URLs are the Polish pages, so a crawler or a visitor sees the language of the URL.
+  // An unknown code is ignored. stored and prefs stay in the signature for the existing tests.
   const LANGS = ["pl", "en", "uk"], LANG_KEY = "alerty-lang";
-  const storedLang = () => { try { return typeof localStorage === "undefined" ? null : localStorage.getItem(LANG_KEY); } catch (e) { return null; } };
-  const browserLangs = () => (typeof window !== "undefined" && window.navigator && window.navigator.languages) || [];
+  function pathLang(pathname) {
+    const p = pathname || "";
+    if (p === "/uk" || p.startsWith("/uk/")) return "uk";
+    if (p === "/en" || p.startsWith("/en/")) return "en";
+    return null;
+  }
   function lang(search, stored, prefs) {
+    const fromPath = pathLang(typeof location !== "undefined" ? location.pathname : "");
+    if (fromPath) return fromPath;
     if (search === undefined) search = typeof location !== "undefined" ? location.search : "";
-    const q = new URLSearchParams(search).get("lang");
+    const q = new URLSearchParams(search || "").get("lang");
     if (LANGS.includes(q)) return q;
-    if (stored === undefined) stored = storedLang();
     if (LANGS.includes(stored)) return stored;
-    if (prefs === undefined) prefs = browserLangs();
-    for (const p of prefs) { const c = String(p).toLowerCase().split("-")[0]; if (LANGS.includes(c)) return c; }
+    for (const p of prefs || []) { const c = String(p).toLowerCase().split("-")[0]; if (LANGS.includes(c)) return c; }
     return "pl";
   }
   // t("src", { name: "gov.pl" }) -> "źródło: gov.pl"; a text missing in the chosen language comes from Polish
@@ -694,17 +700,39 @@ const RCB = (() => {
   for (let m = 1; m <= 12; m++) MONTHS.push(t("month." + m));
   WARSAW = new Intl.DateTimeFormat(loc(), { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
     year: "numeric", hour: "2-digit", minute: "2-digit" });
-  // the link of a switcher entry: every other URL parameter byte for byte, and lang set to that language
-  function langUrl(search, code) {
+  // the matching URL of this page in another language: /uk/ and /en/ prefixes, query kept, lang= dropped
+  function stripLangPath(pathname) {
+    const p = pathname || "/";
+    if (p === "/uk" || p === "/en") return "/";
+    if (p.startsWith("/uk/") || p.startsWith("/en/")) return p.slice(3) || "/";
+    return p;
+  }
+  function langPath(code, pathname) {
+    let rest = stripLangPath(pathname);
+    // blog posts stay Polish; the other languages open that language's blog index
+    if (/^\/blog\/.+/.test(rest) && rest !== "/blog/" && rest !== "/blog") {
+      if (code !== "pl") return "/" + code + "/blog/";
+      return rest;
+    }
+    if (code === "pl") return rest;
+    if (rest === "/" || rest === "") return "/" + code + "/";
+    return "/" + code + rest;
+  }
+  function langUrl(search, code, pathname) {
+    const path = langPath(code, pathname !== undefined ? pathname
+      : (typeof location !== "undefined" ? location.pathname : "/"));
     const parts = (search || "").replace(/^\?/, "").split("&").filter((p) => p && p.split("=")[0] !== "lang");
-    return "?" + parts.concat("lang=" + code).join("&");
+    return path + (parts.length ? "?" + parts.join("&") : "");
   }
   // the pages rewrite their URL after load (the period, the view, the place: history.replaceState fires no event), so
   // the href set on DOM ready goes stale: when a switcher link is followed, point it at the URL of the moment again
   function langClick(e) {
     const el = e && e.target;
     const a = el && typeof el.closest === "function" ? el.closest("a[data-lang]") : null;
-    if (a) a.setAttribute("href", langUrl(typeof location !== "undefined" ? location.search : "", a.dataset.lang));
+    if (!a) return;
+    const search = typeof location !== "undefined" ? location.search : "";
+    const pathname = typeof location !== "undefined" ? location.pathname : "/";
+    a.setAttribute("href", langUrl(search, a.dataset.lang, pathname));
   }
   // on DOM ready: the links of the switcher (the current one aria-current) and the click handler that keeps them
   // current; in another language also <html lang>, <title>, the text of every [data-i18n] element, the aria-label
@@ -713,19 +741,20 @@ const RCB = (() => {
   function applyI18n(doc = document) {
     if (typeof doc.querySelectorAll !== "function") return "pl";
     const search = typeof location !== "undefined" ? location.search : "";
-    const code = lang(search);
+    const code = lang();
     if (new URLSearchParams(search).get("lang") === code) { // the URL's choice becomes the kept one
       try { if (typeof localStorage !== "undefined") localStorage.setItem(LANG_KEY, code); } catch (e) { /* private mode */ }
     }
+    const pathname = typeof location !== "undefined" ? location.pathname : "/";
     for (const a of doc.querySelectorAll("nav.langs a[data-lang]")) {
-      a.setAttribute("href", langUrl(search, a.dataset.lang));
+      a.setAttribute("href", langUrl(search, a.dataset.lang, pathname));
       if (a.dataset.lang === code) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     }
     // click (also Enter and Ctrl+click) and auxclick (the middle button): the same listener twice is added once
     for (const nav of doc.querySelectorAll("nav.langs")) {
       if (typeof nav.addEventListener === "function") for (const type of ["click", "auxclick"]) nav.addEventListener(type, langClick);
     }
-    if (code === "pl") return code;
+    if (code === "pl" && !pathLang(pathname)) return code;
     doc.documentElement.lang = code;
     const title = doc.querySelector("title[data-i18n-title]");
     if (title) doc.title = t(title.dataset.i18nTitle, null, code);
@@ -814,7 +843,7 @@ const RCB = (() => {
     return [...CHANGE_GROUPS, "other"].filter((g) => by[g]).map((g) => ({ group: g, changes: by[g] }));
   }
 
-  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON,
+  return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON, sitePath,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,

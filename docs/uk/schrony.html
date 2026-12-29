@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.shelters">Сховища в Польщі — найближчі пункти сховищ на мапі</title>
+<meta name="description" content="Мапа понад 88 тис. пунктів сховищ у Польщі (дані Державної пожежної охорони). Знайдіть найближче сховище або укриття і прокладіть маршрут.">
+<link rel="canonical" href="https://alerty.klioba.com/uk/schrony.html">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/schrony.html">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/schrony.html">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/schrony.html">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/schrony.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Сховища в Польщі — найближчі пункти сховищ на мапі">
+<meta property="og:description" content="Мапа понад 88 тис. пунктів сховищ у Польщі (дані Державної пожежної охорони). Знайдіть найближче сховище або укриття і прокладіть маршрут.">
+<meta property="og:url" content="https://alerty.klioba.com/uk/schrony.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Сховища в Польщі — найближчі пункти сховищ на мапі">
+<meta name="twitter:description" content="Мапа понад 88 тис. пунктів сховищ у Польщі (дані Державної пожежної охорони). Знайдіть найближче сховище або укриття і прокладіть маршрут.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/uk/schrony.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Перейти до змісту</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Сторінки" data-i18n-aria="nav.tabs">
+    <a href="./" data-i18n="tab.map">Мапа</a>
+    <a href="schrony.html" aria-current="page" data-i18n="tab.shelters">Сховища</a>
+    <a href="historia.html" data-i18n="tab.history">Історія</a>
+    <a href="analityka.html" data-i18n="tab.analytics">Аналітика</a>
+    <a href="powiadomienia.html" data-i18n="tab.notify">Сповіщення</a>
+    <a href="blog/" data-i18n="tab.blog">Блог</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Зміни</a>
+  </nav>
+  <a class="src mono" href="https://dane.gov.pl/pl/dataset/28058,punkty-schronienia-w-polsce" data-i18n="src" data-i18n-param-name="src.psp">джерело: Державна пожежна охорона, dane.gov.pl</a>
+  <nav class="langs" aria-label="Мова" data-i18n-aria="nav.langs"><a href="/schrony.html" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/schrony.html" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en">EN</a><a href="/uk/schrony.html" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk" aria-current="true">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Завантаження…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" class="map-page shelter-page" tabindex="-1">
+  <h1 class="page-h1" data-i18n="shel.h1">Сховища і пункти сховищ у Польщі — знайдіть найближче місце схову</h1>
+  <section class="map-wrap" aria-label="Мапа сховищ" data-i18n-aria="shel.aria.wrap">
+    <div class="finder">
+      <button type="button" class="btn primary" id="locate" data-i18n="shel.locate">Знайти найближче сховище</button>
+      <form class="addr" id="addr-form" role="search">
+        <label class="visually-hidden" for="addr" data-i18n="shel.addr.label">Адреса</label>
+        <input type="search" id="addr" placeholder="або введіть адресу, напр. Puławska 1, Piaseczno" autocomplete="street-address" enterkeyhint="search">
+        <button type="submit" class="btn" data-i18n="shel.search">Шукати</button>
+      </form>
+      <button type="button" class="btn" id="pick" aria-pressed="false" data-i18n="shel.pick">Вказати на мапі</button>
+    </div>
+    <ul class="addr-results" id="addr-results" hidden></ul>
+    <p class="find-note" id="find-note" role="status"></p>
+    <div id="map" class="lmap" role="region" aria-label="Мапа пунктів сховищ у Польщі" data-i18n-aria="shel.aria.map"></div>
+    <ul class="legend" id="legend">
+      <li><i class="sw acc-0" aria-hidden="true"></i><span data-i18n="shel.leg.0">доступні цілодобово</span></li>
+      <li><i class="sw acc-1" aria-hidden="true"></i><span data-i18n="shel.leg.1">у визначені години</span></li>
+      <li><i class="sw acc-2" aria-hidden="true"></i><span data-i18n="shel.leg.2">на вимогу (відчиняє керівник об’єкта)</span></li>
+      <li><i class="sw me-dot" aria-hidden="true"></i><span data-i18n="shel.me">Ваше місцезнаходження</span></li>
+    </ul>
+  </section>
+  <div class="panel">
+    <section aria-labelledby="h-near">
+      <h2 id="h-near"><span data-i18n="shel.near.h">Найближчі сховища</span> <span class="n" id="near-count"></span></h2>
+      <ol id="near" class="rows shelters"><li class="empty" data-i18n="shel.near.empty">Вкажіть своє місцезнаходження або адресу, і ми покажемо найближчі пункти сховищ з відстанню та навігацією.</li></ol>
+    </section>
+    <section aria-labelledby="h-about">
+      <h2 id="h-about" data-i18n="shel.about.h">Про дані</h2>
+      <p class="about" id="about" data-i18n="shel.about.p">Пункти сховищ, визначені Державною пожежною охороною на підставі закону про захист населення й цивільну оборону 2024 року: сховища, укриття та місця тимчасового прихистку, наприклад підвали, підземні гаражі, підземні переходи й станції метро.</p>
+      <p class="about muted" id="about-data"></p>
+      <p class="about muted" data-i18n="shel.about.note">Відстань рахується по прямій; маршрут покаже навігаційний застосунок. Під час тривоги слухайте повідомлення служб.</p>
+    </section>
+  </div>
+</main>
+<dialog class="nav-sheet" id="nav-sheet" aria-labelledby="nav-title">
+  <form method="dialog">
+    <h2 id="nav-title" data-i18n="shel.nav.title">Маршрут до сховища</h2>
+    <p class="nav-to" id="nav-to"></p>
+    <ul class="nav-apps" id="nav-apps"></ul>
+    <button type="submit" class="btn wide" data-i18n="shel.nav.cancel">Скасувати</button>
+  </form>
+</dialog>
+<noscript>
+  <p lang="pl">Mapa punktów schronienia w Polsce z danych Państwowej Straży Pożarnej. Bez JavaScriptu mapa się nie wczyta. Oficjalna mapa: gdziesieukryc.pl.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Неофіційний сайт.</span> <span data-i18n="foot.shelters">Пункти сховищ:</span> <a href="https://dane.gov.pl/pl/dataset/28058,punkty-schronienia-w-polsce" data-i18n="foot.psp">Головне управління Державної пожежної охорони, «Пункти сховищ у Польщі»</a> <span data-i18n="foot.sheltersMeta">(dane.gov.pl, CC BY 4.0, оновлюється щотижня; офіційна мапа:</span> <a href="https://gdziesieukryc.pl">gdziesieukryc.pl</a>). <span data-i18n="foot.geocoding">Пошук адрес:</span> <a href="https://nominatim.openstreetmap.org">Nominatim</a> (© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.map">; мапа</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvasDot">, підкладка Esri Light/Dark Gray Canvas).</span></p>
+    <p><span data-i18n="foot.builtBy">Сайт розробляють і підтримують агенти</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">код та історія їхньої роботи</a>.
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../vendor/leaflet/leaflet.js" defer></script>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-shelters.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../shelters.js" defer></script>
+</body>
+</html>

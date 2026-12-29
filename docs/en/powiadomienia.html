@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.notify">RCB Alert notifications — Telegram, e-mail, browser</title>
+<meta name="description" content="Notifications about RCB Alerts in Telegram, by e-mail and in the browser, within a minute of the announcement on gov.pl. Choose the voivodeships.">
+<link rel="canonical" href="https://alerty.klioba.com/en/powiadomienia.html">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/powiadomienia.html">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/powiadomienia.html">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/powiadomienia.html">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/powiadomienia.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RCB Alert notifications — Telegram, e-mail, browser">
+<meta property="og:description" content="Notifications about RCB Alerts in Telegram, by e-mail and in the browser, within a minute of the announcement on gov.pl. Choose the voivodeships.">
+<meta property="og:url" content="https://alerty.klioba.com/en/powiadomienia.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RCB Alert notifications — Telegram, e-mail, browser">
+<meta name="twitter:description" content="Notifications about RCB Alerts in Telegram, by e-mail and in the browser, within a minute of the announcement on gov.pl. Choose the voivodeships.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/en/powiadomienia.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.tabs">
+    <a href="./" data-i18n="tab.map">Map</a>
+    <a href="schrony.html" data-i18n="tab.shelters">Shelters</a>
+    <a href="historia.html" data-i18n="tab.history">History</a>
+    <a href="analityka.html" data-i18n="tab.analytics">Analytics</a>
+    <a href="powiadomienia.html" aria-current="page" data-i18n="tab.notify">Notifications</a>
+    <a href="blog/" data-i18n="tab.blog">Blog</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Changelog</a>
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">source: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Language" data-i18n-aria="nav.langs"><a href="/powiadomienia.html" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/powiadomienia.html" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en" aria-current="true">EN</a><a href="/uk/powiadomienia.html" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Loading…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="notif.h1">RCB Alert notifications</h1>
+      <p data-i18n="notif.lead">A new RCB Alert arrives within a minute of the announcement on gov.pl: the server checks it every 20 seconds. Choose an area, then a channel. This site is unofficial; the real RCB Alerts still arrive by SMS.</p>
+    </div>
+  </div>
+  <div class="notify">
+    <section class="card" aria-labelledby="h-area">
+      <h2 id="h-area" data-i18n="notif.area.h">Area</h2>
+      <p class="sub" data-i18n="notif.area.sub">Nothing ticked: all of Poland. Alerts for the whole country always arrive.</p>
+      <div class="areas" id="areas"></div>
+      <label class="chk"><input type="checkbox" id="drills"> <span data-i18n="notif.drills">Also drills and siren tests</span></label>
+    </section>
+    <div class="channels">
+      <section class="card" id="c-tg" aria-labelledby="h-tg">
+        <h2 id="h-tg">Telegram</h2>
+        <p data-i18n="notif.tg.p">The bot sends every alert from the chosen area. You turn it off with the /stop command.</p>
+        <button type="button" class="btn" id="tg-go" data-i18n="notif.tg.go">Open the bot</button>
+        <div class="out" id="tg-out" role="status"></div>
+      </section>
+      <section class="card" id="c-mail" aria-labelledby="h-mail">
+        <h2 id="h-mail" data-i18n="notif.mail.h">E-mail</h2>
+        <p data-i18n="notif.mail.p">First you get a message with a confirmation link. Every message has an unsubscribe link.</p>
+        <form id="mail-form">
+          <label class="visually-hidden" for="mail" data-i18n="notif.mail.label">E-mail address</label>
+          <input type="email" id="mail" required autocomplete="email" placeholder="name@example.com">
+          <p></p>
+          <button type="submit" class="btn" id="mail-go" data-i18n="notif.mail.save">Subscribe</button>
+        </form>
+        <div class="out" id="mail-out" role="status"></div>
+      </section>
+      <section class="card" id="c-push" aria-labelledby="h-push">
+        <h2 id="h-push" data-i18n="notif.push.h">Browser</h2>
+        <p data-i18n="notif.push.p">A system notification in this browser, also when the tab is closed. On an iPhone: first “Add to Home Screen”.</p>
+        <button type="button" class="btn" id="push-go" data-i18n="notif.push.on">Turn on</button>
+        <button type="button" class="btn" id="push-off" data-i18n="notif.push.off" hidden>Turn off</button>
+        <div class="out" id="push-out" role="status"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<noscript>
+  <p lang="pl">Powiadomienia o alertach RCB w Telegramie, e-mailem i w przeglądarce. Formularz wymaga JavaScriptu.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.dataFrom">Data from</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">announcements of the Government Centre for Security (RCB)</a><span data-i18n="foot.checked">, checked every 20 seconds; new alerts appear at once, also as</span> <a href="powiadomienia.html" data-i18n="foot.notify">notifications</a><span data-i18n="foot.listen">. In an emergency, follow the announcements of the services and the RCB alerts on your phone.</span></p>
+    <p><span data-i18n="foot.builtBy">The site is built and kept running by</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">the code and the history of their work</a><span data-i18n="foot.mapColon">. Map:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, font: IBM Plex.</span>
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-notify.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../notify.js" defer></script>
+</body>
+</html>

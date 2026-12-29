@@ -50,7 +50,7 @@ async function pushState(cfg) {
     say("#push-out", T("notif.push.unsupported"));
     return null;
   }
-  const reg = await navigator.serviceWorker.register("sw.js");
+  const reg = await navigator.serviceWorker.register(RCB.sitePath("sw.js"));
   const sub = await reg.pushManager.getSubscription();
   $("#push-off").hidden = !sub;
   $("#push-go").textContent = T(sub ? "notif.push.save" : "notif.push.on");
@@ -124,7 +124,7 @@ async function main() {
   $("#push-go").addEventListener("click", async () => {
     try {
       if ((await Notification.requestPermission()) !== "granted") { say("#push-out", T("notif.push.denied"), true); return; }
-      const r = reg || (await navigator.serviceWorker.register("sw.js"));
+      const r = reg || (await navigator.serviceWorker.register(RCB.sitePath("sw.js")));
       await navigator.serviceWorker.ready;
       const sub = (await r.pushManager.getSubscription()) ||
         (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(cfg.vapid_public_key) }));

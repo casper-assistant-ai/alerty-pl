@@ -1,0 +1,8 @@
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "RCB Alerts",
+  "url": "https://alerty.klioba.com/en/",
+  "inLanguage": "en",
+  "description": "Map of RCB Alerts in Poland, for today and for any day or period since 2021, on a map or on satellite imagery with NASA fires: air threat, water, weather, drills. Data from gov.pl/web/rcb/komunikaty, checked every 20 seconds; new alerts appear at once, also as notifications."
+}

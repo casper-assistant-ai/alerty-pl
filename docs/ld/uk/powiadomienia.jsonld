@@ -1,0 +1,19 @@
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Алерти RCB — мапа алертів у Польщі сьогодні",
+      "item": "https://alerty.klioba.com/uk/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Сповіщення про алерти RCB",
+      "item": "https://alerty.klioba.com/uk/powiadomienia.html"
+    }
+  ],
+  "inLanguage": "uk"
+}

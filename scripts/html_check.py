@@ -11,7 +11,7 @@ It also refuses what that policy (script-src 'self') forbids and the browser pas
 error of the page's own, so that a control is merely dead on the live page: an inline event handler
 attribute, a <script> without src and a javascript: URL.
 
-    python3 -I scripts/html_check.py [FILE ...]   (default: docs/*.html and docs/blog/**/*.html)
+    python3 -I scripts/html_check.py [FILE ...]   (default: docs/*.html, docs/blog/, docs/uk/, docs/en/)
 
 Prints one line per problem, FILE:LINE: message; exit code 1 when there is any.
 """
@@ -164,7 +164,10 @@ def policy(text: str) -> dict[str, set[str]]:
 
 def main(argv: list[str]) -> int:
     docs = Path(__file__).resolve().parent.parent.joinpath("docs")
-    files = [Path(a) for a in argv] or sorted([*docs.glob("*.html"), *docs.glob("blog/**/*.html")])
+    files = [Path(a) for a in argv] or sorted([
+        *docs.glob("*.html"), *docs.glob("blog/**/*.html"),
+        *docs.glob("uk/**/*.html"), *docs.glob("en/**/*.html"),
+    ])
     n = 0
     for f in files:
         for line, msg in check(f.read_text(encoding="utf-8")):

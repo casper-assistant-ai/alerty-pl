@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.notify">Сповіщення про алерти RCB — Telegram, e-mail, браузер</title>
+<meta name="description" content="Сповіщення про алерти RCB у Telegram, електронною поштою та в браузері, протягом хвилини після повідомлення на gov.pl. Оберіть воєводства.">
+<link rel="canonical" href="https://alerty.klioba.com/uk/powiadomienia.html">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/powiadomienia.html">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/powiadomienia.html">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/powiadomienia.html">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/powiadomienia.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Сповіщення про алерти RCB — Telegram, e-mail, браузер">
+<meta property="og:description" content="Сповіщення про алерти RCB у Telegram, електронною поштою та в браузері, протягом хвилини після повідомлення на gov.pl. Оберіть воєводства.">
+<meta property="og:url" content="https://alerty.klioba.com/uk/powiadomienia.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Сповіщення про алерти RCB — Telegram, e-mail, браузер">
+<meta name="twitter:description" content="Сповіщення про алерти RCB у Telegram, електронною поштою та в браузері, протягом хвилини після повідомлення на gov.pl. Оберіть воєводства.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/uk/powiadomienia.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Перейти до змісту</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Сторінки" data-i18n-aria="nav.tabs">
+    <a href="./" data-i18n="tab.map">Мапа</a>
+    <a href="schrony.html" data-i18n="tab.shelters">Сховища</a>
+    <a href="historia.html" data-i18n="tab.history">Історія</a>
+    <a href="analityka.html" data-i18n="tab.analytics">Аналітика</a>
+    <a href="powiadomienia.html" aria-current="page" data-i18n="tab.notify">Сповіщення</a>
+    <a href="blog/" data-i18n="tab.blog">Блог</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Зміни</a>
+  </nav>
+  <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">джерело: gov.pl/web/rcb</a>
+  <nav class="langs" aria-label="Мова" data-i18n-aria="nav.langs"><a href="/powiadomienia.html" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/powiadomienia.html" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en">EN</a><a href="/uk/powiadomienia.html" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk" aria-current="true">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Завантаження…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="notif.h1">Сповіщення про алерти RCB</h1>
+      <p data-i18n="notif.lead">Новий алерт RCB надходить протягом хвилини після повідомлення на gov.pl: сервер перевіряє його кожні 20 секунд. Оберіть територію, а потім канал. Сайт неофіційний; справжні алерти RCB, як і раніше, приходять у SMS.</p>
+    </div>
+  </div>
+  <div class="notify">
+    <section class="card" aria-labelledby="h-area">
+      <h2 id="h-area" data-i18n="notif.area.h">Територія</h2>
+      <p class="sub" data-i18n="notif.area.sub">Якщо нічого не вибрано: уся Польща. Алерти для всієї країни надходять завжди.</p>
+      <div class="areas" id="areas"></div>
+      <label class="chk"><input type="checkbox" id="drills"> <span data-i18n="notif.drills">Також навчання й тести сирен</span></label>
+    </section>
+    <div class="channels">
+      <section class="card" id="c-tg" aria-labelledby="h-tg">
+        <h2 id="h-tg">Telegram</h2>
+        <p data-i18n="notif.tg.p">Бот надсилатиме кожен алерт з обраної території. Вимкнути його можна командою /stop.</p>
+        <button type="button" class="btn" id="tg-go" data-i18n="notif.tg.go">Відкрити бота</button>
+        <div class="out" id="tg-out" role="status"></div>
+      </section>
+      <section class="card" id="c-mail" aria-labelledby="h-mail">
+        <h2 id="h-mail" data-i18n="notif.mail.h">Електронна пошта</h2>
+        <p data-i18n="notif.mail.p">Спершу надійде лист із посиланням для підтвердження. У кожному листі є посилання для відписки.</p>
+        <form id="mail-form">
+          <label class="visually-hidden" for="mail" data-i18n="notif.mail.label">Адреса електронної пошти</label>
+          <input type="email" id="mail" required autocomplete="email" placeholder="name@example.com">
+          <p></p>
+          <button type="submit" class="btn" id="mail-go" data-i18n="notif.mail.save">Підписатися</button>
+        </form>
+        <div class="out" id="mail-out" role="status"></div>
+      </section>
+      <section class="card" id="c-push" aria-labelledby="h-push">
+        <h2 id="h-push" data-i18n="notif.push.h">Браузер</h2>
+        <p data-i18n="notif.push.p">Системне сповіщення в цьому браузері, також із закритою вкладкою. На iPhone: спершу «На екран «Додому»».</p>
+        <button type="button" class="btn" id="push-go" data-i18n="notif.push.on">Увімкнути</button>
+        <button type="button" class="btn" id="push-off" data-i18n="notif.push.off" hidden>Вимкнути</button>
+        <div class="out" id="push-out" role="status"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<noscript>
+  <p lang="pl">Powiadomienia o alertach RCB w Telegramie, e-mailem i w przeglądarce. Formularz wymaga JavaScriptu.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Неофіційний сайт.</span> <span data-i18n="foot.dataFrom">Дані з</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">повідомлень Урядового центру безпеки (RCB)</a><span data-i18n="foot.checked">, перевіряються кожні 20 секунд; нові алерти з’являються одразу, також як</span> <a href="powiadomienia.html" data-i18n="foot.notify">сповіщення</a><span data-i18n="foot.listen">. У разі загрози слухайте повідомлення служб і виконуйте вказівки алертів RCB у телефоні.</span></p>
+    <p><span data-i18n="foot.builtBy">Сайт розробляють і підтримують агенти</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">код та історія їхньої роботи</a><span data-i18n="foot.mapColon">. Мапа:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, шрифт: IBM Plex.</span>
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-notify.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../notify.js" defer></script>
+</body>
+</html>

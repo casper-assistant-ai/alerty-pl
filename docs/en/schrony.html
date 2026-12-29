@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n-title="title.shelters">Shelters in Poland — the nearest shelter points on the map</title>
+<meta name="description" content="A map of more than 88 thousand shelter points in Poland (State Fire Service data). Find the nearest shelter or hiding place and get directions.">
+<link rel="canonical" href="https://alerty.klioba.com/en/schrony.html">
+<link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/schrony.html">
+<link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/schrony.html">
+<link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/schrony.html">
+<link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/schrony.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shelters in Poland — the nearest shelter points on the map">
+<meta property="og:description" content="A map of more than 88 thousand shelter points in Poland (State Fire Service data). Find the nearest shelter or hiding place and get directions.">
+<meta property="og:url" content="https://alerty.klioba.com/en/schrony.html">
+<meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shelters in Poland — the nearest shelter points on the map">
+<meta name="twitter:description" content="A map of more than 88 thousand shelter points in Poland (State Fire Service data). Find the nearest shelter or hiding place and get directions.">
+<meta name="twitter:image" content="https://alerty.klioba.com/og.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c4122f'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='white'/%3E%3C/svg%3E">
+<script type="application/ld+json" src="../ld/en/schrony.jsonld"></script>
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+  <a class="logo" href="./"><span class="mark" aria-hidden="true"></span>Alerty RCB</a>
+  <nav class="tabs" aria-label="Pages" data-i18n-aria="nav.tabs">
+    <a href="./" data-i18n="tab.map">Map</a>
+    <a href="schrony.html" aria-current="page" data-i18n="tab.shelters">Shelters</a>
+    <a href="historia.html" data-i18n="tab.history">History</a>
+    <a href="analityka.html" data-i18n="tab.analytics">Analytics</a>
+    <a href="powiadomienia.html" data-i18n="tab.notify">Notifications</a>
+    <a href="blog/" data-i18n="tab.blog">Blog</a>
+    <a href="zmiany.html" data-i18n="tab.changes">Changelog</a>
+  </nav>
+  <a class="src mono" href="https://dane.gov.pl/pl/dataset/28058,punkty-schronienia-w-polsce" data-i18n="src" data-i18n-param-name="src.psp">source: State Fire Service, dane.gov.pl</a>
+  <nav class="langs" aria-label="Language" data-i18n-aria="nav.langs"><a href="/schrony.html" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl">PL</a><a href="/en/schrony.html" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en" aria-current="true">EN</a><a href="/uk/schrony.html" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+</header>
+<div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Loading…</span><span class="others"></span><span class="checked mono"></span></div>
+<main id="main" class="map-page shelter-page" tabindex="-1">
+  <h1 class="page-h1" data-i18n="shel.h1">Shelters and shelter points in Poland — find the nearest place of refuge</h1>
+  <section class="map-wrap" aria-label="Shelter map" data-i18n-aria="shel.aria.wrap">
+    <div class="finder">
+      <button type="button" class="btn primary" id="locate" data-i18n="shel.locate">Find the nearest shelter</button>
+      <form class="addr" id="addr-form" role="search">
+        <label class="visually-hidden" for="addr" data-i18n="shel.addr.label">Address</label>
+        <input type="search" id="addr" placeholder="or type an address, e.g. Puławska 1, Piaseczno" autocomplete="street-address" enterkeyhint="search">
+        <button type="submit" class="btn" data-i18n="shel.search">Search</button>
+      </form>
+      <button type="button" class="btn" id="pick" aria-pressed="false" data-i18n="shel.pick">Pick on the map</button>
+    </div>
+    <ul class="addr-results" id="addr-results" hidden></ul>
+    <p class="find-note" id="find-note" role="status"></p>
+    <div id="map" class="lmap" role="region" aria-label="Map of shelter points in Poland" data-i18n-aria="shel.aria.map"></div>
+    <ul class="legend" id="legend">
+      <li><i class="sw acc-0" aria-hidden="true"></i><span data-i18n="shel.leg.0">open around the clock</span></li>
+      <li><i class="sw acc-1" aria-hidden="true"></i><span data-i18n="shel.leg.1">at set hours</span></li>
+      <li><i class="sw acc-2" aria-hidden="true"></i><span data-i18n="shel.leg.2">on request (the manager opens it)</span></li>
+      <li><i class="sw me-dot" aria-hidden="true"></i><span data-i18n="shel.me">Your location</span></li>
+    </ul>
+  </section>
+  <div class="panel">
+    <section aria-labelledby="h-near">
+      <h2 id="h-near"><span data-i18n="shel.near.h">Nearest shelters</span> <span class="n" id="near-count"></span></h2>
+      <ol id="near" class="rows shelters"><li class="empty" data-i18n="shel.near.empty">Give your location or an address and we will show the nearest shelter points with the distance and navigation.</li></ol>
+    </section>
+    <section aria-labelledby="h-about">
+      <h2 id="h-about" data-i18n="shel.about.h">About the data</h2>
+      <p class="about" id="about" data-i18n="shel.about.p">Shelter points designated by the State Fire Service under the 2024 Act on the protection of the population and civil defence: shelters, hideouts and places of improvised refuge, e.g. cellars, underground garages, underpasses and metro stations.</p>
+      <p class="about muted" id="about-data"></p>
+      <p class="about muted" data-i18n="shel.about.note">The distance is in a straight line; the navigation app will show the route. In an alarm, listen to the announcements of the services.</p>
+    </section>
+  </div>
+</main>
+<dialog class="nav-sheet" id="nav-sheet" aria-labelledby="nav-title">
+  <form method="dialog">
+    <h2 id="nav-title" data-i18n="shel.nav.title">Navigate to the shelter</h2>
+    <p class="nav-to" id="nav-to"></p>
+    <ul class="nav-apps" id="nav-apps"></ul>
+    <button type="submit" class="btn wide" data-i18n="shel.nav.cancel">Cancel</button>
+  </form>
+</dialog>
+<noscript>
+  <p lang="pl">Mapa punktów schronienia w Polsce z danych Państwowej Straży Pożarnej. Bez JavaScriptu mapa się nie wczyta. Oficjalna mapa: gdziesieukryc.pl.</p>
+</noscript>
+<footer>
+  <div class="in">
+    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.shelters">Shelter points:</span> <a href="https://dane.gov.pl/pl/dataset/28058,punkty-schronienia-w-polsce" data-i18n="foot.psp">National Headquarters of the State Fire Service, “Shelter points in Poland”</a> <span data-i18n="foot.sheltersMeta">(dane.gov.pl, CC BY 4.0, updated weekly; the official map:</span> <a href="https://gdziesieukryc.pl">gdziesieukryc.pl</a>). <span data-i18n="foot.geocoding">Address search:</span> <a href="https://nominatim.openstreetmap.org">Nominatim</a> (© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.map">; map</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvasDot">, Esri Light/Dark Gray Canvas basemap).</span></p>
+    <p><span data-i18n="foot.builtBy">The site is built and kept running by</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">the code and the history of their work</a>.
+    <a class="mono" id="ver" href="zmiany.html"></a></p>
+  </div>
+</footer>
+<script src="../vendor/leaflet/leaflet.js" defer></script>
+<script src="../i18n.js" defer></script>
+<script src="../i18n-shelters.js" defer></script>
+<script src="../common.js" defer></script>
+<script src="../shelters.js" defer></script>
+</body>
+</html>
