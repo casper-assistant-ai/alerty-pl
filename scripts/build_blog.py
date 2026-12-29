@@ -57,6 +57,53 @@ SITE_PAGES = [
     ("/porownaj.html", "docs/porownaj.html"),
     ("/blog/", "docs/blog/index.html"),
 ]
+# Ukrainian and English copies of the indexable pages (scripts/build_i18n.py).
+I18N_LANGS = ("uk", "en")
+
+
+def lang_url(lang: str, path: str) -> str:
+    if lang == "pl":
+        return SITE + path
+    if path == "/":
+        return f"{SITE}/{lang}/"
+    return f"{SITE}/{lang}{path}"
+
+
+def hreflang_links(path: str, *, cluster: bool = True) -> str:
+    if cluster:
+        lines = [
+            f'<link rel="alternate" hreflang="{code}" href="{html.escape(lang_url(code, path), quote=True)}">'
+            for code in ("pl", "uk", "en")
+        ]
+    else:
+        lines = [f'<link rel="alternate" hreflang="pl" href="{html.escape(lang_url("pl", path), quote=True)}">']
+    lines.append(
+        f'<link rel="alternate" hreflang="x-default" href="{html.escape(lang_url("pl", path), quote=True)}">'
+    )
+    return "\n".join(lines)
+
+
+def lang_switcher(path: str, *, current: str = "pl", cluster: bool = True) -> str:
+    labels = {"pl": ("PL", "Polski"), "en": ("EN", "English"), "uk": ("UK", "Українська")}
+    links = []
+    for code in ("pl", "en", "uk"):
+        if cluster:
+            href = lang_url(code, path).removeprefix(SITE) or "/"
+        elif code == "pl":
+            href = path
+        else:
+            href = f"/{code}/blog/"
+        mark = ' aria-current="true"' if code == current else ""
+        short, aria = labels[code]
+        links.append(
+            f'<a href="{html.escape(href, quote=True)}" hreflang="{code}" lang="{code}" '
+            f'data-lang="{code}" aria-label="{aria}" data-i18n-aria="lang.{code}"{mark}>{short}</a>'
+        )
+    return (
+        '<nav class="langs" aria-label="Język" data-i18n-aria="nav.langs">'
+        + "".join(links)
+        + "</nav>"
+    )
 LD = ROOT / "docs" / "ld"
 
 
@@ -244,7 +291,7 @@ def rewrite_links(html_body: str, prefix: str) -> str:
     return re.sub(r'<a href="([^"]+)"', repl, html_body)
 
 
-def chrome(prefix: str, current: str) -> str:
+def chrome(prefix: str, current: str, switcher: str) -> str:
     tabs = [
         (f"{prefix}", "tab.map", "Mapa", False),
         (f"{prefix}schrony.html", "tab.shelters", "Schrony", False),
@@ -266,7 +313,7 @@ def chrome(prefix: str, current: str) -> str:
 {nav}
   </nav>
   <a class="src mono" href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="src" data-i18n-param-name="src.gov">źródło: gov.pl/web/rcb</a>
-  <nav class="langs" aria-label="Język" data-i18n-aria="nav.langs"><a href="?lang=pl" hreflang="pl" lang="pl" data-lang="pl" aria-label="Polski" data-i18n-aria="lang.pl" aria-current="true">PL</a><a href="?lang=en" hreflang="en" lang="en" data-lang="en" aria-label="English" data-i18n-aria="lang.en">EN</a><a href="?lang=uk" hreflang="uk" lang="uk" data-lang="uk" aria-label="Українська" data-i18n-aria="lang.uk">UK</a></nav>
+  {switcher}
 </header>
 <div class="strip" id="strip"><span class="state" role="status" data-i18n="strip.loading">Ładowanie…</span><span class="others"></span><span class="checked mono"></span></div>"""
 
@@ -299,11 +346,12 @@ def git_lastmod(rel: str) -> str:
 
 
 def head(*, title: str, description: str, canonical: str, prefix: str, i18n_title: str | None,
-         og_type: str, ld_href: str) -> str:
+         og_type: str, ld_href: str, path: str, cluster: bool = True) -> str:
     title_attr = f' data-i18n-title="{i18n_title}"' if i18n_title else ""
     t = html.escape(title, quote=True)
     d = html.escape(description, quote=True)
     c = html.escape(canonical, quote=True)
+    alts = hreflang_links(path, cluster=cluster)
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -313,6 +361,7 @@ def head(*, title: str, description: str, canonical: str, prefix: str, i18n_titl
 <title{title_attr}>{html.escape(title)}</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{c}">
+{alts}
 <meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
@@ -349,9 +398,10 @@ def index_page(posts: list[dict[str, str]]) -> str:
     canonical = f"{SITE}/blog/"
     return (
         head(title=title, description=desc, canonical=canonical, prefix="../",
-             i18n_title="title.blog", og_type="website", ld_href="../ld/blog.jsonld")
+             i18n_title="title.blog", og_type="website", ld_href="../ld/blog.jsonld",
+             path="/blog/")
         + "\n<body>\n"
-        + chrome("../", "blog")
+        + chrome("../", "blog", lang_switcher("/blog/"))
         + f"""
 <main id="main" tabindex="-1">
   <div class="page-head">
@@ -380,9 +430,10 @@ def article_page(post: dict[str, str]) -> str:
     canonical = f'{SITE}/blog/{post["slug"]}/'
     return (
         head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
-             i18n_title=None, og_type="article", ld_href=f'../../ld/blog-{post["slug"]}.jsonld')
+             i18n_title=None, og_type="article", ld_href=f'../../ld/blog-{post["slug"]}.jsonld',
+             path=f'/blog/{post["slug"]}/', cluster=False)
         + "\n<body>\n"
-        + chrome(prefix, "blog")
+        + chrome(prefix, "blog", lang_switcher(f'/blog/{post["slug"]}/', cluster=False))
         + f"""
 <main id="main" tabindex="-1">
   <article class="blog-article" lang="pl">
@@ -407,21 +458,41 @@ def article_page(post: dict[str, str]) -> str:
     )
 
 
+def sitemap_alts(path: str, *, cluster: bool = True) -> str:
+    codes = ("pl", "uk", "en") if cluster else ("pl",)
+    links = [
+        f'    <xhtml:link rel="alternate" hreflang="{code}" href="{lang_url(code, path)}"/>'
+        for code in codes
+    ]
+    links.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{lang_url("pl", path)}"/>')
+    return "\n".join(links)
+
+
+def sitemap_url(path: str, lastmod: str, *, cluster: bool = True) -> str:
+    langs = ("pl", *I18N_LANGS) if cluster else ("pl",)
+    blocks = []
+    for lang in langs:
+        loc = lang_url(lang, path) if cluster else lang_url("pl", path)
+        blocks.append(
+            f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lastmod}</lastmod>\n"
+            f"{sitemap_alts(path, cluster=cluster)}\n  </url>"
+        )
+        if not cluster:
+            break
+    return "\n".join(blocks)
+
+
 def sitemap(posts: list[dict[str, str]]) -> str:
     urls = []
     for path, rel in SITE_PAGES:
-        urls.append(
-            f"  <url><loc>{SITE}{path}</loc><lastmod>{git_lastmod(rel)}</lastmod></url>"
-        )
+        urls.append(sitemap_url(path, git_lastmod(rel)))
     for p in posts:
-        urls.append(
-            f'  <url><loc>{SITE}/blog/{p["slug"]}/</loc>'
-            f'<lastmod>{p["date"]}</lastmod></url>'
-        )
+        urls.append(sitemap_url(f'/blog/{p["slug"]}/', p["date"], cluster=False))
     body = "\n".join(urls)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+        '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         f"{body}\n"
         "</urlset>\n"
     )
@@ -431,6 +502,7 @@ def blog_index_ld() -> str:
     data = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
+        "inLanguage": "pl",
         "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": f"{SITE}/"},
             {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE}/blog/"},

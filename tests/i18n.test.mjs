@@ -31,7 +31,7 @@ function load({ search = "", store = {}, doc } = {}) {
     querySelector: (s) => (s === "title[data-i18n-title]" ? title : null),
     querySelectorAll: (s) => els[s] || [] };
   const store0 = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
-  const loc = { search };
+  const loc = { search, pathname: "/" };
   const RCB = new Function("document", "location", "localStorage", `${DICTS}\n${read("docs/common.js")}\n;return RCB;`)(d, loc, store0);
   return { RCB, d, els, store, loc, nav };
 }
@@ -111,7 +111,8 @@ test("every page loads i18n.js before common.js and has the switcher", () => {
       assert.ok(read("docs/" + m[1]).includes("i18nAdd("), `${m[1]} adds its texts with i18nAdd()`);
     }
     assert.match(html, /<nav class="langs" aria-label="[^"]+" data-i18n-aria="nav\.langs">/);
-    assert.deepEqual(text(html, /<a href="\?lang=(\w+)" hreflang="\w+" lang="\w+" data-lang="\w+" aria-label="[^"]+" data-i18n-aria="lang\.\w+"( aria-current="true")?>[A-Z]{2}<\/a>/g).map((m) => m[1]), ["pl", "en", "uk"], f);
+    assert.deepEqual(text(html, /<a href="[^"]+" hreflang="(\w+)" lang="\w+" data-lang="\w+" aria-label="[^"]+" data-i18n-aria="lang\.\w+"( aria-current="true")?>[A-Z]{2}<\/a>/g).map((m) => m[1]), ["pl", "en", "uk"], f);
+    assert.doesNotMatch(html, /href="\?lang=/);
     assert.match(html, /<nav class="tabs" aria-label="Strony" data-i18n-aria="nav\.tabs">/);
   }
 });
@@ -126,27 +127,28 @@ test("lang(): ?lang= first, then the stored choice, then pl; an unknown code is 
   assert.equal(RCB.lang("?od=2026-01-01&lang=uk"), "uk");
 });
 
-test("lang() reads the URL and localStorage of the page when given nothing", () => {
+test("lang() reads the URL of the page when given nothing; the root stays Polish", () => {
   assert.equal(load({ search: "?lang=uk" }).RCB.lang(), "uk");
-  assert.equal(load({ store: { "alerty-lang": "en" } }).RCB.lang(), "en");
+  assert.equal(load({ store: { "alerty-lang": "en" } }).RCB.lang(), "pl");
   assert.equal(load({ store: { "alerty-lang": "zz" } }).RCB.lang(), "pl");
   assert.equal(load().RCB.lang(), "pl");
 });
 
 test("t() fills {name}, falls back to Polish and leaves a missing key as it is", () => {
-  const { RCB } = load({ store: { "alerty-lang": "uk" } });
+  const { RCB } = load({ search: "?lang=uk" });
   assert.equal(RCB.t("src", { name: "gov.pl" }, "en"), "source: gov.pl");
   assert.equal(RCB.t("src", { name: "dane.gov.pl" }), "джерело: dane.gov.pl"); // the page's language
   assert.equal(RCB.t("tab.map", null, "en"), "Map");
   assert.equal(RCB.t("no.such.key", null, "en"), "no.such.key");
 });
 
-test("langUrl() keeps every other parameter as it is and sets lang", () => {
+test("langUrl() keeps every other parameter and points at the matching language URL", () => {
   const { RCB } = load();
   const s = "?srodek=50.06140,19.93808&zoom=6.5&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01&pozary=1&lang=pl";
-  assert.equal(RCB.langUrl(s, "en"), "?srodek=50.06140,19.93808&zoom=6.5&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01&pozary=1&lang=en");
-  assert.equal(RCB.langUrl("", "uk"), "?lang=uk");
-  assert.equal(RCB.langUrl("?lat=52&lon=21", "pl"), "?lat=52&lon=21&lang=pl");
+  assert.equal(RCB.langUrl(s, "en", "/"), "/en/?srodek=50.06140,19.93808&zoom=6.5&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01&pozary=1");
+  assert.equal(RCB.langUrl("", "uk", "/historia.html"), "/uk/historia.html");
+  assert.equal(RCB.langUrl("?lat=52&lon=21", "pl", "/uk/schrony.html"), "/schrony.html?lat=52&lon=21");
+  assert.equal(RCB.langUrl("", "en", "/blog/jak-korzystac-z-mapy-alertow/"), "/en/blog/");
 });
 
 test("applyI18n(): a page that chose no language keeps its text, the switcher still points at the other languages", () => {
@@ -157,7 +159,7 @@ test("applyI18n(): a page that chose no language keeps its text, the switcher st
   assert.equal(els["[data-i18n]"][0].textContent, undefined);
   assert.equal(els["[data-i18n-tip]"][0].title, undefined); // the Polish title of the HTML stays
   const [pl, en, uk] = els["nav.langs a[data-lang]"];
-  assert.deepEqual([pl.attrs.href, en.attrs.href, uk.attrs.href], ["?zoom=7&lang=pl", "?zoom=7&lang=en", "?zoom=7&lang=uk"]);
+  assert.deepEqual([pl.attrs.href, en.attrs.href, uk.attrs.href], ["/?zoom=7", "/en/?zoom=7", "/uk/?zoom=7"]);
   assert.equal(pl.attrs["aria-current"], "true");
   assert.equal(en.attrs["aria-current"], undefined);
 });
@@ -173,7 +175,7 @@ test("applyI18n(): ?lang=uk translates the chrome, sets <html lang> and <title>,
   assert.deepEqual(els["[data-i18n-aria]"][0].attrs, { "aria-label": "Сторінки" });
   assert.equal(els["[data-i18n-tip]"][0].title, "Попередній період"); // a button's title, once the page's own localize() did it
   assert.equal(els["nav.langs a[data-lang]"][2].attrs["aria-current"], "true");
-  assert.equal(els["nav.langs a[data-lang]"][2].attrs.href, "?srodek=52,21&lang=uk");
+  assert.equal(els["nav.langs a[data-lang]"][2].attrs.href, "/uk/?srodek=52,21");
   assert.equal(store["alerty-lang"], "uk");
 });
 
@@ -183,19 +185,19 @@ test("a switcher link followed after the page rewrote location.search carries th
   assert.deepEqual(Object.keys(nav.listeners).sort(), ["auxclick", "click"]); // once at load and once here: added once
   assert.equal(nav.listeners.click.size, 1);
   const [pl, en, uk] = els["nav.langs a[data-lang]"];
-  assert.equal(en.attrs.href, "?zoom=7&lang=en");
+  assert.equal(en.attrs.href, "/en/?zoom=7");
   // the visitor picks a period and moves the map (app.js: setPeriod, viewURL), so the URL is no longer the one at load
   const now = "?lang=uk&srodek=52.2297,21.0122&zoom=9&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01";
   loc.search = now;
-  const kept = "?srodek=52.2297,21.0122&zoom=9&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01";
+  const kept = "srodek=52.2297,21.0122&zoom=9&od=2026-11-01&do=2026-11-20&podklad=esri&zdjecie=2026-10-01";
   fire(nav, "click", en); // the browser dispatches click, then follows the href
-  assert.equal(en.attrs.href, kept + "&lang=en");
+  assert.equal(en.attrs.href, "/en/?" + kept);
   fire(nav, "click", pl);
-  assert.equal(pl.attrs.href, kept + "&lang=pl");
+  assert.equal(pl.attrs.href, "/?" + kept);
   fire(nav, "auxclick", uk); // the middle button
-  assert.equal(uk.attrs.href, kept + "&lang=uk");
+  assert.equal(uk.attrs.href, "/uk/?" + kept);
   fire(nav, "click", nav); // beside the links: nothing is followed and nothing changes
-  assert.deepEqual([pl, en, uk].map((a) => a.attrs.href), [kept + "&lang=pl", kept + "&lang=en", kept + "&lang=uk"]);
+  assert.deepEqual([pl, en, uk].map((a) => a.attrs.href), ["/?" + kept, "/en/?" + kept, "/uk/?" + kept]);
 });
 
 test("without docs/i18n.js common.js still loads and t() gives the key back", () => {
@@ -216,7 +218,7 @@ test("tn() picks the plural form of the language and fills {n}", () => {
 });
 
 test("the shared helpers speak the page's language: categories, months, regions, durations", () => {
-  const pl = load().RCB, en = load({ search: "?lang=en" }).RCB, uk = load({ store: { "alerty-lang": "uk" } }).RCB;
+  const pl = load().RCB, en = load({ search: "?lang=en" }).RCB, uk = load({ search: "?lang=uk" }).RCB;
   assert.equal(pl.CAT.air, "Zagrożenie z powietrza");
   assert.equal(en.CAT.air, "Air threat");
   assert.equal(uk.CAT.air, "Загроза з повітря");
@@ -249,6 +251,22 @@ test("blog pages keep the shared chrome in all three languages", () => {
     assert.match(html, /<nav class="tabs"[^>]*>[\s\S]*data-i18n="tab.blog"/);
     assert.match(html, /<link rel="canonical" href="https:\/\/alerty\.klioba\.com\/blog\//);
   }
+});
+
+test("lang(): /uk/ and /en/ in the path win over ?lang= and the stored choice", () => {
+  const { RCB, loc } = load({ search: "?lang=en", store: { "alerty-lang": "en" } });
+  loc.pathname = "/uk/historia.html";
+  assert.equal(RCB.lang(), "uk");
+  loc.pathname = "/en/";
+  assert.equal(RCB.lang(), "en");
+  loc.pathname = "/historia.html";
+  assert.equal(RCB.lang(), "en");
+});
+
+test("the shared helpers speak the page's language from the path", () => {
+  const { RCB, loc } = load();
+  loc.pathname = "/uk/";
+  assert.equal(RCB.lang(), "uk");
 });
 
 test("lang(): with no choice in the URL or kept, the first of the browser's languages the site has", () => {

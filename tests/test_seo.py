@@ -19,20 +19,31 @@ class SeoFiles(unittest.TestCase):
         self.assertNotIn("zmiany.html", xml)
         self.assertIn(f"<loc>{SITE}/</loc>", xml)
         self.assertIn("<lastmod>", xml)
+        self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', xml)
+        self.assertIn('hreflang="x-default"', xml)
         for loc in (
             f"{SITE}/",
+            f"{SITE}/uk/",
+            f"{SITE}/en/",
             f"{SITE}/historia.html",
+            f"{SITE}/uk/historia.html",
+            f"{SITE}/en/historia.html",
             f"{SITE}/schrony.html",
             f"{SITE}/analityka.html",
             f"{SITE}/powiadomienia.html",
             f"{SITE}/porownaj.html",
             f"{SITE}/blog/",
+            f"{SITE}/uk/blog/",
+            f"{SITE}/en/blog/",
             f"{SITE}/blog/jak-korzystac-z-mapy-alertow/",
         ):
-            self.assertIn(f"<loc>{loc}</loc><lastmod>", xml)
+            self.assertIn(f"<loc>{loc}</loc>", xml)
 
     def test_every_page_has_canonical_og_twitter_and_manifest(self):
-        pages = sorted([*DOCS.glob("*.html"), *DOCS.glob("blog/**/*.html")])
+        pages = sorted([
+            *DOCS.glob("*.html"), *DOCS.glob("blog/**/*.html"),
+            *DOCS.glob("uk/**/*.html"), *DOCS.glob("en/**/*.html"),
+        ])
         self.assertTrue(pages)
         for page in pages:
             html = page.read_text(encoding="utf-8")
@@ -49,6 +60,19 @@ class SeoFiles(unittest.TestCase):
         self.assertIn("Alerty RCB — mapa alertów w Polsce dziś", html)
         self.assertIn("<h1", html)
         self.assertIn('type="application/ld+json"', html)
+        self.assertIn('hreflang="uk"', html)
+        self.assertIn('hreflang="en"', html)
+        self.assertIn('hreflang="x-default"', html)
+
+    def test_uk_home_is_pre_rendered(self):
+        html = (DOCS / "uk/index.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="uk">', html)
+        self.assertIn('<link rel="canonical" href="https://alerty.klioba.com/uk/">', html)
+        self.assertIn("Алерти RCB — мапа алертів у Польщі сьогодні", html)
+        self.assertIn('hreflang="pl"', html)
+        self.assertIn('property="og:locale" content="uk_UA"', html)
+        ld = (DOCS / "ld/uk/home.jsonld").read_text(encoding="utf-8")
+        self.assertIn('"inLanguage": "uk"', ld)
 
     def test_404_uses_a_root_base_so_nested_missing_urls_keep_assets(self):
         html = (DOCS / "404.html").read_text(encoding="utf-8")

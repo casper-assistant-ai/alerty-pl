@@ -12,7 +12,7 @@ const T = (key, params) => RCB.t(key, params);
 RCB.strip();
 setInterval(RCB.strip, 60000);
 
-const DATA = "data/shelters/";
+const DATA = RCB.sitePath("data/shelters/");
 const ACCESS = [0, 1, 2].map((i) => T("shel.acc." + i));
 const DETAIL_ZOOM = 12;   // from this zoom on the points themselves are drawn
 const NEAREST = 10;

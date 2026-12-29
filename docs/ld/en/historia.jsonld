@@ -1,0 +1,19 @@
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "RCB Alerts — the alert map of Poland today",
+      "item": "https://alerty.klioba.com/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "RCB Alerts archive",
+      "item": "https://alerty.klioba.com/en/historia.html"
+    }
+  ],
+  "inLanguage": "en"
+}

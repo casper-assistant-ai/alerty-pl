@@ -25,7 +25,10 @@ const PAGES = ["", "?dzien=2025-09-10", "?podklad=esri", "historia.html", "histo
 for (const code of ["en", "uk"]) for (const path of ["", "historia.html", "analityka.html", "powiadomienia.html",
   "schrony.html?lat=52.2297&lon=21.0122", "zmiany.html", "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24",
   "blog/", "blog/jak-korzystac-z-mapy-alertow/", "404.html"]) {
-  PAGES.push(path + (path.includes("?") ? "&" : "?") + "lang=" + code);
+  const translated = path.startsWith("blog/") && path !== "blog/" || path === "404.html"
+    ? path + (path.includes("?") ? "&" : "?") + "lang=" + code
+    : code + "/" + path;
+  PAGES.push(translated);
 }
 const VIEWPORTS = [
   { name: "360", width: 360, height: 740 },

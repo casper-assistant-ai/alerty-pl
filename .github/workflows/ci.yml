@@ -66,7 +66,8 @@ jobs:
       - name: HTML pages are valid (html-validate, structural rules in .htmlvalidate.json)
         run: |
           python3 -I scripts/build_blog.py --check
-          npx --yes html-validate@9.7.1 --config .htmlvalidate.json docs/*.html docs/blog/index.html docs/blog/*/index.html
+          python3 -I scripts/build_i18n.py --check
+          npx --yes html-validate@9.7.1 --config .htmlvalidate.json docs/*.html docs/blog/index.html docs/blog/*/index.html docs/uk/*.html docs/uk/blog/index.html docs/en/*.html docs/en/blog/index.html
           python3 -I scripts/html_check.py
       - name: Live service starts (server/, deployed by casper-infra deploy/alerty-api)
         run: |
