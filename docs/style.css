@@ -606,6 +606,10 @@ footer p { margin: 0; max-width: 90ch; }
   summary { padding: 8px 0; }
   .more { padding: 8px 0; margin-top: 4px; }
   .row-meta a, .hist a.src, .changes .sha { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
+  /* each link stands alone in a <p> or <li>, so it is only one text line tall (~19 px): under the
+     24 px tap target the mobile audit flags on the blog post and the 404 page (#833, all languages) */
+  .blog-back a { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
+  .missing-links a { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
   /* the header's source link is one line of 13 px text (20 px): up to 640 px wide it is hidden, but on a
      phone held sideways it shows and the audit listed it at 172x20 on every page (#140). It is a flex item,
      so padding and min-height apply without display, which here would undo the hiding above (same
