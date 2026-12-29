@@ -6,6 +6,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** failure ledger for the week to 2026-12-29 (#838) ([53bdbf4](https://github.com/casper-assistant-ai/alerty-pl/commit/53bdbf4))
 - **process:** retro 2026-12-29, dev share 5% (#837) ([d54bea8](https://github.com/casper-assistant-ai/alerty-pl/commit/d54bea8))
 
 ## 1.39.0 (2026-12-29)

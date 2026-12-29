@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2026-12-29",
-   "time": "2026-12-29T18:42:20Z",
-   "sha": "d54bea8",
+   "time": "2026-12-29T19:27:34Z",
+   "sha": "53bdbf4",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger for the week to 2026-12-29 (#838)",
+     "sha": "53bdbf4",
+     "date": "2026-12-29",
+     "time": "2026-12-29T19:27:34Z"
+    },
     {
      "type": "chore",
      "scope": "process",
