@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.39.0",
+   "date": "2026-12-29",
+   "time": "2026-12-29T13:34:08+02:00",
+   "sha": "08ef845",
+   "changes": [
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "add crawlable Ukrainian and English URLs (#835)",
+     "sha": "08ef845",
+     "date": "2026-12-29",
+     "time": "2026-12-29T13:34:08+02:00"
+    }
+   ]
+  },
+  {
    "version": "1.38.2",
    "date": "2026-12-29",
    "time": "2026-12-29T09:00:50Z",

@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.39.0 (2026-12-29)
+
+### feat
+
+- **site:** add crawlable Ukrainian and English URLs (#835) ([08ef845](https://github.com/casper-assistant-ai/alerty-pl/commit/08ef845))
+
 ## 1.38.2 (2026-12-29)
 
 ### fix
