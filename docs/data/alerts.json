@@ -98,7 +98,7 @@
     {
      "time": null,
      "message": "UWAGA! Trwa zmasowany rosyjski atak powietrzny na Zachodnią Ukrainę. Oczekuj dalszych komunikatów. Reaguj na sygnały alarmowe.",
-     "ended": false,
+     "ended": true,
      "regions": {
       "voivodeships": [
        "lubelskie",
@@ -129,7 +129,7 @@
    "id": "alert-rcb---zmasowany-atak-z-powietrza-na-terenie-ukrainy-3012",
    "url": "https://www.gov.pl/web/rcb/alert-rcb---zmasowany-atak-z-powietrza-na-terenie-ukrainy-3012",
    "intro": "„UWAGA! Trwa zmasowany rosyjski atak powietrzny na Zachodnią Ukrainę. Oczekuj dalszych komunikatów. Reaguj na sygnały alarmowe.”",
-   "status": "active",
+   "status": "ended",
    "started_at": "2026-12-30T00:00:00+01:00",
    "last_at": "2026-12-30T00:00:00+01:00",
    "parser": 8
