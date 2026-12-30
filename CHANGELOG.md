@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.39.2 (2026-12-30)
+
+### fix
+
+- **map:** draw histogram days only inside the chosen period (#841) ([60dd4cb](https://github.com/casper-assistant-ai/alerty-pl/commit/60dd4cb))
+
 ## 1.39.1 (2026-12-30)
 
 ### fix

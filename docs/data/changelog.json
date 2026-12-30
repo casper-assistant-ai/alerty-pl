@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.39.2",
+   "date": "2026-12-30",
+   "time": "2026-12-30T03:16:59Z",
+   "sha": "60dd4cb",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "map",
+     "breaking": false,
+     "text": "draw histogram days only inside the chosen period (#841)",
+     "sha": "60dd4cb",
+     "date": "2026-12-30",
+     "time": "2026-12-30T03:16:59Z"
+    }
+   ]
+  },
+  {
    "version": "1.39.1",
    "date": "2026-12-30",
    "time": "2026-12-30T01:54:54Z",
