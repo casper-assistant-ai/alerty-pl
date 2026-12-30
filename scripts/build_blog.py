@@ -157,6 +157,7 @@ def load_posts(posts_dir: Path = POSTS) -> list[dict[str, str]]:
         posts.append({
             "slug": slug,
             "title": meta["title"],
+            "h1": meta.get("h1") or meta["title"],
             "description": meta["description"],
             "date": meta["date"],
             "body": body,
@@ -222,10 +223,20 @@ def markdown(src: str) -> str:
             out.append("<pre><code>" + html.escape("\n".join(block)) + "</code></pre>")
             i += 1
             continue
+        if line.strip() in ("---", "***"):
+            flush_para()
+            out.append("<hr>")
+            i += 1
+            continue
         if re.match(r"^#{1,3} ", line):
             flush_para()
             level = len(line) - len(line.lstrip("#"))
             out.append(f"<h{level}>{inline(line[level + 1:].strip())}</h{level}>")
+            i += 1
+            continue
+        if re.match(r"^\*\*[^*]+\*\*$", line.strip()):
+            flush_para()
+            out.append("<p>" + inline(line.strip()) + "</p>")
             i += 1
             continue
         if re.match(r"^[-*] ", line):
@@ -389,7 +400,7 @@ def index_page(posts: list[dict[str, str]]) -> str:
         items.append(
             f'<li lang="pl"><a href="{html.escape(p["slug"], quote=True)}/">'
             f'<span class="blog-date mono">{html.escape(p["date"])}</span>'
-            f'<span class="blog-title">{html.escape(p["title"])}</span>'
+            f'<span class="blog-title">{html.escape(p["h1"])}</span>'
             f'<span class="blog-desc">{html.escape(p["description"])}</span></a></li>'
         )
     listing = "\n      ".join(items)
@@ -423,10 +434,31 @@ def index_page(posts: list[dict[str, str]]) -> str:
     )
 
 
+def article_body(post: dict[str, str]) -> str:
+    """Drop a leading Markdown H1: the page already prints the heading from front matter."""
+    lines = post["body"].replace("\r\n", "\n").split("\n")
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines) and lines[i].startswith("# "):
+        i += 1
+        while i < len(lines) and not lines[i].strip():
+            i += 1
+        return "\n".join(lines[i:])
+    return post["body"]
+
+
+def page_title(post: dict[str, str]) -> str:
+    """SEO title: a post with its own h1 already carries the full document title."""
+    if post["h1"] != post["title"]:
+        return post["title"]
+    return f'{post["title"]} — Alerty RCB'
+
+
 def article_page(post: dict[str, str]) -> str:
     prefix = "../../"
-    body = rewrite_links(rewrite_images(markdown(post["body"]), prefix), prefix)
-    title = f'{post["title"]} — Alerty RCB'
+    body = rewrite_links(rewrite_images(markdown(article_body(post)), prefix), prefix)
+    title = page_title(post)
     canonical = f'{SITE}/blog/{post["slug"]}/'
     return (
         head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
@@ -440,7 +472,7 @@ def article_page(post: dict[str, str]) -> str:
     <p class="blog-back"><a href="../" data-i18n="blog.back">Wszystkie wpisy</a></p>
     <div class="page-head">
       <div>
-        <h1>{html.escape(post["title"])}</h1>
+        <h1>{html.escape(post["h1"])}</h1>
         <p class="blog-date mono"><time datetime="{html.escape(post["date"], quote=True)}">{html.escape(post["date"])}</time></p>
       </div>
     </div>
@@ -511,32 +543,87 @@ def blog_index_ld() -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
+def plain_md(text: str) -> str:
+    """Visible text of a Markdown snippet, for JSON-LD answers."""
+    text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    text = re.sub(r"\*([^*]+)\*", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    return text.strip()
+
+
+def faq_from_body(body: str) -> list[tuple[str, str]]:
+    """Question/answer pairs under a ## FAQ heading: **Question** then the following lines."""
+    lines = body.replace("\r\n", "\n").split("\n")
+    items: list[tuple[str, str]] = []
+    in_faq = False
+    question: str | None = None
+    answer: list[str] = []
+
+    def flush() -> None:
+        nonlocal question, answer
+        if question and answer:
+            items.append((question, plain_md(" ".join(answer))))
+        question, answer = None, []
+
+    for line in lines:
+        if re.match(r"^## FAQ\b", line):
+            in_faq = True
+            continue
+        if not in_faq:
+            continue
+        if line.startswith("## ") or line.strip() in ("---", "***"):
+            flush()
+            break
+        m = re.match(r"^\*\*(.+?)\*\*\s*$", line.strip())
+        if m:
+            flush()
+            question = m.group(1).strip()
+            continue
+        if question and line.strip():
+            answer.append(line.strip())
+    flush()
+    return items
+
+
 def article_ld(post: dict[str, str]) -> str:
     url = f'{SITE}/blog/{post["slug"]}/'
-    data = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "Article",
-                "headline": post["title"],
-                "description": post["description"],
-                "datePublished": post["date"],
-                "inLanguage": "pl",
-                "mainEntityOfPage": url,
-                "image": OG_IMAGE,
-                "author": {"@type": "Organization", "name": "Alerty RCB"},
-                "publisher": {"@type": "Organization", "name": "Alerty RCB"},
-            },
-            {
-                "@type": "BreadcrumbList",
-                "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": f"{SITE}/"},
-                    {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE}/blog/"},
-                    {"@type": "ListItem", "position": 3, "name": post["title"], "item": url},
-                ],
-            },
-        ],
-    }
+    graph: list[dict] = [
+        {
+            "@type": "Article",
+            "headline": post["h1"],
+            "description": post["description"],
+            "datePublished": post["date"],
+            "inLanguage": "pl",
+            "mainEntityOfPage": url,
+            "image": OG_IMAGE,
+            "author": {"@type": "Organization", "name": "Alerty RCB"},
+            "publisher": {"@type": "Organization", "name": "Alerty RCB"},
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Mapa alertów RCB", "item": f"{SITE}/"},
+                {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE}/blog/"},
+                {"@type": "ListItem", "position": 3, "name": post["h1"], "item": url},
+            ],
+        },
+    ]
+    faq = faq_from_body(post["body"])
+    if faq:
+        graph.append({
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a},
+                }
+                for q, a in faq
+            ],
+        })
+    data = {"@context": "https://schema.org", "@graph": graph}
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
