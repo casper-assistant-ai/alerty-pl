@@ -192,7 +192,7 @@ i18nAdd({
   },
   en: {
     "map.loading": "Loading…",
-    "map.desc": "Map of RCB Alerts in Poland, for today and for any day or period since 2021, on a map or on satellite imagery with NASA fires: air threat, water, weather, drills. Data from gov.pl/web/rcb/komunikaty, checked every 20 seconds; new alerts appear at once, also as notifications.",
+    "map.desc": "RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.",
     "map.wb.photo": "image from {date}",
     "map.wb.searching": "Looking for images of this place…",
     "map.wb.failList": "Could not load the list of Esri Wayback images: {msg}",
@@ -373,7 +373,7 @@ i18nAdd({
   },
   uk: {
     "map.loading": "Завантаження…",
-    "map.desc": "Мапа алертів RCB у Польщі: сьогодні та за будь-який день чи період від 2021 року, на мапі або супутникових знімках з пожежами NASA — загроза з повітря, вода, погода, навчання. Дані з gov.pl/web/rcb/komunikaty, перевіряються кожні 20 секунд; нові алерти з’являються одразу, також як сповіщення.",
+    "map.desc": "Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.",
     "map.wb.photo": "знімок від {date}",
     "map.wb.searching": "Шукаю знімки цього місця…",
     "map.wb.failList": "Не вдалося завантажити перелік знімків Esri Wayback: {msg}",

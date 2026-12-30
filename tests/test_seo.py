@@ -36,6 +36,7 @@ class SeoFiles(unittest.TestCase):
             f"{SITE}/uk/blog/",
             f"{SITE}/en/blog/",
             f"{SITE}/blog/jak-korzystac-z-mapy-alertow/",
+            f"{SITE}/blog/co-to-jest-alert-rcb/",
         ):
             self.assertIn(f"<loc>{loc}</loc>", xml)
 
@@ -87,7 +88,11 @@ class SeoFiles(unittest.TestCase):
         self.assertIn('content="noindex, follow"', html)
 
     def test_blog_pages_do_not_load_leaflet(self):
-        for page in [DOCS / "blog/index.html", DOCS / "blog/jak-korzystac-z-mapy-alertow/index.html"]:
+        for page in [
+            DOCS / "blog/index.html",
+            DOCS / "blog/jak-korzystac-z-mapy-alertow/index.html",
+            DOCS / "blog/co-to-jest-alert-rcb/index.html",
+        ]:
             html = page.read_text(encoding="utf-8")
             self.assertNotIn("leaflet", html.lower())
 

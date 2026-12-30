@@ -1,4 +1,5 @@
 """scripts/build_blog.py: Markdown posts become the blog pages and the sitemap."""
+import json
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,38 @@ class BlogBuild(unittest.TestCase):
         self.assertEqual(html_check.check(index), [])
         self.assertEqual(html_check.check(article), [])
 
+    def test_alert_rcb_article_seo(self):
+        slug = "co-to-jest-alert-rcb"
+        url = f"https://alerty.klioba.com/blog/{slug}/"
+        index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
+        article = (ROOT / f"docs/blog/{slug}/index.html").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        ld = json.loads((ROOT / f"docs/ld/blog-{slug}.jsonld").read_text(encoding="utf-8"))
+        desc = (
+            "Alert RCB to bezpłatny SMS od Rządowego Centrum Bezpieczeństwa o zagrożeniu życia "
+            "lub zdrowia. Sprawdź, jak działa, kto go wysyła i co zrobić po otrzymaniu."
+        )
+        self.assertIn(f'href="{slug}/"', index)
+        self.assertIn("<title>Co to jest Alert RCB? Jak działa i co oznacza SMS</title>", article)
+        self.assertLessEqual(len("Co to jest Alert RCB? Jak działa i co oznacza SMS"), 60)
+        self.assertIn(f'<meta name="description" content="{desc}">', article)
+        self.assertIn("<h1>Co to jest Alert RCB? Jak działa i co oznacza komunikat</h1>", article)
+        self.assertIn(f'<link rel="canonical" href="{url}">', article)
+        self.assertIn(f'<link rel="alternate" hreflang="pl" href="{url}">', article)
+        self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{url}">', article)
+        self.assertNotIn('<link rel="alternate" hreflang="uk"', article)
+        self.assertNotIn('<link rel="alternate" hreflang="en"', article)
+        self.assertIn(f"{url}</loc>", sitemap)
+        self.assertIn(f'hreflang="pl" href="{url}"', sitemap)
+        self.assertIn(f'hreflang="x-default" href="{url}"', sitemap)
+        types = [node["@type"] for node in ld["@graph"]]
+        self.assertIn("Article", types)
+        self.assertIn("FAQPage", types)
+        faq = next(node for node in ld["@graph"] if node["@type"] == "FAQPage")
+        self.assertEqual(len(faq["mainEntity"]), 5)
+        self.assertEqual(faq["mainEntity"][0]["name"], "Co to jest Alert RCB?")
+        self.assertEqual(html_check.check(article), [])
+
     def test_markdown_and_front_matter(self):
         html = build_blog.markdown("Akapit z [historią](historia.html) i **wytłuszczeniem**.\n\n## Nagłówek\n\n- jeden\n- dwa\n")
         self.assertIn("<strong>wytłuszczeniem</strong>", html)
@@ -55,6 +88,12 @@ class BlogBuild(unittest.TestCase):
         self.assertIn("<li>jeden</li>", html)
         rewritten = build_blog.rewrite_links(html, "../../")
         self.assertIn('<a href="../../historia.html">', rewritten)
+        faq_html = build_blog.markdown("## FAQ — pytania\n\n**Pytanie?**\nOdpowiedź z [mapą](/).\n\n---\n")
+        self.assertIn("<p><strong>Pytanie?</strong></p>", faq_html)
+        self.assertIn("<p>Odpowiedź z <a href=\"/\">mapą</a>.</p>", faq_html)
+        self.assertIn("<hr>", faq_html)
+        pairs = build_blog.faq_from_body("## FAQ — pytania\n\n**Pytanie?**\nOdpowiedź z [mapą](/).\n")
+        self.assertEqual(pairs, [("Pytanie?", "Odpowiedź z mapą.")])
 
     def test_a_new_post_lands_in_the_sitemap(self):
         with tempfile.TemporaryDirectory() as d:
