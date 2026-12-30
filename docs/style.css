@@ -636,6 +636,8 @@ footer p { margin: 0; max-width: 90ch; }
   /* a tap on the field opens the date picker; the calendar icon only takes the room the date needs */
   .dates input::-webkit-calendar-picker-indicator { display: none; }
   nav.tabs a { min-height: 40px; }
+  /* the logo link is 1 rem text (~19 px high): on phones it is a tap target like the tabs */
+  .logo { min-height: 40px; }
 }
 /* the tab row scrolls sideways on a narrow phone: fade the side that has more tabs (common.js sets the flags) */
 nav.tabs[data-more~="r"] { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
