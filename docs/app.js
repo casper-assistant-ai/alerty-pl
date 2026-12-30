@@ -207,12 +207,14 @@ const nDays = () => dayDiff(S.start, S.today) + 1;
 function spark() {
   const n = nDays();
   const counts = new Array(n).fill(0);
+  // histogram days are drawn only inside the chosen period
+  const p0 = dayDiff(S.start, S.from), p1 = dayDiff(S.start, S.to);
   for (const a of S.archive) {
     if (a.category === "other") continue;
     let [s, e] = span(a, S.today);
-    if (e < S.start) continue;
+    if (e < S.from || s > S.to) continue;
     if (s < S.start) s = S.start;
-    const i0 = dayDiff(S.start, s), i1 = Math.min(n - 1, dayDiff(S.start, e));
+    const i0 = Math.max(dayDiff(S.start, s), p0), i1 = Math.min(n - 1, dayDiff(S.start, e), p1);
     for (let i = i0; i <= i1; i++) counts[i]++;
   }
   // a week per bar keeps the bars visible on a phone; the view box is in days, so a bar sits under its days
