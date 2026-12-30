@@ -4,6 +4,10 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### ci
+
+- **workflows:** models: nemotron-3-ultra-550b-a55b, nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, step-5 (#851) ([7b86466](https://github.com/casper-assistant-ai/alerty-pl/commit/7b86466))
+
 ### chore
 
 - **process:** failure ledger — CI on main failed 6 times in the week to 12-30 (#847) ([d274448](https://github.com/casper-assistant-ai/alerty-pl/commit/d274448))
