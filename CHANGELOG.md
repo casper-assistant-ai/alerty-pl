@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **process:** failure ledger — CI on main failed 6 times in the week to 12-30 (#847) ([d274448](https://github.com/casper-assistant-ai/alerty-pl/commit/d274448))
+
 ## 1.40.1 (2026-12-30)
 
 ### fix

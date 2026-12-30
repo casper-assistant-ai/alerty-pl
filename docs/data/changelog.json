@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2026-12-30",
+   "time": "2026-12-30T19:11:30Z",
+   "sha": "d274448",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "failure ledger — CI on main failed 6 times in the week to 12-30 (#847)",
+     "sha": "d274448",
+     "date": "2026-12-30",
+     "time": "2026-12-30T19:11:30Z"
+    }
+   ]
+  },
+  {
    "version": "1.40.1",
    "date": "2026-12-30",
    "time": "2026-12-30T18:44:38Z",
