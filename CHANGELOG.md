@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.40.0 (2026-12-30)
+
+### feat
+
+- **blog:** publish Co to jest Alert RCB and shorten UK/EN descriptions (#842) ([d6623b5](https://github.com/casper-assistant-ai/alerty-pl/commit/d6623b5))
+
 ## 1.39.2 (2026-12-30)
 
 ### fix

@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.40.0",
+   "date": "2026-12-30",
+   "time": "2026-12-30T10:27:56+02:00",
+   "sha": "d6623b5",
+   "changes": [
+    {
+     "type": "feat",
+     "scope": "blog",
+     "breaking": false,
+     "text": "publish Co to jest Alert RCB and shorten UK/EN descriptions (#842)",
+     "sha": "d6623b5",
+     "date": "2026-12-30",
+     "time": "2026-12-30T10:27:56+02:00"
+    }
+   ]
+  },
+  {
    "version": "1.39.2",
    "date": "2026-12-30",
    "time": "2026-12-30T03:16:59Z",
