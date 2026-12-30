@@ -2,6 +2,16 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.40.1 (2026-12-30)
+
+### fix
+
+- **site:** larger axis text and visible keyboard focus in analytics (#845) ([f2df1df](https://github.com/casper-assistant-ai/alerty-pl/commit/f2df1df))
+
+### chore
+
+- **process:** retro 2026-12-30, dev share 6% (#846) ([ab5def5](https://github.com/casper-assistant-ai/alerty-pl/commit/ab5def5))
+
 ## 1.40.0 (2026-12-30)
 
 ### feat

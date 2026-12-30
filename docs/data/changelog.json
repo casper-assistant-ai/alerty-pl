@@ -15,6 +15,32 @@
  },
  "releases": [
   {
+   "version": "1.40.1",
+   "date": "2026-12-30",
+   "time": "2026-12-30T18:44:38Z",
+   "sha": "ab5def5",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2026-12-30, dev share 6% (#846)",
+     "sha": "ab5def5",
+     "date": "2026-12-30",
+     "time": "2026-12-30T18:44:38Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "larger axis text and visible keyboard focus in analytics (#845)",
+     "sha": "f2df1df",
+     "date": "2026-12-30",
+     "time": "2026-12-30T18:34:36Z"
+    }
+   ]
+  },
+  {
    "version": "1.40.0",
    "date": "2026-12-30",
    "time": "2026-12-30T10:27:56+02:00",
