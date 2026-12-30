@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-29",
-   "time": "2026-12-29T19:27:34Z",
-   "sha": "53bdbf4",
+   "version": "1.39.1",
+   "date": "2026-12-30",
+   "time": "2026-12-30T01:54:54Z",
+   "sha": "eebac86",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "make logo tap target at least 24 px tall on phones (#840)",
+     "sha": "eebac86",
+     "date": "2026-12-30",
+     "time": "2026-12-30T01:54:54Z"
+    },
     {
      "type": "chore",
      "scope": "process",

@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.39.1 (2026-12-30)
+
+### fix
+
+- **site:** make logo tap target at least 24 px tall on phones (#840) ([eebac86](https://github.com/casper-assistant-ai/alerty-pl/commit/eebac86))
 
 ### chore
 
