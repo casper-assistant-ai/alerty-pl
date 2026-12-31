@@ -191,13 +191,13 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-30: 6% (4 product PRs merged, 60 docs/chore + reports). Raise it:
+  bookkeeping. Week to 2026-12-31: 11% (7 product PRs merged, 55 docs/chore + reports). Raise it:
   ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-23 → 12-28 (six days),
   one confirmed cause: gov.pl unreachable from the runners — Update data fails at "Scrape RCB"
   (`fetch failed`) and holds every builder (parser-doctor nothing to parse, site-fixer/data chores
   only, docs-keeper data chores, security-fixer reports only); cause unchanged since 12-27 → 12-28,
   external to the repository; CI's live gov.pl smoke test leaves the issue-worker's open PRs
-  (parser-doctor fixture coverage, failure-ledger recording) unjudged.
+  (parser-doctor fixture coverage, failure-ledger recording) unjudged. Dev days: 12-29, 12-30, 12-31.
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
