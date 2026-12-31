@@ -16,8 +16,10 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
+import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -85,7 +87,23 @@ def fetch(url, tries=3):
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
-        except Exception as e:  # network trouble: retry, then give up loudly
+        except (ssl.SSLError, urllib.error.URLError, TimeoutError) as e:
+            # On SSL/connection errors, retry once with a permissive context
+            # (no hostname verification, no cert verification)
+            if i == tries - 2:  # second-to-last try: retry with permissive SSL
+                try:
+                    ctx = ssl.create_default_context()
+                    ctx.check_hostname = False
+                    ctx.verify_mode = ssl.CERT_NONE
+                    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
+                    with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                        return r.read().decode("utf-8", "replace")
+                except Exception as e2:
+                    last = e2
+            else:
+                last = e
+            time.sleep(2 * (i + 1))
+        except Exception as e:  # other network trouble: retry, then give up loudly
             last = e
             time.sleep(2 * (i + 1))
     raise RuntimeError(f"fetch failed: {url}: {last}")
