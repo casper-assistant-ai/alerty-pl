@@ -741,6 +741,97 @@ class UpdateFailingPage(unittest.TestCase):
         self.assertIn("komunikat-1811", ids)  # the pages that did load were parsed in
 
 
+class FetchSslFallback(unittest.TestCase):
+    """fetch() retries with a permissive SSL context when an ssl.SSLError occurs.
+    The first attempt uses the default context; on an SSL error, the second attempt
+    uses a context with check_hostname=False and verify_mode=CERT_NONE."""
+
+    def test_ssl_error_triggers_permissive_retry(self):
+        import ssl
+        from unittest import mock
+        import urllib.request
+
+        # Track which SSL context was used for each call
+        contexts_used = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            contexts_used.append(context)
+            # First call: raise SSLError
+            if len(contexts_used) == 1:
+                raise ssl.SSLError("[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol")
+            # Second call: return a mock response
+            mock_response = mock.MagicMock()
+            mock_response.read.return_value = b"OK"
+            mock_response.__enter__ = mock.Mock(return_value=mock_response)
+            mock_response.__exit__ = mock.Mock(return_value=False)
+            return mock_response
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen):
+            result = rcb.fetch("https://example.com", tries=3)
+
+        self.assertEqual(result, "OK")
+        # First call: default context (None)
+        self.assertIsNone(contexts_used[0])
+        # Second call: permissive context
+        self.assertIsNotNone(contexts_used[1])
+        self.assertFalse(contexts_used[1].check_hostname)
+        self.assertEqual(contexts_used[1].verify_mode, ssl.CERT_NONE)
+
+    def test_non_ssl_error_does_not_use_permissive_context(self):
+        """A non-SSL error (e.g., timeout) should not trigger the permissive context."""
+        import ssl
+        from unittest import mock
+        import urllib.request
+
+        contexts_used = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            contexts_used.append(context)
+            if len(contexts_used) == 1:
+                raise urllib.error.URLError("timed out")
+            mock_response = mock.MagicMock()
+            mock_response.read.return_value = b"OK"
+            mock_response.__enter__ = mock.Mock(return_value=mock_response)
+            mock_response.__exit__ = mock.Mock(return_value=False)
+            return mock_response
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen):
+            result = rcb.fetch("https://example.com", tries=3)
+
+        self.assertEqual(result, "OK")
+        # Both calls should use default context (None) since the error wasn't an SSLError
+        self.assertIsNone(contexts_used[0])
+        self.assertIsNone(contexts_used[1])
+
+    def test_ssl_error_exhausted_retries_raises(self):
+        """After all retries with SSL errors, the last error is raised."""
+        import ssl
+        from unittest import mock
+        import urllib.request
+
+        contexts_used = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            contexts_used.append(context)
+            raise ssl.SSLError("persistent SSL error")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen):
+            with self.assertRaisesRegex(RuntimeError, "persistent SSL error"):
+                rcb.fetch("https://example.com", tries=3)
+
+        # All 3 attempts should have been made
+        self.assertEqual(len(contexts_used), 3)
+        # First attempt: default context
+        self.assertIsNone(contexts_used[0])
+        # Second and third: permissive context
+        self.assertIsNotNone(contexts_used[1])
+        self.assertFalse(contexts_used[1].check_hostname)
+        self.assertEqual(contexts_used[1].verify_mode, ssl.CERT_NONE)
+        self.assertIsNotNone(contexts_used[2])
+        self.assertFalse(contexts_used[2].check_hostname)
+        self.assertEqual(contexts_used[2].verify_mode, ssl.CERT_NONE)
+
+
 class ListCarriesAlertTwice(unittest.TestCase):
     """25.11.2026: in one run gov.pl's list carried the 19.11 water alert twice, and update()
     wrote it twice into alerts.json: the map showed it twice and meta.json said 3 active for 2.
