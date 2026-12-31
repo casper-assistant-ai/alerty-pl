@@ -319,4 +319,7 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
 - issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
   allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
   docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
+- parser-doctor: when the live fetch fails with network error (gov.pl unreachable), call `noop` — the cause is external
+  and no parser fix can help; the health issue closes when gov.pl is reachable again [unfinished, runs 53014344583,
+  53017943181, 52234813332]
 <!-- reliability:end -->
