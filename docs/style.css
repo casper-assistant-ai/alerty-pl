@@ -280,7 +280,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .cmp-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: .8125rem; }
 .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cmp-side { min-width: 0; }
-.cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: .8125rem; min-height: 32px; }
+.cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: .8125rem; min-height: 32px; position: relative; z-index: 1; }
 .cmp-head select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; }
 .cmp-cap { color: var(--text-2); font-size: .75rem; }
 .lmap.cmp-map { height: min(calc(100dvh - 300px), 820px); min-height: 360px; }
@@ -629,6 +629,9 @@ footer p { margin: 0; max-width: 90ch; }
   /* the red days on the slider are 3 px wide: on a phone they only mark the days, the chips below are the buttons,
      so they do not cover the period handles */
   .raid-tick { pointer-events: none; }
+  /* Leaflet zoom controls: ensure minimum tap target size on mobile */
+  .lmap .leaflet-control-zoom-in,
+  .lmap .leaflet-control-zoom-out { min-width: 40px; min-height: 40px; font-size: 1.25rem; line-height: 40px; text-indent: 0; }
 }
 @media (max-width: 640px) {
   .dates { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 36px; align-items: end; gap: 4px; }
