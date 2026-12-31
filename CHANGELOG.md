@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## 1.40.4 (2026-12-31)
+
+### fix
+
+- fix(map, site): ensure mobile tap targets on zoom controls and comparison page (#856) ([c046eed](https://github.com/casper-assistant-ai/alerty-pl/commit/c046eed))
+
 ## 1.40.3 (2026-12-31)
 
 ### fix
