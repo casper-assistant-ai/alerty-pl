@@ -362,11 +362,12 @@ const RCB = (() => {
   }
   // viewURL(href, view): the href with the view written into it. view is { center, zoom, base, wbPin, s2Pin }.
   // podklad goes unless the base is mapa; zdjecie stays only on esri with a pinned release and s2 only on sentinel
-  // with a pinned day; every other parameter (od, do, lang, pozary, …) stays as it is.
+  // with a pinned day; lang is dropped (the language is the path); every other parameter (od, do, pozary, …) stays.
   function viewURL(href, view) {
     const u = new URL(href), p = viewParams(view.center, view.zoom);
     u.searchParams.set("srodek", p.srodek);
     u.searchParams.set("zoom", p.zoom);
+    u.searchParams.delete("lang");
     const { base, wbPin, s2Pin } = view;
     if (base === "mapa") u.searchParams.delete("podklad"); else u.searchParams.set("podklad", base);
     if (base === "esri" && wbPin) u.searchParams.set("zdjecie", wbPin); else u.searchParams.delete("zdjecie");
@@ -393,6 +394,7 @@ const RCB = (() => {
     const u = new URL(href), p = viewParams(center, zoom);
     u.searchParams.set("srodek", p.srodek);
     u.searchParams.set("zoom", p.zoom);
+    u.searchParams.delete("lang");
     if (left) u.searchParams.set("lewa", left);
     if (right) u.searchParams.set("prawa", right);
     return u;
@@ -659,8 +661,9 @@ const RCB = (() => {
   if ($("#strip")) live();
 
   // ---------- interface language (docs/i18n.js: the shared chrome in PL / EN / UK) ----------
-  // /uk/ and /en/ in the path win (those pages are pre-rendered). Else ?lang=pl|en|uk for old links,
-  // else Polish: the root URLs are the Polish pages, so a crawler or a visitor sees the language of the URL.
+  // /uk/ and /en/ in the path win (those pages are pre-rendered). Else ?lang=pl|en|uk for old links
+  // until langRedirect() sends the visitor to the matching language path; else Polish: the root URLs
+  // are the Polish pages, so a crawler or a visitor sees the language of the URL.
   // An unknown code is ignored. stored and prefs stay in the signature for the existing tests.
   const LANGS = ["pl", "en", "uk"], LANG_KEY = "alerty-lang";
   function pathLang(pathname) {
@@ -714,6 +717,10 @@ const RCB = (() => {
       if (code !== "pl") return "/" + code + "/blog/";
       return rest;
     }
+    // 404.html is Polish only; the language switcher already sends EN/UK to that language's home
+    if (rest === "/404.html" || rest === "/404") {
+      return code === "pl" ? "/404.html" : "/" + code + "/";
+    }
     if (code === "pl") return rest;
     if (rest === "/" || rest === "") return "/" + code + "/";
     return "/" + code + rest;
@@ -723,6 +730,33 @@ const RCB = (() => {
       : (typeof location !== "undefined" ? location.pathname : "/"));
     const parts = (search || "").replace(/^\?/, "").split("&").filter((p) => p && p.split("=")[0] !== "lang");
     return path + (parts.length ? "?" + parts.join("&") : "");
+  }
+  // Old ?lang= links: uk/en go to the matching /uk/ or /en/ page, pl only drops the param.
+  // Other query keys and the hash stay. Same path: history.replaceState; another path: location.replace.
+  function langTarget(loc) {
+    loc = loc || (typeof location !== "undefined" ? location : null);
+    if (!loc) return null;
+    const q = new URLSearchParams(loc.search || "").get("lang");
+    if (!LANGS.includes(q)) return null;
+    return langUrl(loc.search, q, loc.pathname || "/") + (loc.hash || "");
+  }
+  function applyLangRedirect(loc) {
+    loc = loc || (typeof location !== "undefined" ? location : null);
+    const dest = langTarget(loc);
+    if (!dest || !loc) return null;
+    const here = (loc.pathname || "/") + (loc.search || "") + (loc.hash || "");
+    if (dest === here) return null;
+    const destPath = dest.split("#")[0].split("?")[0];
+    if (destPath === (loc.pathname || "/") && typeof history !== "undefined"
+        && typeof history.replaceState === "function") {
+      history.replaceState(null, "", dest);
+      return dest;
+    }
+    if (typeof loc.replace === "function") {
+      loc.replace(dest);
+      return dest;
+    }
+    return dest;
   }
   // the pages rewrite their URL after load (the period, the view, the place: history.replaceState fires no event), so
   // the href set on DOM ready goes stale: when a switcher link is followed, point it at the URL of the moment again
@@ -846,8 +880,14 @@ const RCB = (() => {
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON, sitePath,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
     fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
-    hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, applyI18n,
+    hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, langTarget, applyLangRedirect, applyI18n,
     readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks, geocodeQuery, placeLabel };
+})();
+
+// Old ?lang= links leave the Polish URL: go to /uk/ or /en/ (or drop lang=pl) before the page scripts run.
+(() => {
+  if (typeof location === "undefined") return;
+  RCB.applyLangRedirect();
 })();
 
 // docs/i18n.js (loaded before this file) brings the dictionaries; without them nothing is translated.

@@ -115,7 +115,7 @@ test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
     assert.ok(paths.some((p) => p.split("?")[0] === polish), `${f} is not opened in Polish by the site check`);
     for (const code of ["en", "uk"]) {
       const opened = f === "404.html"
-        ? paths.some((p) => p.startsWith("404.html") && p.includes("lang=" + code))
+        ? paths.some((p) => p.split("?")[0] === "404.html")
         : paths.some((p) => p.split("?")[0] === code + "/" + polish);
       assert.ok(opened, `${f} is not opened in ${code} by the site check`);
     }
@@ -126,7 +126,7 @@ test("every page of docs/ is opened in Polish, English and Ukrainian", () => {
     for (const code of ["en", "uk"]) {
       const opened = path === "blog/"
         ? paths.some((p) => p.split("?")[0] === code + "/blog/")
-        : paths.some((p) => p.startsWith(path) && p.includes("lang=" + code));
+        : paths.some((p) => p.split("?")[0] === path && !/[?&]lang=/.test(p));
       assert.ok(opened, `${path} is not opened in ${code} by the site check`);
     }
   }

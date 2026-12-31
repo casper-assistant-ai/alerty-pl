@@ -39,6 +39,8 @@ class I18nBuild(unittest.TestCase):
         self.assertIn('href="/en/"', html)
         self.assertIn('src="../common.js"', html)
         self.assertNotIn("?lang=", html)
+        self.assertNotIn('application/ld+json" src=', html)
+        self.assertIn('"inLanguage": "uk"', html)
 
     def test_language_blog_lists_polish_posts(self):
         html = (ROOT / "docs/uk/blog/index.html").read_text(encoding="utf-8")

@@ -25,10 +25,8 @@ const PAGES = ["", "?dzien=2025-09-10", "?podklad=esri", "historia.html", "histo
 for (const code of ["en", "uk"]) for (const path of ["", "historia.html", "analityka.html", "powiadomienia.html",
   "schrony.html?lat=52.2297&lon=21.0122", "zmiany.html", "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24",
   "blog/", "blog/jak-korzystac-z-mapy-alertow/", "404.html"]) {
-  const translated = path.startsWith("blog/") && path !== "blog/" || path === "404.html"
-    ? path + (path.includes("?") ? "&" : "?") + "lang=" + code
-    : code + "/" + path;
-  PAGES.push(translated);
+  if ((path.startsWith("blog/") && path !== "blog/") || path === "404.html") continue;
+  PAGES.push(code + "/" + path);
 }
 const VIEWPORTS = [
   { name: "360", width: 360, height: 740 },
@@ -225,8 +223,8 @@ async function main() {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
     for (const d of ["Page", "Runtime", "Network"]) await cdp.send(d + ".enable", {}, sid);
-    // a ?lang= visit keeps its choice in localStorage ("alerty-lang"); forget it before every page's own scripts run,
-    // so each page opens in the language of its URL (no ?lang: the browser's, Polish here)
+    // forget a kept language before every page's own scripts run,
+    // so each page opens in the language of its URL (the browser's is Polish here)
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: 'try { localStorage.removeItem("alerty-lang"); } catch (e) {}' }, sid);
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true }, sid);
     if (args.shots) mkdirSync(args.shots, { recursive: true });

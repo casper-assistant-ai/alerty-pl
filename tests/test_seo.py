@@ -1,4 +1,6 @@
 """Technical SEO files and tags: robots.txt, sitemap lastmod, canonical URLs, 404."""
+import json
+import re
 import unittest
 from pathlib import Path
 
@@ -61,6 +63,7 @@ class SeoFiles(unittest.TestCase):
         self.assertIn("Alerty RCB — mapa alertów w Polsce dziś", html)
         self.assertIn("<h1", html)
         self.assertIn('type="application/ld+json"', html)
+        self.assertNotIn('application/ld+json" src=', html)
         self.assertIn('hreflang="uk"', html)
         self.assertIn('hreflang="en"', html)
         self.assertIn('hreflang="x-default"', html)
@@ -95,6 +98,31 @@ class SeoFiles(unittest.TestCase):
         ]:
             html = page.read_text(encoding="utf-8")
             self.assertNotIn("leaflet", html.lower())
+
+    def test_jsonld_is_inline_and_valid(self):
+        pages = sorted([
+            *DOCS.glob("*.html"), *DOCS.glob("blog/**/*.html"),
+            *DOCS.glob("uk/**/*.html"), *DOCS.glob("en/**/*.html"),
+        ])
+        script = re.compile(
+            r'<script type="application/ld\+json"(?P<attrs>[^>]*)>(?P<body>.*?)</script>',
+            re.S,
+        )
+        found = 0
+        for page in pages:
+            html = page.read_text(encoding="utf-8")
+            blocks = list(script.finditer(html))
+            with self.subTest(page=str(page.relative_to(DOCS))):
+                if page.name == "404.html":
+                    self.assertEqual(blocks, [])
+                    continue
+                self.assertTrue(blocks, "page has no JSON-LD")
+                for block in blocks:
+                    self.assertNotIn("src=", block.group("attrs"))
+                    data = json.loads(block.group("body"))
+                    self.assertTrue(data.get("@type") or data.get("@graph"))
+                    found += 1
+        self.assertGreaterEqual(found, 26)
 
     def test_og_image_is_1200_by_630(self):
         data = (DOCS / "og.png").read_bytes()

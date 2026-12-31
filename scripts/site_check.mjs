@@ -154,7 +154,7 @@ export const PAGES = [
         p.push("404 is missing a link to the map, history, shelters or blog");
       return p; })()` },
 ];
-// Every page again in English and Ukrainian (?lang=en|uk, docs/i18n*.js): <html lang> follows the choice and no
+// Every page again in English and Ukrainian (/en/ and /uk/ copies): <html lang> follows the path and no
 // Polish interface word is left on screen. Texts kept as published (RCB messages, shelter records, place names)
 // sit in elements marked lang="pl" (commit messages lang="en") and are skipped. The words are common interface words, not place names.
 export const POLISH_UI = "(?<![\\p{L}])(Ładowanie|Brak|brak|sprawdzono|Pokaż|pokaż|Szukaj|Zamknij|Nie udało|alertów|alerty|alertu|powiadomie\\p{L}*|Powiadomie\\p{L}*|komunikat\\p{L}*|Wszystkie|wszystkie|dzisiaj|dziś|Dziś|źródło|Najbliższe|najbliższe|Nawiguj|Włącz|Wyłącz|trwa|tydzień|miesiąc|Okres|okres|punktów|schronienia|wersja|historia zmian|Inne|Zagrożenie|zagrożenia|Wczytaj|Pobierz|Wybierz|wybierz|Zapisz|Ostatnie|ostatnie|godzin|minut|Ćwiczenia|Pożary|Niewybuchy|Skażenia|Pogoda)(?![\\p{L}-])";
@@ -179,10 +179,9 @@ const LANG_PAGES = ["", "historia.html", "analityka.html", "schrony.html?lat=52.
   "porownaj.html?srodek=50.5650,17.9650&zoom=15&lewa=2025-03-27&prawa=2025-04-24", "blog/",
   "blog/jak-korzystac-z-mapy-alertow/", "404.html"];
 for (const code of ["en", "uk"]) for (const path of LANG_PAGES) {
-  // Blog posts stay Polish; the 404 page is one file at the root. Other pages have /en/ and /uk/ copies.
-  const translated = path.startsWith("blog/") && path !== "blog/" || path === "404.html"
-    ? path + (path.includes("?") ? "&" : "?") + "lang=" + code
-    : code + "/" + path;
+  // Blog posts and 404.html stay Polish. Other pages have /en/ and /uk/ copies.
+  if ((path.startsWith("blog/") && path !== "blog/") || path === "404.html") continue;
+  const translated = code + "/" + path;
   PAGES.push({ path: translated, name: (path.split(/[.?]/)[0] || "index") + " · " + code.toUpperCase(), check: langCheck(code) });
 }
 const VIEWPORTS = [
@@ -587,8 +586,8 @@ async function main() {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
     for (const d of ["Page", "Runtime", "Network"]) await cdp.send(d + ".enable", {}, sid);
-    // a ?lang= visit keeps its choice in localStorage ("alerty-lang"); forget it before every page's own scripts run,
-    // so each page opens in the language of its URL (no ?lang: the browser's, Polish here).
+    // forget a kept language before every page's own scripts run,
+    // so each page opens in the language of its URL (the browser's is Polish here).
     // A service that gave nothing is remembered for ten minutes ("alerty-api-down", liveData() in docs/common.js,
     // #289), and the views of a run share this one profile: with the key kept, only the first view of a run would ask
     // the service again, and the live line would read «on 1 of 56 page views» for as long as the service is down

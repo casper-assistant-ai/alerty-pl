@@ -107,6 +107,12 @@ def lang_switcher(path: str, *, current: str = "pl", cluster: bool = True) -> st
 LD = ROOT / "docs" / "ld"
 
 
+def ld_script(payload: str) -> str:
+    """Inline JSON-LD. Escape </ so a string cannot close the script tag."""
+    body = payload.strip().replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{body}\n</script>'
+
+
 class BlogError(Exception):
     """A post the writer must fix."""
 
@@ -357,7 +363,7 @@ def git_lastmod(rel: str) -> str:
 
 
 def head(*, title: str, description: str, canonical: str, prefix: str, i18n_title: str | None,
-         og_type: str, ld_href: str, path: str, cluster: bool = True) -> str:
+         og_type: str, ld_json: str, path: str, cluster: bool = True) -> str:
     title_attr = f' data-i18n-title="{i18n_title}"' if i18n_title else ""
     t = html.escape(title, quote=True)
     d = html.escape(description, quote=True)
@@ -390,7 +396,7 @@ def head(*, title: str, description: str, canonical: str, prefix: str, i18n_titl
 <link rel="stylesheet" href="{prefix}style.css">
 <link rel="manifest" href="{prefix}manifest.webmanifest">
 <link rel="icon" href="{ICON}">
-<script type="application/ld+json" src="{html.escape(ld_href, quote=True)}"></script>
+{ld_script(ld_json)}
 </head>"""
 
 
@@ -409,7 +415,7 @@ def index_page(posts: list[dict[str, str]]) -> str:
     canonical = f"{SITE}/blog/"
     return (
         head(title=title, description=desc, canonical=canonical, prefix="../",
-             i18n_title="title.blog", og_type="website", ld_href="../ld/blog.jsonld",
+             i18n_title="title.blog", og_type="website", ld_json=blog_index_ld(),
              path="/blog/")
         + "\n<body>\n"
         + chrome("../", "blog", lang_switcher("/blog/"))
@@ -462,7 +468,7 @@ def article_page(post: dict[str, str]) -> str:
     canonical = f'{SITE}/blog/{post["slug"]}/'
     return (
         head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
-             i18n_title=None, og_type="article", ld_href=f'../../ld/blog-{post["slug"]}.jsonld',
+             i18n_title=None, og_type="article", ld_json=article_ld(post),
              path=f'/blog/{post["slug"]}/', cluster=False)
         + "\n<body>\n"
         + chrome(prefix, "blog", lang_switcher(f'/blog/{post["slug"]}/', cluster=False))
