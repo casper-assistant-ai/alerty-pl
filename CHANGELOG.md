@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### ci
+
+- **workflows:** models: nemotron-3-ultra-550b-a55b, nemotron-3.5-super-vl-120b-a12b, step-5-preview, kimi- (#859) ([0cab179](https://github.com/casper-assistant-ai/alerty-pl/commit/0cab179))
+
 ## 1.40.4 (2026-12-31)
 
 ### fix
