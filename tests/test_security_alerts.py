@@ -1,6 +1,8 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch, MagicMock
+import urllib.error
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import security_alerts as sa
@@ -84,6 +86,81 @@ class SecurityAlertsTest(unittest.TestCase):
         self.assertIn("dependabot: not readable", md)
         self.assertIn("covered by PR #2", md)
         self.assertIn("1 open, 0 not covered", md)
+
+    def test_request_retries_on_5xx_then_succeeds(self):
+        # a urlopen that raises HTTPError 502 twice and answers on the third call gives the answer
+        success_response = MagicMock()
+        success_response.read.return_value = b'{"result": "ok"}'
+        success_response.headers = {}
+        success_response.__enter__ = lambda self: self
+        success_response.__exit__ = lambda self, *args: None
+        responses = [
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+            success_response,
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses) as mock_urlopen:
+            with patch.object(sa, "token", return_value="test-token"):
+                result, link = sa.request("/test", method="GET")
+                self.assertEqual(result, {"result": "ok"})
+                self.assertEqual(mock_urlopen.call_count, 3)
+
+    def test_request_retries_exhausted_raises_apierror(self):
+        # one that raises it four times ends in an ApiError that names the status
+        responses = [
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses) as mock_urlopen:
+            with patch.object(sa, "token", return_value="test-token"):
+                with self.assertRaises(sa.ApiError) as cm:
+                    sa.request("/test", method="GET")
+                self.assertIn("502", str(cm.exception))
+                self.assertEqual(mock_urlopen.call_count, 4)
+
+    def test_request_no_retry_on_post(self):
+        # POST requests are not retried
+        responses = [
+            urllib.error.HTTPError("http://test", 502, "Bad Gateway", {}, None),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses) as mock_urlopen:
+            with patch.object(sa, "token", return_value="test-token"):
+                with self.assertRaises(sa.ApiError) as cm:
+                    sa.request("/test", method="POST", body={})
+                self.assertIn("502", str(cm.exception))
+                self.assertEqual(mock_urlopen.call_count, 1)
+
+    def test_request_no_retry_on_4xx(self):
+        # 4xx errors are not retried
+        responses = [
+            urllib.error.HTTPError("http://test", 404, "Not Found", {}, None),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses) as mock_urlopen:
+            with patch.object(sa, "token", return_value="test-token"):
+                with self.assertRaises(sa.ApiError) as cm:
+                    sa.request("/test", method="GET")
+                self.assertIn("404", str(cm.exception))
+                self.assertEqual(mock_urlopen.call_count, 1)
+
+    def test_request_retries_on_urlerror(self):
+        # connection errors (URLError) are retried for GET
+        success_response = MagicMock()
+        success_response.read.return_value = b'{"result": "ok"}'
+        success_response.headers = {}
+        success_response.__enter__ = lambda self: self
+        success_response.__exit__ = lambda self, *args: None
+        responses = [
+            urllib.error.URLError("Connection refused"),
+            urllib.error.URLError("Connection refused"),
+            success_response,
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses) as mock_urlopen:
+            with patch.object(sa, "token", return_value="test-token"):
+                result, link = sa.request("/test", method="GET")
+                self.assertEqual(result, {"result": "ok"})
+                self.assertEqual(mock_urlopen.call_count, 3)
 
 
 if __name__ == "__main__":
