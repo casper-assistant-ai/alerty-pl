@@ -748,8 +748,8 @@ class FetchSslFallback(unittest.TestCase):
 
     def test_ssl_error_triggers_permissive_retry(self):
         import ssl
-        from unittest import mock
         import urllib.request
+        from unittest import mock
 
         # Track which SSL context was used for each call
         contexts_used = []
@@ -779,9 +779,9 @@ class FetchSslFallback(unittest.TestCase):
 
     def test_non_ssl_error_does_not_use_permissive_context(self):
         """A non-SSL error (e.g., timeout) should not trigger the permissive context."""
-        import ssl
-        from unittest import mock
+        import urllib.error
         import urllib.request
+        from unittest import mock
 
         contexts_used = []
 
@@ -806,8 +806,8 @@ class FetchSslFallback(unittest.TestCase):
     def test_ssl_error_exhausted_retries_raises(self):
         """After all retries with SSL errors, the last error is raised."""
         import ssl
-        from unittest import mock
         import urllib.request
+        from unittest import mock
 
         contexts_used = []
 
