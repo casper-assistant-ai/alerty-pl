@@ -30,6 +30,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -67,6 +68,9 @@ def token():
     return tok
 
 
+RETRIES = ((5, 15, 30),)  # delays in seconds for GET retries on 5xx, timeout, connection error
+
+
 def request(path, method="GET", body=None, accept="application/vnd.github+json"):
     url = path if path.startswith("http") else API + path
     data = json.dumps(body).encode() if body is not None else None
@@ -75,17 +79,39 @@ def request(path, method="GET", body=None, accept="application/vnd.github+json")
         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "alerty-pl-security-alerts"})
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = r.read()
-            link = r.headers.get("Link") or ""
-    except urllib.error.HTTPError as e:
+
+    delays = RETRIES[0] if method == "GET" else ()
+    last_exc = None
+    for attempt, delay in enumerate((0,) + delays):
+        if attempt:
+            time.sleep(delay)
         try:
-            msg = json.loads(e.read() or b"{}").get("message") or e.reason
+            with urllib.request.urlopen(req, timeout=60) as r:
+                raw = r.read()
+                link = r.headers.get("Link") or ""
+            return (json.loads(raw) if raw else None), link
+        except urllib.error.HTTPError as e:
+            last_exc = e
+            if e.code >= 500 and attempt < len(delays):
+                continue
+            try:
+                msg = json.loads(e.read() or b"{}").get("message") or e.reason
+            except ValueError:
+                msg = e.reason
+            raise ApiError(e.code, msg) from None
+        except urllib.error.URLError as e:
+            last_exc = e
+            if attempt < len(delays):
+                continue
+            raise ApiError(0, str(e.reason)) from None
+    # exhausted retries
+    if isinstance(last_exc, urllib.error.HTTPError):
+        try:
+            msg = json.loads(last_exc.read() or b"{}").get("message") or last_exc.reason
         except ValueError:
-            msg = e.reason
-        raise ApiError(e.code, msg) from None
-    return (json.loads(raw) if raw else None), link
+            msg = last_exc.reason
+        raise ApiError(last_exc.code, msg) from None
+    raise ApiError(0, str(last_exc.reason)) from None
 
 
 def paged(path):
