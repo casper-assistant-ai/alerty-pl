@@ -1225,7 +1225,6 @@ class FetchSslFallback(unittest.TestCase):
         """An ssl.SSLError on the first try is retried with a permissive context that succeeds."""
         import ssl
         import time
-        import urllib.request
         calls = []
 
         def mock_urlopen(req, timeout=30, context=None):
@@ -1247,7 +1246,6 @@ class FetchSslFallback(unittest.TestCase):
         """A urllib.error.URLError on the first try is retried with a permissive context that succeeds."""
         import ssl
         import time
-        import urllib.request
         import urllib.error
         calls = []
 
@@ -1268,15 +1266,13 @@ class FetchSslFallback(unittest.TestCase):
     def test_socket_timeout_first_then_success_with_permissive_context(self):
         """A socket.timeout on the first try is retried with a permissive context that succeeds."""
         import ssl
-        import socket
         import time
-        import urllib.request
         calls = []
 
         def mock_urlopen(req, timeout=30, context=None):
             calls.append((req.full_url, context is not None, getattr(context, 'verify_mode', None)))
             if len(calls) == 1:
-                raise socket.timeout("timed out")
+                raise TimeoutError("timed out")
             return self._make_mock_response()
 
         with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
@@ -1291,7 +1287,6 @@ class FetchSslFallback(unittest.TestCase):
         """If the permissive context also fails, the error is kept and normal retry logic continues."""
         import ssl
         import time
-        import urllib.request
         calls = []
 
         def mock_urlopen(req, timeout=30, context=None):
@@ -1312,7 +1307,6 @@ class FetchSslFallback(unittest.TestCase):
     def test_non_ssl_exception_does_not_trigger_permissive_context(self):
         """A generic Exception (not ssl.SSLError/URLError/socket.timeout) does not use permissive context."""
         import time
-        import urllib.request
         calls = []
 
         def mock_urlopen(req, timeout=30, context=None):
@@ -1334,7 +1328,6 @@ class FetchSslFallback(unittest.TestCase):
         """The permissive context is only used on the first retry (i==0), not on subsequent retries."""
         import ssl
         import time
-        import urllib.request
         calls = []
 
         def mock_urlopen(req, timeout=30, context=None):

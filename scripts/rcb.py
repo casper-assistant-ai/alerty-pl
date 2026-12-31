@@ -16,7 +16,6 @@ import html
 import json
 import os
 import re
-import socket
 import ssl
 import sys
 import time
@@ -88,7 +87,7 @@ def fetch(url, tries=3):
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
-        except (ssl.SSLError, urllib.error.URLError, socket.timeout) as e:
+        except (TimeoutError, ssl.SSLError, urllib.error.URLError) as e:
             # On SSL/connection errors, retry once with a permissive context
             # (no hostname/cert verification). This helps with proxy/TLS termination
             # issues and handshake timeouts in some environments.
