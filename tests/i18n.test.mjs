@@ -278,3 +278,41 @@ test("lang(): with no choice in the URL or kept, the first of the browser's lang
   assert.equal(RCB.lang("?lang=en", null, ["uk-UA"]), "en");
   assert.equal(RCB.lang("", null, []), "pl");
 });
+
+test("langTarget(): ?lang=uk|en goes to the matching language path; ?lang=pl only drops the param", () => {
+  const { RCB } = load();
+  assert.equal(RCB.langTarget({ pathname: "/", search: "?lang=en", hash: "" }), "/en/");
+  assert.equal(RCB.langTarget({ pathname: "/", search: "?lang=uk", hash: "" }), "/uk/");
+  assert.equal(RCB.langTarget({ pathname: "/", search: "?lang=pl", hash: "" }), "/");
+  assert.equal(RCB.langTarget({
+    pathname: "/historia.html",
+    search: "?lang=en&srodek=50.06140,19.93808&zoom=6.5&od=2026-11-01&do=2026-11-20",
+    hash: "#x",
+  }), "/en/historia.html?srodek=50.06140,19.93808&zoom=6.5&od=2026-11-01&do=2026-11-20#x");
+  assert.equal(RCB.langTarget({ pathname: "/en/", search: "?lang=en&zoom=7", hash: "" }), "/en/?zoom=7");
+  assert.equal(RCB.langTarget({ pathname: "/en/historia.html", search: "?lang=uk", hash: "" }), "/uk/historia.html");
+  assert.equal(RCB.langTarget({ pathname: "/blog/co-to-jest-alert-rcb/", search: "?lang=en", hash: "" }), "/en/blog/");
+  assert.equal(RCB.langTarget({ pathname: "/404.html", search: "?lang=uk", hash: "" }), "/uk/");
+  assert.equal(RCB.langTarget({ pathname: "/", search: "?lang=de", hash: "" }), null);
+  assert.equal(RCB.langTarget({ pathname: "/", search: "", hash: "" }), null);
+});
+
+test("applyLangRedirect(): another path uses location.replace; the same path drops lang with history.replaceState", () => {
+  const { RCB } = load();
+  const replaced = [];
+  const loc = { pathname: "/", search: "?lang=en&zoom=6", hash: "#map", replace(url) { replaced.push(url); } };
+  assert.equal(RCB.applyLangRedirect(loc), "/en/?zoom=6#map");
+  assert.deepEqual(replaced, ["/en/?zoom=6#map"]);
+  const written = [];
+  const hist = globalThis.history;
+  globalThis.history = { replaceState(_s, _t, url) { written.push(url); } };
+  try {
+    const same = { pathname: "/en/", search: "?lang=en&pozary=1", hash: "" };
+    assert.equal(RCB.applyLangRedirect(same), "/en/?pozary=1");
+    assert.deepEqual(written, ["/en/?pozary=1"]);
+    const pl = { pathname: "/historia.html", search: "?lang=pl&cat=air", hash: "" };
+    assert.equal(RCB.applyLangRedirect(pl), "/historia.html?cat=air");
+  } finally {
+    if (hist === undefined) delete globalThis.history; else globalThis.history = hist;
+  }
+});

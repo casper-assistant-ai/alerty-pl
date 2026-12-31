@@ -61,7 +61,7 @@ test("viewURL: srodek is written with 5 decimals and zoom with 2; every other pa
   assert.deepEqual(u.searchParams.getAll("zoom"), ["12.35"], "the zoom the link carried is replaced, not doubled");
   assert.equal(u.searchParams.get("od"), "2026-09-12");
   assert.equal(u.searchParams.get("do"), "2026-09-20");
-  assert.equal(u.searchParams.get("lang"), "uk");
+  assert.equal(u.searchParams.has("lang"), false);
   assert.equal(u.searchParams.get("pozary"), "1");
   // the address bar is a link to this very place: readView opens what viewURL wrote
   assert.deepEqual(RCB.readView(u.searchParams), { center: [50.06465, 19.94498], zoom: 12.35 });
@@ -74,7 +74,7 @@ test("viewURL: returns an href for history.replaceState: a whole zoom without de
   assert.equal(at(PAGE, 7.5).searchParams.get("zoom"), "7.5");
   assert.equal(at(PAGE, 12.25).searchParams.get("zoom"), "12.25");
   assert.equal(at(PAGE + "?lang=pl#map", 6).hash, "#map");
-  assert.equal(at(PAGE + "?lang=pl#map", 6).searchParams.get("lang"), "pl");
+  assert.equal(at(PAGE + "?lang=pl#map", 6).searchParams.has("lang"), false);
 });
 
 test("viewURL: the base mapa leaves no podklad, zdjecie or s2, in a link that carried them too", () => {

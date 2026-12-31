@@ -269,10 +269,10 @@ test("compareURL writes the view as the map's links do and the day of each side'
   assert.equal(u.searchParams.get("zoom"), "7.5");
   assert.equal(u.searchParams.get("lewa"), "2024-06-01");
   assert.equal(u.searchParams.get("prawa"), "2024-09-21");
-  assert.equal(u.searchParams.get("lang"), "uk");
-  assert.deepEqual([...u.searchParams.keys()], ["lang", "srodek", "zoom", "lewa", "prawa"]);
+  assert.equal(u.searchParams.has("lang"), false);
+  assert.deepEqual([...u.searchParams.keys()], ["srodek", "zoom", "lewa", "prawa"]);
   // as the address bar reads it; the map's own link writes the same view, and readView opens it again
-  assert.equal(u.href, `${PAGE}?lang=uk&srodek=50.86714%2C17.61871&zoom=7.5&lewa=2024-06-01&prawa=2024-09-21`);
+  assert.equal(u.href, `${PAGE}?srodek=50.86714%2C17.61871&zoom=7.5&lewa=2024-06-01&prawa=2024-09-21`);
   assert.deepEqual(RCB.readView(u.searchParams), { center: [50.86714, 17.61871], zoom: 7.5 });
 });
 

@@ -79,6 +79,14 @@ class BlogBuild(unittest.TestCase):
         self.assertEqual(len(faq["mainEntity"]), 5)
         self.assertEqual(faq["mainEntity"][0]["name"], "Co to jest Alert RCB?")
         self.assertEqual(html_check.check(article), [])
+        self.assertNotIn('application/ld+json" src=', article)
+        inline = article.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+        self.assertEqual(json.loads(inline)["@graph"][0]["@type"], "Article")
+
+    def test_ld_script_escapes_closing_tags(self):
+        tag = build_blog.ld_script('{"text": "</script>"}')
+        self.assertNotIn("</script>", tag.split(">", 1)[1].rsplit("</script>", 1)[0])
+        self.assertEqual(json.loads(tag.split(">", 1)[1].rsplit("</script>", 1)[0])["text"], "</script>")
 
     def test_markdown_and_front_matter(self):
         html = build_blog.markdown("Akapit z [historią](historia.html) i **wytłuszczeniem**.\n\n## Nagłówek\n\n- jeden\n- dwa\n")

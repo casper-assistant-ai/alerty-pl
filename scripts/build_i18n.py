@@ -53,6 +53,7 @@ ASSET = re.compile(
     r"i18n(?:-[\w-]+)?\.js$|common\.js$|[\w.-]+\.js$)"
 )
 HREF_SRC = re.compile(r'\b(href|src)="([^"]*)"')
+LD_SCRIPT = re.compile(r'<script type="application/ld\+json"(?:\s[^>]*)?>.*?</script>', re.S)
 SWITCHER = re.compile(r'<nav class="langs"[^>]*>.*?</nav>', re.S)
 HREFLANG_LINE = re.compile(r'\n<link rel="alternate" hreflang="[^"]+" href="[^"]+">')
 CANONICAL = re.compile(r'<link rel="canonical" href="[^"]+">')
@@ -193,6 +194,19 @@ def translate_marked(page: str, lang: str, dicts: dict[str, dict[str, str]]) -> 
             f'placeholder="{html.escape(t(dicts, lang, key), quote=True)}"',
         )
     return page
+
+
+def ld_script(payload: str) -> str:
+    """Inline JSON-LD. Escape </ so a string cannot close the script tag."""
+    body = payload.strip().replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{body}\n</script>'
+
+
+def set_ld(page: str, payload: str) -> str:
+    tag = ld_script(payload)
+    if not LD_SCRIPT.search(page):
+        raise I18nError("page has no JSON-LD script")
+    return LD_SCRIPT.sub(tag, page, count=1)
 
 
 def deepen_assets(page: str, lang: str, *, blog: bool) -> str:
@@ -357,9 +371,13 @@ def planned(dicts: dict[str, dict[str, str]] | None = None) -> dict[Path, str]:
             continue
         ld_name, ld_path = LD_FILES[rel]
         if ld_name != "blog.jsonld":
-            files[LD / ld_name] = ld_for("pl", ld_name, ld_path, dicts)
+            pl_ld = ld_for("pl", ld_name, ld_path, dicts)
+            files[LD / ld_name] = pl_ld
+            files[DOCS / rel] = set_ld(files[DOCS / rel], pl_ld)
         for lang in ("uk", "en"):
-            files[LD / lang / ld_name] = ld_for(lang, ld_name, ld_path, dicts)
+            lang_ld = ld_for(lang, ld_name, ld_path, dicts)
+            files[LD / lang / ld_name] = lang_ld
+            files[DOCS / lang / rel] = set_ld(files[DOCS / lang / rel], lang_ld)
     files[SITEMAP] = sitemap_xml()
     return files
 

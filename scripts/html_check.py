@@ -9,7 +9,8 @@ Content-Security-Policy in <head>.
 
 It also refuses what that policy (script-src 'self') forbids and the browser passes over without an
 error of the page's own, so that a control is merely dead on the live page: an inline event handler
-attribute, a <script> without src and a javascript: URL.
+attribute, a <script> without src (except type="application/ld+json", a data block the browser does
+not execute) and a javascript: URL.
 
     python3 -I scripts/html_check.py [FILE ...]   (default: docs/*.html, docs/blog/, docs/uk/, docs/en/)
 
@@ -81,7 +82,11 @@ class Checker(HTMLParser):
                          "use a listener in the page's script")
             a[name] = value
         if tag == "script" and not (a.get("src") or "").strip():
-            self.bad("<script> without src: the page's Content-Security-Policy refuses an inline script")
+            # application/ld+json is a data block, not executed, so script-src does not apply
+            if (a.get("type") or "").strip().lower() != "application/ld+json":
+                self.bad("<script> without src: the page's Content-Security-Policy refuses an inline script")
+        if tag == "script" and (a.get("type") or "").strip().lower() == "application/ld+json" and (a.get("src") or "").strip():
+            self.bad('<script type="application/ld+json"> has src: Google does not fetch JSON-LD from src, put the JSON in the page')
         if "id" in a and a["id"]:
             if a["id"] in self.ids:
                 self.bad(f"duplicate id {a['id']!r} (first on line {self.ids[a['id']]})")

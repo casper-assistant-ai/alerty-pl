@@ -93,6 +93,10 @@ class HtmlCheck(unittest.TestCase):
     def test_good_page_passes(self):
         self.assertEqual(html_check.check(GOOD), [])
 
+    def test_inline_jsonld_is_allowed(self):
+        page = GOOD.replace("</head>", '<script type="application/ld+json">\n{"@type":"WebSite"}\n</script></head>')
+        self.assertEqual(html_check.check(page), [])
+
     def test_other_defects(self):
         no_csp = 'no <meta http-equiv="Content-Security-Policy"> in <head>'
         cases = [
@@ -108,6 +112,7 @@ class HtmlCheck(unittest.TestCase):
             # what script-src 'self' forbids: the browser skips it with a line in its own log, and the control is dead
             ("inline handler", GOOD.replace('<main>', '<main onload="alert(1)">')),
             ("<script> without src", GOOD.replace("</body>", "<script>alert(1)</script></body>")),
+            ('has src: Google does not fetch JSON-LD from src', GOOD.replace("</head>", '<script type="application/ld+json" src="ld/home.jsonld"></script></head>')),
             ("javascript:", GOOD.replace('<a href="./">', '<a href="javascript:void(0)">')),
             ("javascript:", GOOD.replace('<a href="./">', '<a href="  JaVa\nscript:void(0)">')),
         ]

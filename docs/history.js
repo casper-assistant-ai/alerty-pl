@@ -103,7 +103,6 @@ async function main() {
     for (const [k, e] of Object.entries(f)) if (e.value) p.set(k, e.value);
     if (powiat) p.set("powiat", powiat);
     if (period.from) { p.set("od", period.from); if (period.to) p.set("do", period.to); }
-    if (params.get("lang")) p.set("lang", params.get("lang")); // the chosen language stays in the address
     history.replaceState(null, "", p.size ? "?" + p : location.pathname);
     render(rows, PAGE);
     if (powiat) $("#count").textContent += " · " + t("hist.wholeVoiv");
