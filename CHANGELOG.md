@@ -2,7 +2,11 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.40.2 (2026-12-31)
+
+### fix
+
+- **parser:** add retry logic for GET requests in security_alerts.py (#853) ([99e3352](https://github.com/casper-assistant-ai/alerty-pl/commit/99e3352))
 
 ### ci
 

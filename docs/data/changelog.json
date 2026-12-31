@@ -15,11 +15,20 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-30",
-   "time": "2026-12-30T20:48:31Z",
-   "sha": "7b86466",
+   "version": "1.40.2",
+   "date": "2026-12-31",
+   "time": "2026-12-31T00:49:02Z",
+   "sha": "99e3352",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "parser",
+     "breaking": false,
+     "text": "add retry logic for GET requests in security_alerts.py (#853)",
+     "sha": "99e3352",
+     "date": "2026-12-31",
+     "time": "2026-12-31T00:49:02Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
