@@ -1202,3 +1202,146 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchSslFallback(unittest.TestCase):
+    """Tests for the SSL fallback in fetch(): on ssl.SSLError, urllib.error.URLError, or
+    TimeoutError, the first retry (i==0) uses a permissive SSL context (no hostname
+    or cert verification). Other exceptions and later retries use the normal context."""
+
+    def _make_mock_response(self):
+        class MockResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self):
+                return b"OK"
+            def decode(self, encoding, errors):
+                return "OK"
+        return MockResponse()
+
+    def test_ssl_error_first_then_success_with_permissive_context(self):
+        """An ssl.SSLError on the first try is retried with a permissive context that succeeds."""
+        import ssl
+        import time
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None, getattr(context, 'verify_mode', None)))
+            if len(calls) == 1:
+                raise ssl.SSLError("[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol")
+            return self._make_mock_response()
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            result = rcb.fetch("https://example.com/test")
+        self.assertEqual(result, "OK")
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(calls[0][1])  # first call: no permissive context
+        self.assertTrue(calls[1][1])   # second call: has context
+        self.assertEqual(calls[1][2], ssl.CERT_NONE)
+
+    def test_urlerror_first_then_success_with_permissive_context(self):
+        """A urllib.error.URLError on the first try is retried with a permissive context that succeeds."""
+        import ssl
+        import time
+        import urllib.error
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None, getattr(context, 'verify_mode', None)))
+            if len(calls) == 1:
+                raise urllib.error.URLError(ssl.SSLError("certificate verify failed"))
+            return self._make_mock_response()
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            result = rcb.fetch("https://example.com/test")
+        self.assertEqual(result, "OK")
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[1][1])
+        self.assertEqual(calls[1][2], ssl.CERT_NONE)
+
+    def test_socket_timeout_first_then_success_with_permissive_context(self):
+        """A TimeoutError on the first try is retried with a permissive context that succeeds."""
+        import ssl
+        import time
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None, getattr(context, 'verify_mode', None)))
+            if len(calls) == 1:
+                raise TimeoutError("timed out")
+            return self._make_mock_response()
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            result = rcb.fetch("https://example.com/test")
+        self.assertEqual(result, "OK")
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[1][1])
+        self.assertEqual(calls[1][2], ssl.CERT_NONE)
+
+    def test_permissive_context_fails_falls_back_to_normal_retry(self):
+        """If the permissive context also fails, the error is kept and normal retry logic continues."""
+        import ssl
+        import time
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None))
+            raise ssl.SSLError("persistent failure")
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "fetch failed: https://example.com/test:"):
+                rcb.fetch("https://example.com/test")
+        # With default tries=3: i=0 (normal + permissive), i=1 (normal), i=2 (normal) = 4 calls
+        self.assertEqual(len(calls), 4)
+        self.assertFalse(calls[0][1])  # i=0 normal
+        self.assertTrue(calls[1][1])   # i=0 permissive retry
+        self.assertFalse(calls[2][1])  # i=1 normal
+        self.assertFalse(calls[3][1])  # i=2 normal
+
+    def test_non_ssl_exception_does_not_trigger_permissive_context(self):
+        """A generic Exception (not ssl.SSLError/URLError/TimeoutError) does not use permissive context."""
+        import time
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None))
+            if len(calls) == 1:
+                raise RuntimeError("some other error")
+            return self._make_mock_response()
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            result = rcb.fetch("https://example.com/test")
+        self.assertEqual(result, "OK")
+        # Both calls should be without permissive context (generic Exception path)
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(calls[0][1])
+        self.assertFalse(calls[1][1])
+
+    def test_permissive_context_only_on_first_retry(self):
+        """The permissive context is only used on the first retry (i==0), not on subsequent retries."""
+        import ssl
+        import time
+        calls = []
+
+        def mock_urlopen(req, timeout=30, context=None):
+            calls.append((req.full_url, context is not None))
+            raise ssl.SSLError("persistent failure")
+
+        with mock.patch.object(rcb.urllib.request, "urlopen", side_effect=mock_urlopen), \
+                mock.patch.object(time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "fetch failed:"):
+                rcb.fetch("https://example.com/test", tries=3)
+        # With tries=3: i=0 (normal), i=0 retry (permissive), i=1 (normal), i=2 (normal)
+        # That's 4 calls total: 1st normal, 2nd permissive, 3rd normal, 4th normal
+        self.assertEqual(len(calls), 4)
+        self.assertFalse(calls[0][1])  # i=0 normal
+        self.assertTrue(calls[1][1])   # i=0 permissive retry
+        self.assertFalse(calls[2][1])  # i=1 normal
+        self.assertFalse(calls[3][1])  # i=2 normal
