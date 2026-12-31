@@ -16,6 +16,7 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
 import urllib.request
@@ -81,10 +82,23 @@ TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fir
 def fetch(url, tries=3):
     last = None
     for i in range(tries):
+        # First tries with default context; on SSL errors, retry with a permissive context
+        permissive = i >= 1 and isinstance(last, ssl.SSLError)
+        ctx = None
+        if permissive:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            kwargs = {"timeout": 30}
+            if ctx is not None:
+                kwargs["context"] = ctx
+            with urllib.request.urlopen(req, **kwargs) as r:
                 return r.read().decode("utf-8", "replace")
+        except ssl.SSLError as e:
+            last = e
+            time.sleep(2 * (i + 1))
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
             time.sleep(2 * (i + 1))
