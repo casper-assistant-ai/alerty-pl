@@ -15,6 +15,23 @@
  },
  "releases": [
   {
+   "version": "1.40.3",
+   "date": "2026-12-31",
+   "time": "2026-12-31T12:13:43+02:00",
+   "sha": "808c56b",
+   "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "send ?lang= to language paths and inline JSON-LD (#854)",
+     "sha": "808c56b",
+     "date": "2026-12-31",
+     "time": "2026-12-31T12:13:43+02:00"
+    }
+   ]
+  },
+  {
    "version": "1.40.2",
    "date": "2026-12-31",
    "time": "2026-12-31T00:49:02Z",
