@@ -1058,6 +1058,127 @@ class DrillCityGliwice(unittest.TestCase):
         self.assertEqual(started, "2026-12-02T09:00:00+01:00")
 
 
+class FetchResilience(unittest.TestCase):
+    """Tests for the fetch() function's retry logic, timeout, and exponential backoff.
+    The PR increases retries from 3 to 5, timeout from 30s to 60s, and changes
+    linear backoff (2, 4, 6s) to exponential backoff (2, 4, 8, 16, 32s)."""
+
+    def test_fetch_retries_five_times_on_failure(self):
+        """fetch() retries 5 times before giving up."""
+        import urllib.error
+        call_count = 0
+
+        def mock_urlopen(req, timeout):
+            nonlocal call_count
+            call_count += 1
+            self.assertEqual(timeout, 60)  # the new timeout
+            raise urllib.error.URLError("test error")
+
+        with mock.patch("urllib.request.urlopen", side_effect=mock_urlopen), \
+                mock.patch("time.sleep") as mock_sleep:
+            with self.assertRaises(RuntimeError) as cm:
+                rcb.fetch("https://example.com")
+            self.assertEqual(call_count, 5)  # 5 attempts
+            self.assertIn("fetch failed", str(cm.exception))
+            # Verify exponential backoff: sleeps after each of the 5 failed attempts
+            # 2, 4, 8, 16, 32
+            self.assertEqual(mock_sleep.call_count, 5)
+            mock_sleep.assert_has_calls([
+                mock.call(2),   # 2 ** (0 + 1) = 2
+                mock.call(4),   # 2 ** (1 + 1) = 4
+                mock.call(8),   # 2 ** (2 + 1) = 8
+                mock.call(16),  # 2 ** (3 + 1) = 16
+                mock.call(32),  # 2 ** (4 + 1) = 32
+            ])
+
+    def test_fetch_succeeds_on_first_try(self):
+        """fetch() returns immediately on success, no retries."""
+        class MockResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self):
+                return b"OK"
+            def decode(self, encoding, errors):
+                return "OK"
+
+        call_count = 0
+
+        def mock_urlopen(req, timeout):
+            nonlocal call_count
+            call_count += 1
+            self.assertEqual(timeout, 60)
+            return MockResponse()
+
+        with mock.patch("urllib.request.urlopen", side_effect=mock_urlopen), \
+                mock.patch("time.sleep") as mock_sleep:
+            result = rcb.fetch("https://example.com")
+            self.assertEqual(result, "OK")
+            self.assertEqual(call_count, 1)
+            mock_sleep.assert_not_called()
+
+    def test_fetch_succeeds_on_third_try(self):
+        """fetch() retries twice then succeeds on the third attempt."""
+        import urllib.error
+
+        class MockResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self):
+                return b"OK"
+            def decode(self, encoding, errors):
+                return "OK"
+
+        call_count = 0
+
+        def mock_urlopen(req, timeout):
+            nonlocal call_count
+            call_count += 1
+            self.assertEqual(timeout, 60)
+            if call_count < 3:
+                raise urllib.error.URLError("test error")
+            return MockResponse()
+
+        with mock.patch("urllib.request.urlopen", side_effect=mock_urlopen), \
+                mock.patch("time.sleep") as mock_sleep:
+            result = rcb.fetch("https://example.com")
+            self.assertEqual(result, "OK")
+            self.assertEqual(call_count, 3)
+            # Two sleeps: 2s, 4s
+            self.assertEqual(mock_sleep.call_count, 2)
+            mock_sleep.assert_has_calls([mock.call(2), mock.call(4)])
+
+    def test_fetch_uses_correct_headers(self):
+        """fetch() sends the expected User-Agent and Accept-Language headers."""
+        class MockResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self):
+                return b"OK"
+            def decode(self, encoding, errors):
+                return "OK"
+
+        captured_req = None
+
+        def mock_urlopen(req, timeout):
+            nonlocal captured_req
+            captured_req = req
+            self.assertEqual(timeout, 60)
+            return MockResponse()
+
+        with mock.patch("urllib.request.urlopen", side_effect=mock_urlopen), \
+                mock.patch("time.sleep"):
+            rcb.fetch("https://example.com")
+        # Request headers are stored in the .headers attribute with capitalized keys
+        self.assertEqual(captured_req.headers.get("User-agent"), rcb.UA)
+        self.assertEqual(captured_req.headers.get("Accept-language"), "pl")
+
+
 if __name__ == "__main__":
     unittest.main()
 
