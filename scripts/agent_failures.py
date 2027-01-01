@@ -254,9 +254,22 @@ def pi_lines(s):
 
 
 def classify(steps, signals=()):
-    """One signature for a failed run from its failed steps and its signal lines."""
+    """One signature for a failed run from its failed steps and its signal lines.
+
+    Step-specific signatures (safe-outputs) are checked first: a run whose only failed step
+    is `safe_outputs` is `safe-outputs` whatever its log quotes (the agent may have quoted
+    an API error from AGENTS.md). Other signatures use the combined search to preserve
+    priority (e.g. slow-model before timeout)."""
+    steps_text = "\n".join(list(steps))
+    # Check step-specific signatures first: safe-outputs is unambiguous from the step name
+    for name, rx in SIGNATURES:
+        if name == "safe-outputs" and re.search(rx, steps_text, re.I):
+            return name
+    # Combined search for all other signatures (preserves original priority order)
     text = "\n".join(list(steps) + list(signals))
     for name, rx in SIGNATURES:
+        if name == "safe-outputs":
+            continue
         if re.search(rx, text, re.I):
             return name
     return "unknown"

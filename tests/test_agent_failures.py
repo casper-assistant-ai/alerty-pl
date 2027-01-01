@@ -154,6 +154,18 @@ class Signals(unittest.TestCase):
         self.assertEqual(af.classify(["agent (timed_out)"]), "timeout")
         self.assertEqual(af.classify(["agent / Execute Claude Code CLI"]), "unknown")
 
+    def test_safe_outputs_step_beats_quoted_quota_in_log(self):
+        # issue-worker 45694892006: the agent quoted a 429 from AGENTS.md in its answer;
+        # the log contains "API Error: 429" but the only failed step is safe_outputs
+        quota_line = "API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour. Your limit will reset at 2026-11-26 04:01:55][…]"
+        self.assertEqual(af.classify(["safe_outputs / Process Safe Outputs"], [quota_line]), "safe-outputs")
+        # also with the log lines that signal_lines would produce
+        log_lines = [quota_line, "Agent execution exited with code 1"]
+        self.assertEqual(af.classify(["safe_outputs / Process Safe Outputs"], log_lines), "safe-outputs")
+        # and when the log has the result record too
+        result_line = "result: subtype=success is_error=True terminal_reason=api_error api_error_status=429"
+        self.assertEqual(af.classify(["safe_outputs / Process Safe Outputs"], [quota_line, result_line]), "safe-outputs")
+
     def test_pre_step_log_keeps_ghs_error_line(self):
         # the run died before the CLI: without gh's line the report names nothing but the exit code
         lines = af.signal_lines(PRE_STEP_LOG, pre_step=True)
