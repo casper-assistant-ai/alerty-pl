@@ -82,6 +82,65 @@ class BlogBuild(unittest.TestCase):
         self.assertNotIn('application/ld+json" src=', article)
         inline = article.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(inline)["@graph"][0]["@type"], "Article")
+        self.assertIn('href="/blog/alert-rcb-smog/"', article)
+        self.assertNotIn("o tym przygotujemy osobny tekst", article)
+
+    def test_smog_article_seo(self):
+        slug = "alert-rcb-smog"
+        url = f"https://alerty.klioba.com/blog/{slug}/"
+        index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
+        article = (ROOT / f"docs/blog/{slug}/index.html").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        ld = json.loads((ROOT / f"docs/ld/blog-{slug}.jsonld").read_text(encoding="utf-8"))
+        title = "Alert RCB smog — co oznacza SMS i jak się chronić"
+        desc = (
+            "Alert RCB smog to SMS o prognozowanym przekroczeniu 150 µg/m³ pyłu PM10. "
+            "Sprawdź, kiedy RCB go wysyła, co oznacza i jak się chronić przed smogiem."
+        )
+        h1 = "Alert RCB smog — co oznacza i jak się zachować"
+        self.assertIn(f'href="{slug}/"', index)
+        self.assertIn(f"<title>{title}</title>", article)
+        self.assertLessEqual(len(title), 60)
+        self.assertLessEqual(len(desc), 155)
+        self.assertIn(f'<meta name="description" content="{desc}">', article)
+        self.assertIn(f"<h1>{h1}</h1>", article)
+        self.assertIn(f'<link rel="canonical" href="{url}">', article)
+        self.assertIn(f'<link rel="alternate" hreflang="pl" href="{url}">', article)
+        self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{url}">', article)
+        self.assertNotIn('<link rel="alternate" hreflang="uk"', article)
+        self.assertNotIn('<link rel="alternate" hreflang="en"', article)
+        self.assertIn(f"{url}</loc>", sitemap)
+        self.assertIn(f'hreflang="pl" href="{url}"', sitemap)
+        self.assertIn(f'hreflang="x-default" href="{url}"', sitemap)
+        types = [node["@type"] for node in ld["@graph"]]
+        self.assertEqual(types, ["Article", "BreadcrumbList", "FAQPage"])
+        faq = next(node for node in ld["@graph"] if node["@type"] == "FAQPage")
+        self.assertEqual(
+            [q["name"] for q in faq["mainEntity"]],
+            [
+                "Co oznacza Alert RCB smog?",
+                "Kto przygotowuje alerty smogowe?",
+                "Jaki jest poziom alarmowy smogu w Polsce?",
+                "Czy alert smogowy oznacza zakaz wychodzenia z domu?",
+                "Dlaczego dostałem alert, skoro nie mieszkam w tym powiecie?",
+            ],
+        )
+        self.assertEqual(
+            faq["mainEntity"][0]["acceptedAnswer"]["text"],
+            "To SMS od Rządowego Centrum Bezpieczeństwa informujący, że w Twoim powiecie "
+            "danego dnia prognozowane jest przekroczenie poziomu alarmowego pyłu PM10 "
+            "(150 µg/m³). Zalecenie: unikaj aktywności na zewnątrz.",
+        )
+        self.assertIn('<div class="blog-table"><table>', article)
+        self.assertIn("<th>Poziom</th>", article)
+        self.assertIn("m.in. miast Górnego Śląska", article)
+        self.assertNotIn("http://m.in", article)
+        self.assertNotIn("http://powietrze.gios.gov.pl", article)
+        self.assertIn('href="https://powietrze.gios.gov.pl"', article)
+        self.assertEqual(html_check.check(article), [])
+        self.assertNotIn('application/ld+json" src=', article)
+        inline = article.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+        self.assertEqual(json.loads(inline)["@graph"][0]["@type"], "Article")
 
     def test_ld_script_escapes_closing_tags(self):
         tag = build_blog.ld_script('{"text": "</script>"}')
@@ -102,6 +161,13 @@ class BlogBuild(unittest.TestCase):
         self.assertIn("<hr>", faq_html)
         pairs = build_blog.faq_from_body("## FAQ — pytania\n\n**Pytanie?**\nOdpowiedź z [mapą](/).\n")
         self.assertEqual(pairs, [("Pytanie?", "Odpowiedź z mapą.")])
+        table = build_blog.markdown(
+            "| Poziom | Stężenie |\n| --- | --- |\n| Alarmowy | 150 µg/m³ |\n"
+        )
+        self.assertIn('<div class="blog-table"><table>', table)
+        self.assertIn("<th>Poziom</th>", table)
+        self.assertIn("<td>150 µg/m³</td>", table)
+        self.assertNotIn("| Alarmowy |", table)
 
     def test_a_new_post_lands_in_the_sitemap(self):
         with tempfile.TemporaryDirectory() as d:

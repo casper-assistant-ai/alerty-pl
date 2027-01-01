@@ -58,7 +58,7 @@ Z archiwum komunikatów wynika, że najczęściej dotyczą one:
 
 - **pogody**: burz, silnego wiatru, intensywnych opadów, upałów i mrozów,
 - **wody**: wezbrań i zagrożenia powodziowego,
-- **jakości powietrza**: smogu (o tym przygotujemy osobny tekst),
+- **jakości powietrza**: [smogu](/blog/alert-rcb-smog/),
 - **zagrożeń z powietrza i bezpieczeństwa państwa**,
 - **ćwiczeń i testów** systemu.
 

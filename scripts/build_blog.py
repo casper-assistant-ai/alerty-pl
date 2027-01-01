@@ -205,8 +205,33 @@ def inline(text: str) -> str:
     return "".join(parts)
 
 
+def table_cells(line: str) -> list[str] | None:
+    """Cells of a Markdown table row, or None when the line is not a row."""
+    s = line.strip()
+    if not (s.startswith("|") and s.endswith("|") and len(s) >= 2):
+        return None
+    return [c.strip() for c in s[1:-1].split("|")]
+
+
+def table_separator(cells: list[str]) -> bool:
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c.replace(" ", "")) for c in cells)
+
+
+def markdown_table(header: list[str], rows: list[list[str]]) -> str:
+    """A real HTML table: header cells in thead, body cells in tbody."""
+    head = "".join(f"<th>{inline(c)}</th>" for c in header)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>"
+        for row in rows
+    )
+    return (
+        '<div class="blog-table"><table><thead><tr>' + head + "</tr></thead>"
+        "<tbody>" + body + "</tbody></table></div>"
+    )
+
+
 def markdown(src: str) -> str:
-    """A small Markdown subset: headings, paragraphs, lists, quotes, fenced code, images."""
+    """A small Markdown subset: headings, paragraphs, lists, quotes, tables, fenced code, images."""
     lines = src.replace("\r\n", "\n").split("\n")
     out: list[str] = []
     i = 0
@@ -268,6 +293,22 @@ def markdown(src: str) -> str:
                 quote.append(lines[i][2:])
                 i += 1
             out.append("<blockquote><p>" + inline(" ".join(quote)) + "</p></blockquote>")
+            continue
+        header = table_cells(line)
+        sep = table_cells(lines[i + 1]) if i + 1 < len(lines) else None
+        if header is not None and sep is not None and table_separator(sep) and len(sep) == len(header):
+            flush_para()
+            i += 2
+            rows: list[list[str]] = []
+            while i < len(lines):
+                cells = table_cells(lines[i])
+                if cells is None:
+                    break
+                if len(cells) < len(header):
+                    cells = cells + [""] * (len(header) - len(cells))
+                rows.append(cells[:len(header)])
+                i += 1
+            out.append(markdown_table(header, rows))
             continue
         if not line.strip():
             flush_para()

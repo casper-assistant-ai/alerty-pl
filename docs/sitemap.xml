@@ -147,7 +147,7 @@
   </url>
   <url>
     <loc>https://alerty.klioba.com/blog/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
     <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
@@ -155,7 +155,7 @@
   </url>
   <url>
     <loc>https://alerty.klioba.com/uk/blog/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
     <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
@@ -163,11 +163,17 @@
   </url>
   <url>
     <loc>https://alerty.klioba.com/en/blog/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
     <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/"/>
+  </url>
+  <url>
+    <loc>https://alerty.klioba.com/blog/alert-rcb-smog/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/alert-rcb-smog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/alert-rcb-smog/"/>
   </url>
   <url>
     <loc>https://alerty.klioba.com/blog/co-to-jest-alert-rcb/</loc>

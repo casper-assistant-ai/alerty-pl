@@ -46,10 +46,12 @@ class I18nBuild(unittest.TestCase):
         html = (ROOT / "docs/uk/blog/index.html").read_text(encoding="utf-8")
         self.assertIn('href="/blog/jak-korzystac-z-mapy-alertow/"', html)
         self.assertIn('href="/blog/co-to-jest-alert-rcb/"', html)
+        self.assertIn('href="/blog/alert-rcb-smog/"', html)
         self.assertIn('src="../../common.js"', html)
         self.assertIn("Блог", html)
         en = (ROOT / "docs/en/blog/index.html").read_text(encoding="utf-8")
         self.assertIn('href="/blog/co-to-jest-alert-rcb/"', en)
+        self.assertIn('href="/blog/alert-rcb-smog/"', en)
 
     def test_uk_and_en_home_descriptions_are_short(self):
         uk = (ROOT / "docs/uk/index.html").read_text(encoding="utf-8")

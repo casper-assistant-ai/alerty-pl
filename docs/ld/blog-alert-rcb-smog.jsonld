@@ -1,0 +1,90 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Alert RCB smog — co oznacza i jak się zachować",
+      "description": "Alert RCB smog to SMS o prognozowanym przekroczeniu 150 µg/m³ pyłu PM10. Sprawdź, kiedy RCB go wysyła, co oznacza i jak się chronić przed smogiem.",
+      "datePublished": "2027-01-01",
+      "inLanguage": "pl",
+      "mainEntityOfPage": "https://alerty.klioba.com/blog/alert-rcb-smog/",
+      "image": "https://alerty.klioba.com/og.png",
+      "author": {
+        "@type": "Organization",
+        "name": "Alerty RCB"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Alerty RCB"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Mapa alertów RCB",
+          "item": "https://alerty.klioba.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://alerty.klioba.com/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Alert RCB smog — co oznacza i jak się zachować",
+          "item": "https://alerty.klioba.com/blog/alert-rcb-smog/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Co oznacza Alert RCB smog?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "To SMS od Rządowego Centrum Bezpieczeństwa informujący, że w Twoim powiecie danego dnia prognozowane jest przekroczenie poziomu alarmowego pyłu PM10 (150 µg/m³). Zalecenie: unikaj aktywności na zewnątrz."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kto przygotowuje alerty smogowe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Treść i prognozę przygotowuje Główny Inspektorat Ochrony Środowiska, a SMS rozsyła RCB."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Jaki jest poziom alarmowy smogu w Polsce?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "150 µg/m³ średniodobowego stężenia PM10. Poziom informowania wynosi 100 µg/m³. Oba progi obowiązują od 2019 roku."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Czy alert smogowy oznacza zakaz wychodzenia z domu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nie. To zalecenie, a nie zakaz. Warto jednak ograniczyć czas na zewnątrz, zwłaszcza dzieciom i osobom chorym."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Dlaczego dostałem alert, skoro nie mieszkam w tym powiecie?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SMS trafia do telefonów znajdujących się na danym obszarze, niezależnie od adresu zamieszkania."
+          }
+        }
+      ]
+    }
+  ]
+}

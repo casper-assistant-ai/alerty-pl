@@ -447,6 +447,10 @@ footer p { margin: 0; max-width: 90ch; }
 .blog-body img { max-width: 100%; height: auto; }
 .blog-body pre { overflow: auto; padding: 12px; background: var(--surface-2); border-radius: 8px; }
 .blog-body code { font-family: var(--mono); font-size: .8125rem; }
+.blog-body .blog-table { overflow-x: auto; max-width: 100%; margin: 0 0 .85em; }
+.blog-body table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9375rem; }
+.blog-body th, .blog-body td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.blog-body th { background: var(--surface-2); font-weight: 500; }
 
 /* shelters page (schrony.html) */
 :root { --acc-0: light-dark(#2f7a4f, #5cbf86); --acc-1: light-dark(#b07a12, #e2ad3b); --acc-2: light-dark(#2667ad, #5ea0e6);
