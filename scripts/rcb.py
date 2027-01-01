@@ -78,16 +78,16 @@ TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fir
        "chemical": 48, "other": 24}
 
 
-def fetch(url, tries=3):
+def fetch(url, tries=5):
     last = None
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
-            time.sleep(2 * (i + 1))
+            time.sleep(2 ** (i + 1))
     raise RuntimeError(f"fetch failed: {url}: {last}")
 
 
