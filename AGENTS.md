@@ -319,4 +319,5 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
 - issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
   allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
   docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
+- process-doctor: if `close_issue` fails with "Missing required labels", do not retry; comment the closure reason on the issue and move on — the workflow's `required-labels` only allows `agentic-workflows`, but some agent-health and workflow-change issues lack it; a workflow-change issue will fix the config [safe-outputs, runs 53051879088, 53159333827]
 <!-- reliability:end -->
