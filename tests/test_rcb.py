@@ -349,14 +349,14 @@ class UpdateHeadings(unittest.TestCase):
     'Aktualizacja! - godzina: 16:18', the saved page of 24.11)."""
 
     def test_every_form_of_the_heading_splits(self):
-        for heading, time in (("Aktualizacja - g. 19:20", "19:20"), ("Aktualizacja - g.19:20", "19:20"),
-                              ("Aktualizacja g. 19:20", "19:20"), ("Aktualizacja godz. 19:20", "19:20"),
-                              ("Aktualizacja – 19:20", "19:20"), ("Aktualizacja! - g.19:20", "19:20"),
-                              ("Aktualizacja! - godzina: 16:18", "16:18"), ("Aktualizacja - godzina: 16:18", "16:18")):
+        for heading, time_str in (("Aktualizacja - g. 19:20", "19:20"), ("Aktualizacja - g.19:20", "19:20"),
+                                  ("Aktualizacja g. 19:20", "19:20"), ("Aktualizacja godz. 19:20", "19:20"),
+                                  ("Aktualizacja – 19:20", "19:20"), ("Aktualizacja! - g.19:20", "19:20"),
+                                  ("Aktualizacja! - godzina: 16:18", "16:18"), ("Aktualizacja - godzina: 16:18", "16:18")):
             with self.subTest(heading=heading):
                 body = '"UWAGA! Alert."\n' + heading + '\n„UWAGA! Zakończył się atak. Brak zagrożenia.”\n'
                 self.assertEqual(rcb.split_updates(body),
-                                 [(None, '"UWAGA! Alert."'), (time, "„UWAGA! Zakończył się atak. Brak zagrożenia.”")])
+                                 [(None, '"UWAGA! Alert."'), (time_str, "„UWAGA! Zakończył się atak. Brak zagrożenia.”")])
 
 
 class AirAlertUpdatesUnderAktualizacjaWithBang(unittest.TestCase):
