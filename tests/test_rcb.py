@@ -3,8 +3,10 @@ import datetime as dt
 import json
 import os
 import re
+import ssl
 import sys
 import unittest
+import urllib.error
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1202,3 +1204,120 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchSslFallback(unittest.TestCase):
+    """fetch() retries with a permissive SSL context on ssl.SSLError."""
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_ssl_error_triggers_permissive_retry(self, mock_urlopen, mock_sleep):
+        """On first ssl.SSLError, fetch retries with check_hostname=False, verify_mode=CERT_NONE."""
+        # First call raises SSLError, second succeeds
+        mock_urlopen.side_effect = [
+            ssl.SSLError("[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol"),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        # Two calls: first with default context, second with permissive context
+        self.assertEqual(mock_urlopen.call_count, 2)
+        first_call = mock_urlopen.call_args_list[0]
+        second_call = mock_urlopen.call_args_list[1]
+        # First call: no context kwarg
+        first_kwargs = first_call.kwargs
+        self.assertNotIn("context", first_kwargs)
+        # Second call: context with check_hostname=False, verify_mode=CERT_NONE
+        second_kwargs = second_call.kwargs
+        self.assertIn("context", second_kwargs)
+        ctx = second_kwargs["context"]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_non_ssl_exception_does_not_trigger_permissive_retry(self, mock_urlopen, mock_sleep):
+        """A non-SSL exception (e.g., timeout) retries with default context, not permissive."""
+        mock_urlopen.side_effect = [
+            urllib.error.URLError("timed out"),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        self.assertEqual(mock_urlopen.call_count, 2)
+        # Both calls should have no context (default)
+        for call in mock_urlopen.call_args_list:
+            self.assertNotIn("context", call.kwargs)
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_ssl_error_on_all_tries_raises(self, mock_urlopen, mock_sleep):
+        """If all tries raise ssl.SSLError, the last error is raised."""
+        mock_urlopen.side_effect = ssl.SSLError("persistent ssl error")
+        with self.assertRaisesRegex(RuntimeError, r"fetch failed: https://example.com:.*persistent ssl error"):
+            rcb.fetch("https://example.com", tries=3)
+        # Three calls: first default, second and third permissive
+        self.assertEqual(mock_urlopen.call_count, 3)
+        # Second and third should have permissive context
+        for call in mock_urlopen.call_args_list[1:]:
+            ctx = call.kwargs["context"]
+            self.assertFalse(ctx.check_hostname)
+            self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_urlerror_with_ssl_reason_triggers_permissive_retry(self, mock_urlopen, mock_sleep):
+        """A URLError whose reason is an ssl.SSLError triggers permissive retry."""
+        ssl_err = ssl.SSLError("[SSL: HANDSHAKE_TIMEOUT] The handshake operation timed out")
+        mock_urlopen.side_effect = [
+            urllib.error.URLError(ssl_err),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        # Two calls: first with default context, second with permissive context
+        self.assertEqual(mock_urlopen.call_count, 2)
+        first_call = mock_urlopen.call_args_list[0]
+        second_call = mock_urlopen.call_args_list[1]
+        # First call: no context kwarg
+        first_kwargs = first_call.kwargs
+        self.assertNotIn("context", first_kwargs)
+        # Second call: context with check_hostname=False, verify_mode=CERT_NONE
+        second_kwargs = second_call.kwargs
+        self.assertIn("context", second_kwargs)
+        ctx = second_kwargs["context"]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_urlerror_with_ssl_timeout_triggers_permissive_retry(self, mock_urlopen, mock_sleep):
+        """A URLError whose reason is a TimeoutError with _ssl.c triggers permissive retry."""
+        timeout_err = TimeoutError("_ssl.c:1063: The handshake operation timed out")
+        mock_urlopen.side_effect = [
+            urllib.error.URLError(timeout_err),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        # Two calls: first with default context, second with permissive context
+        self.assertEqual(mock_urlopen.call_count, 2)
+        first_call = mock_urlopen.call_args_list[0]
+        second_call = mock_urlopen.call_args_list[1]
+        # First call: no context kwarg
+        first_kwargs = first_call.kwargs
+        self.assertNotIn("context", first_kwargs)
+        # Second call: context with check_hostname=False, verify_mode=CERT_NONE
+        second_kwargs = second_call.kwargs
+        self.assertIn("context", second_kwargs)
+        ctx = second_kwargs["context"]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
