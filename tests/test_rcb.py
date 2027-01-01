@@ -1202,3 +1202,28 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchTimeout(unittest.TestCase):
+    """The fetch() function uses a 60-second timeout for the SSL handshake with gov.pl."""
+
+    def test_fetch_uses_60s_timeout(self):
+        import urllib.request
+        with mock.patch.object(urllib.request, "urlopen") as urlopen:
+            # Configure the mock to return a response-like object
+            mock_response = mock.MagicMock()
+            mock_response.__enter__.return_value = mock_response
+            mock_response.read.return_value = b"<html></html>"
+            mock_response.__exit__.return_value = None
+            urlopen.return_value = mock_response
+
+            rcb.fetch("https://www.gov.pl/web/rcb/komunikaty")
+
+            # Verify urlopen was called with timeout=60
+            urlopen.assert_called_once()
+            args, kwargs = urlopen.call_args
+            self.assertEqual(kwargs.get("timeout"), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()
