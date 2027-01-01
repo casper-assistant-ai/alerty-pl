@@ -3,8 +3,11 @@ import datetime as dt
 import json
 import os
 import re
+import ssl
 import sys
 import unittest
+import urllib.error
+import urllib.request
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1202,3 +1205,158 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class SSLFallback(unittest.TestCase):
+    """fetch() retries with a permissive SSL context on the second-to-last attempt
+    when it gets an SSL/connection error."""
+
+    def setUp(self):
+        self.patcher = mock.patch.object(rcb.time, "sleep")
+        self.patcher.start()
+        self.addCleanup(self.patcher.stop)
+
+    def _make_response(self, content):
+        """Create a mock response object for urlopen."""
+        response = mock.MagicMock()
+        response.read.return_value = content.encode("utf-8")
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+        return response
+
+    def test_ssl_error_on_first_try_succeeds_on_permissive_retry(self):
+        """First try raises ssl.SSLError, second (permissive) try succeeds."""
+        call_count = 0
+        responses = [ssl.SSLError("certificate verify failed"), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                raise responses[0]
+            return responses[1]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 2)  # first try + permissive retry
+
+    def test_ssl_error_on_first_two_tries_succeeds_on_last(self):
+        """First two tries raise ssl.SSLError, third (last) try succeeds."""
+        call_count = 0
+        responses = [ssl.SSLError("certificate verify failed"),
+                     ssl.SSLError("certificate verify failed"), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                raise responses[call_count - 1]
+            return responses[2]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 3)
+
+    def test_ssl_error_on_all_tries_raises(self):
+        """All three tries raise ssl.SSLError -> RuntimeError."""
+        def urlopen_mock(req, timeout=30, context=None):
+            raise ssl.SSLError("certificate verify failed")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            with self.assertRaisesRegex(RuntimeError, "fetch failed.*certificate verify failed"):
+                rcb.fetch("https://example.com", tries=3)
+
+    def test_urlerror_on_first_try_succeeds_on_permissive_retry(self):
+        """First try raises urllib.error.URLError, second (permissive) try succeeds."""
+        call_count = 0
+        responses = [urllib.error.URLError(ssl.SSLError("certificate verify failed")), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                raise responses[0]
+            return responses[1]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 2)
+
+    def test_timeouterror_on_first_try_succeeds_on_permissive_retry(self):
+        """First try raises TimeoutError, second (permissive) try succeeds."""
+        call_count = 0
+        responses = [TimeoutError("timed out"), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                raise responses[0]
+            return responses[1]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 2)
+
+    def test_other_exception_does_not_trigger_permissive_retry(self):
+        """ValueError on first try -> normal retry, not permissive."""
+        call_count = 0
+        responses = [ValueError("bad value"), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                raise responses[0]
+            return responses[1]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 2)  # normal retry, not permissive
+
+    def test_permissive_context_created_correctly(self):
+        """The permissive retry creates an SSL context with check_hostname=False and verify_mode=CERT_NONE."""
+        import ssl as ssl_module
+        created_contexts = []
+        call_count = 0
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if context is not None:
+                created_contexts.append(context)
+                return self._make_response("OK")
+            raise ssl.SSLError("certificate verify failed")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(len(created_contexts), 1)
+        ctx = created_contexts[0]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl_module.CERT_NONE)
+
+    def test_tries_4_second_to_last_is_try_2(self):
+        """With tries=4, the permissive retry is on the third attempt (i == tries - 2 == 2)."""
+        call_count = 0
+        responses = [ssl.SSLError("fail"), ssl.SSLError("fail"), ssl.SSLError("fail"), self._make_response("OK")]
+
+        def urlopen_mock(req, timeout=30, context=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 3:
+                raise responses[call_count - 1]
+            return responses[3]
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urlopen_mock):
+            result = rcb.fetch("https://example.com", tries=4)
+        self.assertEqual(result, "OK")
+        self.assertEqual(call_count, 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
