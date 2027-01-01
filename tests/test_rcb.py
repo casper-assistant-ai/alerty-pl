@@ -1219,7 +1219,6 @@ class FetchSslFallback(unittest.TestCase):
 
     def test_ssl_error_then_success_with_permissive_context(self):
         import ssl
-        import time
         with mock.patch.object(rcb.time, "sleep"):
             with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
                 m_open.side_effect = [
@@ -1236,7 +1235,6 @@ class FetchSslFallback(unittest.TestCase):
                 self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
 
     def test_urlerror_then_success(self):
-        import time
         import urllib.error
         with mock.patch.object(rcb.time, "sleep"):
             with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
@@ -1249,7 +1247,6 @@ class FetchSslFallback(unittest.TestCase):
                 self.assertEqual(m_open.call_count, 2)
 
     def test_timeout_then_success(self):
-        import time
         with mock.patch.object(rcb.time, "sleep"):
             with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
                 m_open.side_effect = [
@@ -1261,8 +1258,6 @@ class FetchSslFallback(unittest.TestCase):
                 self.assertEqual(m_open.call_count, 2)
 
     def test_socket_timeout_first_then_success_with_permissive_context(self):
-        import ssl
-        import time
         with mock.patch.object(rcb.time, "sleep"):
             with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
                 m_open.side_effect = [
@@ -1278,7 +1273,6 @@ class FetchSslFallback(unittest.TestCase):
 
     def test_all_tries_fail_raises_runtime_error(self):
         import ssl
-        import time
         with mock.patch.object(rcb.time, "sleep"):
             with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
                 m_open.side_effect = ssl.SSLError("certificate verify failed")
