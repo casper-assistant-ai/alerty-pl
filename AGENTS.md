@@ -319,4 +319,12 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
 - issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
   allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
   docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
+- process-doctor: do not try to close `agent-health` issues (they have the `agent-health` label, not
+  `agentic-workflows`); the `agent-health` workflow closes them itself after a good run. Only close
+  `agentic-workflows` issues (gh-aw notices, workflow-change) whose cause is fixed [safe-outputs:
+  process doctor, runs 53159333827, 53051879088]
+- pr-fixer: the "Execute Pi CLI" step has a 30-minute timeout; by minute 24 send the fix PR or
+  `no fix` comment and stop [timeout: pr-fixer, run 53067044075]
+- parser-doctor: the step limit is 40 minutes; by minute 32 send what is done (PR or `noop`) and stop
+  [timeout: parser-doctor, run 53044567371]
 <!-- reliability:end -->
