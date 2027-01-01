@@ -4,7 +4,9 @@ import json
 import os
 import re
 import sys
+import time
 import unittest
+import urllib.error
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1202,3 +1204,67 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchResilience(unittest.TestCase):
+    """Tests for the fetch() function's retry behavior with exponential backoff."""
+
+    def test_fetch_retries_on_transient_error(self):
+        """fetch() retries on transient network errors and succeeds on a later attempt."""
+        call_count = 0
+
+        def mock_urlopen(req, timeout):
+            nonlocal call_count
+            call_count += 1
+            if call_count < 3:
+                raise urllib.error.URLError("temporary failure")
+            class MockResponse:
+                def __enter__(self):
+                    return self
+                def __exit__(self, *args):
+                    pass
+                def read(self):
+                    return b"<html>success</html>"
+            return MockResponse()
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen),                 mock.patch.object(time, "sleep") as mock_sleep:
+            result = rcb.fetch("https://example.com/test")
+        self.assertEqual(result, "<html>success</html>")
+        self.assertEqual(call_count, 3)
+        self.assertEqual(mock_sleep.call_count, 2)
+        self.assertEqual(mock_sleep.call_args_list[0][0][0], 2)
+        self.assertEqual(mock_sleep.call_args_list[1][0][0], 4)
+
+    def test_fetch_raises_after_max_retries(self):
+        """fetch() raises RuntimeError after all retries are exhausted."""
+        call_count = 0
+
+        def mock_urlopen(req, timeout):
+            nonlocal call_count
+            call_count += 1
+            raise urllib.error.URLError("persistent failure")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen),                 mock.patch.object(time, "sleep") as mock_sleep:
+            with self.assertRaisesRegex(RuntimeError, "fetch failed: https://example.com/test: <urlopen error persistent failure>"):
+                rcb.fetch("https://example.com/test", tries=3)
+        self.assertEqual(call_count, 3)
+        self.assertEqual(mock_sleep.call_count, 2)
+        self.assertEqual(mock_sleep.call_args_list[0][0][0], 2)
+        self.assertEqual(mock_sleep.call_args_list[1][0][0], 4)
+
+    def test_fetch_timeout_parameter(self):
+        """fetch() passes the timeout parameter to urlopen."""
+        captured_timeout = {}
+
+        def mock_urlopen(req, timeout):
+            captured_timeout["value"] = timeout
+            raise urllib.error.URLError("failure")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=mock_urlopen),                 mock.patch.object(time, "sleep"):
+            with self.assertRaises(RuntimeError):
+                rcb.fetch("https://example.com/test", tries=1)
+        self.assertEqual(captured_timeout["value"], 60)
+
+
+if __name__ == "__main__":
+    unittest.main()
