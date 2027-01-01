@@ -316,6 +316,10 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
   call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
   runs 49163396533, 49163558258, 49163623604, 50671699835]
+- every agent: `timeout-minutes` in the workflow file must exceed the longest good run; when 429 rate limits
+  consume wall time, raise the limit or the Model keeper must avoid the overloaded provider [timeout:
+  parser-doctor 53044567371 (40 min limit, 41 min good, 46× 429), pr-fixer 53067044075 (30 min limit, 31 min
+  good, 44× 429); workflow-change #905, #906 corrected]
 - issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
   allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
   docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
