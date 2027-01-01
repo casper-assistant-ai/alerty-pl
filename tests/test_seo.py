@@ -39,6 +39,7 @@ class SeoFiles(unittest.TestCase):
             f"{SITE}/en/blog/",
             f"{SITE}/blog/jak-korzystac-z-mapy-alertow/",
             f"{SITE}/blog/co-to-jest-alert-rcb/",
+            f"{SITE}/blog/alert-rcb-smog/",
         ):
             self.assertIn(f"<loc>{loc}</loc>", xml)
 
@@ -95,6 +96,7 @@ class SeoFiles(unittest.TestCase):
             DOCS / "blog/index.html",
             DOCS / "blog/jak-korzystac-z-mapy-alertow/index.html",
             DOCS / "blog/co-to-jest-alert-rcb/index.html",
+            DOCS / "blog/alert-rcb-smog/index.html",
         ]:
             html = page.read_text(encoding="utf-8")
             self.assertNotIn("leaflet", html.lower())
