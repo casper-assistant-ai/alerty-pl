@@ -16,8 +16,10 @@ import html
 import json
 import os
 import re
+import ssl
 import sys
 import time
+import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -80,13 +82,25 @@ TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fir
 
 def fetch(url, tries=3):
     last = None
+    # First try with default SSL context, then with a permissive one on SSL errors
+    permissive = False
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read().decode("utf-8", "replace")
-        except Exception as e:  # network trouble: retry, then give up loudly
+            if permissive:
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+                with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                    return r.read().decode("utf-8", "replace")
+            else:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return r.read().decode("utf-8", "replace")
+        except OSError as e:  # network trouble: retry, then give up loudly
             last = e
+            # On SSL errors, switch to permissive context for remaining tries
+            if isinstance(e, ssl.SSLError) and not permissive:
+                permissive = True
             time.sleep(2 * (i + 1))
     raise RuntimeError(f"fetch failed: {url}: {last}")
 

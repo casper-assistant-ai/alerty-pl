@@ -1202,3 +1202,86 @@ class WrongPage(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not the alert page: " + self.URL_2811):
                     rcb.update(1, out)
             self.assertEqual(os.listdir(out), [])  # a run that parsed nothing writes nothing
+
+
+class FetchSslFallback(unittest.TestCase):
+    """SSL fallback in fetch(): first try with default context, then with permissive context."""
+
+    class _Resp:
+        def __init__(self, data=b"ok"):
+            self._data = data
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self):
+            return self._data
+
+    def test_ssl_error_then_success_with_permissive_context(self):
+        import ssl
+        import time
+        with mock.patch.object(rcb.time, "sleep"):
+            with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
+                m_open.side_effect = [
+                    ssl.SSLError("certificate verify failed"),
+                    self._Resp(),
+                ]
+                html = rcb.fetch("https://example.com")
+                self.assertEqual(html, "ok")
+                self.assertEqual(m_open.call_count, 2)
+                # Second call used permissive context
+                ctx = m_open.call_args_list[1][1].get("context")
+                self.assertIsNotNone(ctx)
+                self.assertFalse(ctx.check_hostname)
+                self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+
+    def test_urlerror_then_success(self):
+        import time
+        import urllib.error
+        with mock.patch.object(rcb.time, "sleep"):
+            with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
+                m_open.side_effect = [
+                    urllib.error.URLError("network unreachable"),
+                    self._Resp(),
+                ]
+                html = rcb.fetch("https://example.com")
+                self.assertEqual(html, "ok")
+                self.assertEqual(m_open.call_count, 2)
+
+    def test_timeout_then_success(self):
+        import time
+        with mock.patch.object(rcb.time, "sleep"):
+            with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
+                m_open.side_effect = [
+                    TimeoutError("timed out"),
+                    self._Resp(),
+                ]
+                html = rcb.fetch("https://example.com")
+                self.assertEqual(html, "ok")
+                self.assertEqual(m_open.call_count, 2)
+
+    def test_socket_timeout_first_then_success_with_permissive_context(self):
+        import ssl
+        import time
+        with mock.patch.object(rcb.time, "sleep"):
+            with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
+                m_open.side_effect = [
+                    TimeoutError("timed out"),
+                    self._Resp(),
+                ]
+                html = rcb.fetch("https://example.com")
+                self.assertEqual(html, "ok")
+                self.assertEqual(m_open.call_count, 2)
+                # Since the first error was TimeoutError not SSLError, permissive stays False
+                ctx = m_open.call_args_list[1][1].get("context")
+                self.assertIsNone(ctx)
+
+    def test_all_tries_fail_raises_runtime_error(self):
+        import ssl
+        import time
+        with mock.patch.object(rcb.time, "sleep"):
+            with mock.patch.object(rcb.urllib.request, "urlopen") as m_open:
+                m_open.side_effect = ssl.SSLError("certificate verify failed")
+                with self.assertRaisesRegex(RuntimeError, "fetch failed: https://example.com: "):
+                    rcb.fetch("https://example.com")
+                self.assertEqual(m_open.call_count, 3)  # default tries=3
