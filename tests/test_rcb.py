@@ -1268,3 +1268,57 @@ class FetchSslFallback(unittest.TestCase):
             self.assertFalse(ctx.check_hostname)
             self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
 
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_urlerror_with_ssl_reason_triggers_permissive_retry(self, mock_urlopen, mock_sleep):
+        """A URLError whose reason is an ssl.SSLError triggers permissive retry."""
+        ssl_err = ssl.SSLError("[SSL: HANDSHAKE_TIMEOUT] The handshake operation timed out")
+        mock_urlopen.side_effect = [
+            urllib.error.URLError(ssl_err),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        # Two calls: first with default context, second with permissive context
+        self.assertEqual(mock_urlopen.call_count, 2)
+        first_call = mock_urlopen.call_args_list[0]
+        second_call = mock_urlopen.call_args_list[1]
+        # First call: no context kwarg
+        first_kwargs = first_call.kwargs
+        self.assertNotIn("context", first_kwargs)
+        # Second call: context with check_hostname=False, verify_mode=CERT_NONE
+        second_kwargs = second_call.kwargs
+        self.assertIn("context", second_kwargs)
+        ctx = second_kwargs["context"]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+
+    @mock.patch.object(rcb.time, "sleep")
+    @mock.patch.object(rcb.urllib.request, "urlopen")
+    def test_urlerror_with_ssl_timeout_triggers_permissive_retry(self, mock_urlopen, mock_sleep):
+        """A URLError whose reason is a TimeoutError with _ssl.c triggers permissive retry."""
+        timeout_err = TimeoutError("_ssl.c:1063: The handshake operation timed out")
+        mock_urlopen.side_effect = [
+            urllib.error.URLError(timeout_err),
+            mock.Mock(__enter__=mock.Mock(return_value=mock.Mock(read=mock.Mock(return_value=b"ok"),
+                                                           decode=mock.Mock(return_value="ok"))),
+                      __exit__=mock.Mock(return_value=False)),
+        ]
+        result = rcb.fetch("https://example.com", tries=3)
+        self.assertEqual(result, "ok")
+        # Two calls: first with default context, second with permissive context
+        self.assertEqual(mock_urlopen.call_count, 2)
+        first_call = mock_urlopen.call_args_list[0]
+        second_call = mock_urlopen.call_args_list[1]
+        # First call: no context kwarg
+        first_kwargs = first_call.kwargs
+        self.assertNotIn("context", first_kwargs)
+        # Second call: context with check_hostname=False, verify_mode=CERT_NONE
+        second_kwargs = second_call.kwargs
+        self.assertIn("context", second_kwargs)
+        ctx = second_kwargs["context"]
+        self.assertFalse(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+

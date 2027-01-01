@@ -19,6 +19,7 @@ import re
 import ssl
 import sys
 import time
+import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -79,11 +80,26 @@ TTL = {"air": 12, "drill": 12, "water": 168, "ordnance": 24, "weather": 24, "fir
        "chemical": 48, "other": 24}
 
 
+def _is_ssl_error(e):
+    """Return True if e is an ssl.SSLError or a URLError caused by an ssl.SSLError.
+    Also catches SSL handshake timeouts (TimeoutError with _ssl.c in message)."""
+    if isinstance(e, ssl.SSLError):
+        return True
+    if isinstance(e, urllib.error.URLError):
+        reason = e.reason
+        if isinstance(reason, ssl.SSLError):
+            return True
+        # SSL handshake timeout appears as TimeoutError with _ssl.c in message
+        if isinstance(reason, OSError) and "_ssl.c" in str(reason):
+            return True
+    return False
+
+
 def fetch(url, tries=3):
     last = None
     for i in range(tries):
         # First tries with default context; on SSL errors, retry with a permissive context
-        permissive = i >= 1 and isinstance(last, ssl.SSLError)
+        permissive = i >= 1 and _is_ssl_error(last)
         ctx = None
         if permissive:
             ctx = ssl.create_default_context()
@@ -96,9 +112,6 @@ def fetch(url, tries=3):
                 kwargs["context"] = ctx
             with urllib.request.urlopen(req, **kwargs) as r:
                 return r.read().decode("utf-8", "replace")
-        except ssl.SSLError as e:
-            last = e
-            time.sleep(2 * (i + 1))
         except Exception as e:  # network trouble: retry, then give up loudly
             last = e
             time.sleep(2 * (i + 1))
