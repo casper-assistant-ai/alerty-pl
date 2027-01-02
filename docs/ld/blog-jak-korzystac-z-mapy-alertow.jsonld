@@ -11,10 +11,12 @@
       "image": "https://alerty.klioba.com/og.png",
       "author": {
         "@type": "Organization",
+        "@id": "https://alerty.klioba.com/#organization",
         "name": "Alerty RCB"
       },
       "publisher": {
         "@type": "Organization",
+        "@id": "https://alerty.klioba.com/#organization",
         "name": "Alerty RCB"
       }
     },

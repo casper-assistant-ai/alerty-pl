@@ -1,8 +1,28 @@
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Alerty RCB",
-  "url": "https://alerty.klioba.com/",
-  "inLanguage": "pl",
-  "description": "Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/#website",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "inLanguage": "pl",
+      "description": "Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }

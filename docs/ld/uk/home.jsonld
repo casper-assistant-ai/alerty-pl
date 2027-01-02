@@ -1,8 +1,28 @@
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Алерти RCB",
-  "url": "https://alerty.klioba.com/uk/",
-  "inLanguage": "uk",
-  "description": "Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/uk/#website",
+      "name": "Алерти RCB",
+      "url": "https://alerty.klioba.com/uk/",
+      "inLanguage": "uk",
+      "description": "Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }

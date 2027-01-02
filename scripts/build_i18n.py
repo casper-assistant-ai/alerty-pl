@@ -266,6 +266,22 @@ def set_head_lang(
         page,
         count=1,
     )
+    site_name = {"pl": "Alerty RCB", "en": "RCB Alerts", "uk": "Алерти RCB"}[lang]
+    if 'property="og:site_name"' in page:
+        page = re.sub(
+            r'<meta property="og:site_name" content="[^"]*">',
+            f'<meta property="og:site_name" content="{html.escape(site_name, quote=True)}">',
+            page,
+            count=1,
+        )
+    md_href = {"pl": "/index.md", "en": "/en/index.md", "uk": "/uk/index.md"}[lang]
+    if path == "/" and 'type="text/markdown"' in page:
+        page = re.sub(
+            r'<link rel="alternate" type="text/markdown" href="[^"]*">',
+            f'<link rel="alternate" type="text/markdown" href="{md_href}">',
+            page,
+            count=1,
+        )
     page = re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{esc_title}">', page, count=1)
     page = re.sub(
         r'<meta name="twitter:description" content="[^"]*">',
@@ -302,15 +318,23 @@ def language_page(
 def ld_for(lang: str, name: str, path: str, dicts: dict[str, dict[str, str]]) -> str:
     src = LD / name
     data = json.loads(src.read_text(encoding="utf-8"))
-    data["inLanguage"] = lang
     url = public_url(lang, path)
     home = public_url(lang, "/")
-    if data.get("@type") == "WebSite":
-        data["url"] = url
-        data["description"] = t(dicts, lang, "map.desc")
-        data["name"] = "Alerty RCB" if lang == "pl" else t(dicts, lang, "tab.map").replace("Mapa", "Alerty RCB")
-        if lang != "pl":
-            data["name"] = {"uk": "Алерти RCB", "en": "RCB Alerts"}[lang]
+    nodes = data["@graph"] if isinstance(data.get("@graph"), list) else [data]
+    if "@graph" not in data:
+        data["inLanguage"] = lang
+    site_name = {"pl": "Alerty RCB", "uk": "Алерти RCB", "en": "RCB Alerts"}[lang]
+    for node in nodes:
+        if node.get("@type") == "WebSite":
+            node["url"] = url
+            node["description"] = t(dicts, lang, "map.desc")
+            node["name"] = site_name
+            node["inLanguage"] = lang
+            if "@id" in node:
+                node["@id"] = f"{SITE}/#website" if lang == "pl" else f"{url}#website"
+        if node.get("@type") == "Organization":
+            node["name"] = "Alerty RCB"
+            node["@id"] = f"{SITE}/#organization"
     items = data.get("itemListElement")
     if isinstance(items, list) and items:
         names = {
@@ -379,6 +403,12 @@ def planned(dicts: dict[str, dict[str, str]] | None = None) -> dict[Path, str]:
             files[LD / lang / ld_name] = lang_ld
             files[DOCS / lang / rel] = set_ld(files[DOCS / lang / rel], lang_ld)
     files[SITEMAP] = sitemap_xml()
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_ai
+    stamp = site_ai.checked_at()
+    for path, text in list(files.items()):
+        if path.suffix in {".html", ".jsonld"}:
+            files[path] = site_ai.stamp_html(text, stamp) if path.suffix == ".html" else site_ai.stamp_jsonld(text, stamp)
     return files
 
 
@@ -387,6 +417,9 @@ def write() -> None:
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_ai
+    site_ai.write()
 
 
 def check() -> list[str]:
@@ -399,7 +432,11 @@ def check() -> list[str]:
         if not path.is_file():
             problems.append(f"missing {path.relative_to(ROOT)}")
         elif path.read_text(encoding="utf-8") != text:
-            problems.append(f"stale {path.relative_to(ROOT)}; run python3 -I scripts/build_i18n.py")
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import site_ai
+            got = path.read_text(encoding="utf-8")
+            if site_ai.freeze_freshness(got) != site_ai.freeze_freshness(text):
+                problems.append(f"stale {path.relative_to(ROOT)}; run python3 -I scripts/build_i18n.py")
     for lang in ("uk", "en"):
         root = DOCS / lang
         if not root.is_dir():
@@ -408,6 +445,9 @@ def check() -> list[str]:
         for child in root.rglob("*.html"):
             if child.relative_to(root) not in expected:
                 problems.append(f"extra {child.relative_to(ROOT)}")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_ai
+    problems.extend(site_ai.check())
     return problems
 
 

@@ -15,6 +15,7 @@ class SeoFiles(unittest.TestCase):
         self.assertIn("User-agent: *", text)
         self.assertIn("Allow: /", text)
         self.assertIn("Sitemap: https://alerty.klioba.com/sitemap.xml", text)
+        self.assertIn("Content-Signal: search=yes, ai-input=yes, ai-train=no", text)
 
     def test_sitemap_has_lastmod_and_skips_the_changelog(self):
         xml = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
@@ -68,6 +69,25 @@ class SeoFiles(unittest.TestCase):
         self.assertIn('hreflang="uk"', html)
         self.assertIn('hreflang="en"', html)
         self.assertIn('hreflang="x-default"', html)
+        self.assertIn('<meta name="author" content="Alerty RCB">', html)
+        self.assertIn('<meta property="og:site_name" content="Alerty RCB">', html)
+        self.assertIn("<title data-i18n-title=\"title.map\">Alerty RCB — mapa alertów w Polsce dziś</title>", html)
+        self.assertIn('rel="describedby" href="/llms.txt"', html)
+        self.assertIn('rel="alternate" type="text/markdown" href="/index.md"', html)
+        self.assertIn("<time datetime=", html)
+        self.assertIn("data-freshness", html)
+        ld = json.loads((DOCS / "ld/home.jsonld").read_text(encoding="utf-8"))
+        types = [n["@type"] for n in ld["@graph"]]
+        self.assertEqual(types, ["Organization", "WebSite"])
+        org, site = ld["@graph"]
+        self.assertEqual(org["name"], "Alerty RCB")
+        self.assertEqual(site["name"], "Alerty RCB")
+        self.assertEqual(site["publisher"]["@id"], org["@id"])
+        self.assertGreaterEqual(len(org["sameAs"]), 2)
+        self.assertIn("dateModified", site)
+        text = re.sub(r"<[^>]+>", " ", html)
+        words = re.findall(r"[A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż0-9]+", text)
+        self.assertGreaterEqual(len(words), 300)
 
     def test_uk_home_is_pre_rendered(self):
         html = (DOCS / "uk/index.html").read_text(encoding="utf-8")
@@ -78,6 +98,7 @@ class SeoFiles(unittest.TestCase):
         self.assertIn('property="og:locale" content="uk_UA"', html)
         ld = (DOCS / "ld/uk/home.jsonld").read_text(encoding="utf-8")
         self.assertIn('"inLanguage": "uk"', ld)
+        self.assertIn('"@type": "Organization"', ld)
 
     def test_404_uses_a_root_base_so_nested_missing_urls_keep_assets(self):
         html = (DOCS / "404.html").read_text(encoding="utf-8")

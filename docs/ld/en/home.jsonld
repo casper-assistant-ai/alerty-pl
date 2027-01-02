@@ -1,8 +1,28 @@
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "RCB Alerts",
-  "url": "https://alerty.klioba.com/en/",
-  "inLanguage": "en",
-  "description": "RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/en/#website",
+      "name": "RCB Alerts",
+      "url": "https://alerty.klioba.com/en/",
+      "inLanguage": "en",
+      "description": "RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }

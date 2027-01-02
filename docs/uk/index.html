@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n-title="title.map">Алерт RCB сьогодні — мапа алертів RCB у Польщі</title>
+<title data-i18n-title="title.map">Алерти RCB — мапа алертів у Польщі сьогодні</title>
+<meta name="author" content="Alerty RCB">
 <meta name="description" content="Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.">
+<link rel="describedby" href="/llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="/uk/index.md">
 <link rel="canonical" href="https://alerty.klioba.com/uk/">
 <link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/">
 <link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/">
 <link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/">
 <link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Алерт RCB сьогодні — мапа алертів RCB у Польщі">
+<meta property="og:title" content="Алерти RCB — мапа алертів у Польщі сьогодні">
 <meta property="og:description" content="Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.">
 <meta property="og:url" content="https://alerty.klioba.com/uk/">
 <meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:site_name" content="Алерти RCB">
 <meta property="og:locale" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Алерт RCB сьогодні — мапа алертів RCB у Польщі">
+<meta name="twitter:title" content="Алерти RCB — мапа алертів у Польщі сьогодні">
 <meta name="twitter:description" content="Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.">
 <meta name="twitter:image" content="https://alerty.klioba.com/og.png">
 <meta name="color-scheme" content="light dark">
@@ -32,11 +36,31 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Алерти RCB",
-  "url": "https://alerty.klioba.com/uk/",
-  "inLanguage": "uk",
-  "description": "Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/uk/#website",
+      "name": "Алерти RCB",
+      "url": "https://alerty.klioba.com/uk/",
+      "inLanguage": "uk",
+      "description": "Актуальні алерти RCB — мапа алертів у Польщі: сьогодні, історія від 2021 року, погода, вода та загроза з повітря.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }
 </script>
 </head>
@@ -59,6 +83,7 @@
 <div class="strip" id="strip"><span class="state" role="status" data-i18n="map.loading">Завантаження…</span><span class="others"></span><span class="checked mono"></span></div>
 <main id="main" class="map-page" tabindex="-1">
   <h1 class="page-h1" data-i18n="map.h1">Алерти RCB — мапа алертів у Польщі сьогодні</h1>
+  <p class="data-asof" id="data-asof"><span data-i18n="map.asof">Дані алертів RCB станом на</span> <time datetime="2026-12-31T14:55:11+01:00" data-freshness>2026-12-31T14:55:11+01:00</time>. <span class="data-asof-stale" data-i18n="map.asof.stale" hidden>Якщо ця дата давня, мапа показує останню збережену копію, а не обов’язково поточний стан.</span></p>
   <section class="map-wrap" aria-label="Мапа" data-i18n-aria="map.aria.map">
     <div class="period" role="group" aria-label="Період на мапі" data-i18n-aria="map.aria.period">
       <div class="brush" id="brush">
@@ -115,9 +140,21 @@
     </section>
   </div>
   <section class="seo-copy" aria-labelledby="h-about-map">
-    <h2 id="h-about-map" data-i18n="map.about.h">Що таке алерт RCB і ця мапа</h2>
-    <p data-i18n="map.about.p1">Алерт RCB — це повідомлення Урядового центру безпеки про загрозу: погоду, смог, воду, навчання або загрозу з повітря. Ця неофіційна мапа показує, яких повітів стосується алерт, сьогодні і за будь-який період від 2021 року. Дані беруться з повідомлень на gov.pl.</p>
+    <h2 id="h-about-map" data-i18n="map.about.h">Що це за сайт</h2>
+    <p data-i18n="map.about.p1">Алерти RCB — неофіційна мапа повідомлень Урядового центру безпеки. Вона показує, яких повітів стосується алерт, як зараз, так і за будь-який період від 2021 року. Сайт не замінює SMS алертів RCB, сирен ані повідомлень служб. У разі загрози треба слухати офіційні вказівки і перевіряти повідомлення на gov.pl.</p>
+    <p data-i18n="map.about.p1b">Мапа доступна польською, англійською та українською. Тексти повідомлень RCB лишаються в оригіналі, польською, щоб не змінювати формулювання попередження. Можна обрати період на повзунку, змінити підкладку мапи і звузити список до однієї категорії.</p>
+    <h2 data-i18n="map.about.h2">Що таке алерт RCB</h2>
+    <p data-i18n="map.about.p2">Алерт RCB — це повідомлення Урядового центру безпеки про загрозу життю або здоров’ю. Воно стосується, зокрема, погоди, якості повітря, води, непридатної для пиття, навчань системи оповіщення, боєприпасів, що не вибухнули, і загрози з повітря. RCB публікує ці повідомлення на gov.pl. Найменшою територією алерту зазвичай є повіт.</p>
+    <p data-i18n="map.about.sms">Скорочення RCB означає Урядовий центр безпеки. Як SMS алерт RCB надходить на телефони у вказаній зоні без реєстрації і без застосунку. Ця мапа збирає ті самі публічні повідомлення і показує їх на межах повітів, щоб було видно охоплення в країні і в часі.</p>
+    <h2 data-i18n="map.about.h3">Звідки беруться дані</h2>
+    <p data-i18n="map.about.p3">Джерело алертів — публічний список повідомлень RCB за адресою gov.pl/web/rcb/komunikaty і сторінки окремих оголошень. Скрипт сайту зчитує заголовок, текст, дату й територію, а потім зіставляє назви місць із повітами. Межі на мапі походять із публічних географічних даних. Пункти сховищ на окремій сторінці походять із відкритих даних Державної пожежної охорони.</p>
+    <p data-i18n="map.about.p3b">Алерти RCB не є сервісом RCB чи будь-якого органу влади. Сайт не видає власних попереджень і не змінює тексти повідомлень. Коли повідомлення зникає зі списку або минає строк, властивий його категорії, алерт більше не позначається як активний.</p>
+    <h2 data-i18n="map.about.h4">Як часто оновлюються дані</h2>
+    <p data-i18n="map.about.p4">Копія даних на цьому сайті оновлюється циклічно, приблизно кожні 30 хвилин, коли вдається зчитати gov.pl. Якщо джерело недоступне, сайт і далі публікує останню збережену копію. Тому над мапою видно позначку часу «Дані алертів RCB станом на» з датою й годиною останнього вдалого зчитування. Цей час береться з файлу даних, а не з моменту відкриття сторінки.</p>
+    <p data-i18n="map.about.p4b">Коли позначка часу явно давня, алертів на мапі не слід вважати поточним станом. Офіційні актуальні повідомлення є на gov.pl і в SMS алертів RCB. Смуга стану під заголовком повторює той самий час зчитування після завантаження даних у браузері.</p>
+    <h2 data-i18n="map.about.h5">Що можна зробити на сайті</h2>
     <p><span data-i18n="map.about.p2a">Повний список повідомлень є в</span> <a href="historia.html" data-i18n="map.about.history">історії алертів</a><span data-i18n="map.about.p2b">, найближчі місця сховищ — на</span> <a href="schrony.html" data-i18n="map.about.shelters">мапі сховищ</a><span data-i18n="map.about.p2c">, а</span> <a href="powiadomienia.html" data-i18n="map.about.notify">сповіщення про нові алерти</a> <span data-i18n="map.about.p2d">можна увімкнути для вибраних воєводств.</span> <a href="blog/" data-i18n="map.about.blog">Як користуватися мапою</a> <span data-i18n="map.about.p2e">пояснює блог.</span></p>
+    <p data-i18n="map.about.p5">Історія дає змогу шукати повідомлення від 2021 року. Аналітика зводить числа за часом, воєводством, повітом і видом загрози. Порівняння супутникових знімків показує те саме місце у двох датах. Блог пояснює, як читати мапу і що таке алерт RCB.</p>
   </section>
 </main>
 <noscript>
@@ -125,7 +162,7 @@
 </noscript>
 <footer>
   <div class="in">
-    <p><span data-i18n="foot.unofficial">Неофіційний сайт.</span> <span data-i18n="foot.dataFrom">Дані з</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">повідомлень Урядового центру безпеки (RCB)</a><span data-i18n="foot.checked">, перевіряються кожні 20 секунд; нові алерти з’являються одразу, також як</span> <a href="powiadomienia.html" data-i18n="foot.notify">сповіщення</a><span data-i18n="foot.listen">. У разі загрози слухайте повідомлення служб і виконуйте вказівки алертів RCB у телефоні.</span></p>
+    <p><span data-i18n="foot.unofficial">Неофіційний сайт.</span> <span data-i18n="foot.dataFrom">Дані з</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">повідомлень Урядового центру безпеки (RCB)</a><span data-i18n="foot.checked">, оновлюються приблизно кожні 30 хвилин; коли gov.pl недоступний, сайт показує останню збережену копію. Час зчитування видно над мапою. Нові алерти можна також отримати як</span> <a href="powiadomienia.html" data-i18n="foot.notify">сповіщення</a><span data-i18n="foot.listen">. У разі загрози слухайте повідомлення служб і виконуйте вказівки алертів RCB у телефоні.</span></p>
     <p><span data-i18n="foot.builtBy">Сайт розробляють і підтримують агенти</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">код та історія їхньої роботи</a><span data-i18n="foot.bounds">. Межі:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.map">; мапа</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvas">, підкладка Esri Light/Dark Gray Canvas (©</span> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.satellite">); супутникові знімки</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> <span data-i18n="foot.and">і</span> <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a><span data-i18n="foot.fires">, пожежі</span> <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> <span data-i18n="foot.fontFires">(VIIRS 375 м); шрифт: IBM Plex.</span>
     <span data-i18n="map.foot.sentinel">Sentinel-2: містить змінені дані</span> <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> <span data-i18n="map.foot.sentinelVia">(ESA), через</span> <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a>.
     <span data-i18n="map.foot.search">Пошук місць:</span> <a href="https://nominatim.org">OpenStreetMap Nominatim</a>.

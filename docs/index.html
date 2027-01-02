@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n-title="title.map">Alert RCB dzisiaj — mapa alertów RCB w Polsce</title>
+<title data-i18n-title="title.map">Alerty RCB — mapa alertów w Polsce dziś</title>
+<meta name="author" content="Alerty RCB">
 <meta name="description" content="Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.">
+<link rel="describedby" href="/llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="/index.md">
 <link rel="canonical" href="https://alerty.klioba.com/">
 <link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/">
 <link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/">
 <link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/">
 <link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Alert RCB dzisiaj — mapa alertów RCB w Polsce">
+<meta property="og:title" content="Alerty RCB — mapa alertów w Polsce dziś">
 <meta property="og:description" content="Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.">
 <meta property="og:url" content="https://alerty.klioba.com/">
 <meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:site_name" content="Alerty RCB">
 <meta property="og:locale" content="pl_PL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Alert RCB dzisiaj — mapa alertów RCB w Polsce">
+<meta name="twitter:title" content="Alerty RCB — mapa alertów w Polsce dziś">
 <meta name="twitter:description" content="Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.">
 <meta name="twitter:image" content="https://alerty.klioba.com/og.png">
 <meta name="color-scheme" content="light dark">
@@ -32,11 +36,31 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Alerty RCB",
-  "url": "https://alerty.klioba.com/",
-  "inLanguage": "pl",
-  "description": "Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/#website",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "inLanguage": "pl",
+      "description": "Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }
 </script>
 </head>
@@ -59,6 +83,7 @@
 <div class="strip" id="strip"><span class="state" role="status" data-i18n="map.loading">Ładowanie…</span><span class="others"></span><span class="checked mono"></span></div>
 <main id="main" class="map-page" tabindex="-1">
   <h1 class="page-h1" data-i18n="map.h1">Alerty RCB — mapa alertów w Polsce dziś</h1>
+  <p class="data-asof" id="data-asof"><span data-i18n="map.asof">Dane alertów RCB z</span> <time datetime="2026-12-31T14:55:11+01:00" data-freshness>2026-12-31T14:55:11+01:00</time>. <span class="data-asof-stale" data-i18n="map.asof.stale" hidden>Jeśli ta data jest stara, mapa pokazuje ostatnią zapisaną kopię, a niekoniecznie stan bieżący.</span></p>
   <section class="map-wrap" aria-label="Mapa" data-i18n-aria="map.aria.map">
     <div class="period" role="group" aria-label="Okres na mapie" data-i18n-aria="map.aria.period">
       <div class="brush" id="brush">
@@ -115,9 +140,21 @@
     </section>
   </div>
   <section class="seo-copy" aria-labelledby="h-about-map">
-    <h2 id="h-about-map" data-i18n="map.about.h">Czym jest Alert RCB i ta mapa</h2>
-    <p data-i18n="map.about.p1">Alert RCB to komunikat Rządowego Centrum Bezpieczeństwa o zagrożeniu: pogodzie, smogu, wodzie, ćwiczeniach albo zagrożeniu z powietrza. Ta nieoficjalna mapa pokazuje, których powiatów dotyczy alert, dziś i w dowolnym okresie od 2021 roku. Dane pochodzą z komunikatów na gov.pl.</p>
+    <h2 id="h-about-map" data-i18n="map.about.h">Czym jest ta strona</h2>
+    <p data-i18n="map.about.p1">Alerty RCB to nieoficjalna mapa komunikatów Rządowego Centrum Bezpieczeństwa. Pokazuje, których powiatów dotyczy alert, zarówno w tej chwili, jak i w wybranym okresie od 2021 roku. Strona nie zastępuje SMS-ów Alert RCB, syren ani komunikatów służb. W razie zagrożenia trzeba słuchać oficjalnych poleceń i sprawdzać komunikaty na gov.pl.</p>
+    <p data-i18n="map.about.p1b">Mapa jest po polsku, angielsku i ukraińsku. Treść komunikatów RCB zostaje w oryginale, po polsku, żeby nie zmieniać brzmienia ostrzeżenia. Można wybrać okres na suwaku, przełączyć podkład mapy i zawęzić listę do jednej kategorii.</p>
+    <h2 data-i18n="map.about.h2">Czym jest Alert RCB</h2>
+    <p data-i18n="map.about.p2">Alert RCB to komunikat Rządowego Centrum Bezpieczeństwa o zagrożeniu życia lub zdrowia. Dotyczy między innymi pogody, jakości powietrza, wody niezdatnej do spożycia, ćwiczeń systemu alarmowania, niewybuchów oraz zagrożenia z powietrza. RCB publikuje te komunikaty na stronie gov.pl. Najmniejszym obszarem, na który zwykle wysyła się alert, jest powiat.</p>
+    <p data-i18n="map.about.sms">Skrót RCB oznacza Rządowe Centrum Bezpieczeństwa. Alert RCB jako SMS trafia na telefony na wskazanym obszarze bez zapisywania się i bez aplikacji. Ta mapa zbiera te same publiczne komunikaty i pokazuje je na tle granic powiatów, żeby było widać zasięg w kraju i w czasie.</p>
+    <h2 data-i18n="map.about.h3">Skąd pochodzą dane</h2>
+    <p data-i18n="map.about.p3">Źródłem alertów jest publiczna lista komunikatów RCB pod adresem gov.pl/web/rcb/komunikaty oraz strony poszczególnych ogłoszeń. Skrypt strony odczytuje tytuł, treść, datę i obszar, a potem dopasowuje nazwy miejsc do powiatów. Granice na mapie pochodzą z publicznych danych geograficznych. Punkty schronienia na osobnej stronie pochodzą z otwartych danych Państwowej Straży Pożarnej.</p>
+    <p data-i18n="map.about.p3b">Alerty RCB nie jest serwisem RCB ani żadnego urzędu. Nie wydaje własnych ostrzeżeń i nie zmienia treści komunikatów. Gdy komunikat znika z listy albo mija czas właściwy dla jego kategorii, alert przestaje być oznaczany jako aktywny.</p>
+    <h2 data-i18n="map.about.h4">Jak często aktualizują się dane</h2>
+    <p data-i18n="map.about.p4">Kopia danych na tej stronie jest odświeżana cyklicznie, około co 30 minut, gdy da się odczytać gov.pl. Jeśli źródło jest niedostępne, strona nadal publikuje ostatnią zapisaną kopię. Dlatego nad mapą widać znacznik czasu „Dane alertów RCB z” z datą i godziną ostatniego udanego odczytu. Ten czas pochodzi z pliku danych, a nie z chwili otwarcia strony.</p>
+    <p data-i18n="map.about.p4b">Gdy znacznik jest wyraźnie stary, alertów na mapie nie należy traktować jako stanu bieżącego. Oficjalne, aktualne komunikaty są na gov.pl oraz w SMS-ach Alert RCB. Pasek stanu pod nagłówkiem powtarza ten sam czas odczytu po wczytaniu danych w przeglądarce.</p>
+    <h2 data-i18n="map.about.h5">Co można zrobić na stronie</h2>
     <p><span data-i18n="map.about.p2a">Pełną listę komunikatów znajdziesz w</span> <a href="historia.html" data-i18n="map.about.history">historii alertów</a><span data-i18n="map.about.p2b">, najbliższe miejsca schronienia na</span> <a href="schrony.html" data-i18n="map.about.shelters">mapie schronów</a><span data-i18n="map.about.p2c">, a</span> <a href="powiadomienia.html" data-i18n="map.about.notify">powiadomienia o nowych alertach</a> <span data-i18n="map.about.p2d">włączysz dla wybranych województw.</span> <a href="blog/" data-i18n="map.about.blog">Jak korzystać z mapy</a> <span data-i18n="map.about.p2e">opisuje blog.</span></p>
+    <p data-i18n="map.about.p5">Historia pozwala szukać komunikatów od 2021 roku. Analityka zestawia liczby według czasu, województwa, powiatu i rodzaju zagrożenia. Porównanie zdjęć satelitarnych zestawia to samo miejsce w dwóch datach. Blog wyjaśnia, jak czytać mapę i czym jest Alert RCB.</p>
   </section>
 </main>
 <noscript>
@@ -125,7 +162,7 @@
 </noscript>
 <footer>
   <div class="in">
-    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, sprawdzane co 20 sekund; nowe alerty pojawiają się od razu, także jako</span> <a href="powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
+    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, odświeżane około co 30 minut; gdy gov.pl jest niedostępne, strona pokazuje ostatnią zapisaną kopię. Czas odczytu jest nad mapą. Nowe alerty można też dostać jako</span> <a href="powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
     <p><span data-i18n="foot.builtBy">Stronę rozwijają i utrzymują agenci</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">kod i historia ich pracy</a><span data-i18n="foot.bounds">. Granice:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.map">; mapa</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvas">, podkład Esri Light/Dark Gray Canvas (©</span> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.satellite">); zdjęcia satelitarne</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> <span data-i18n="foot.and">i</span> <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a><span data-i18n="foot.fires">, pożary</span> <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> <span data-i18n="foot.fontFires">(VIIRS 375 m); krój: IBM Plex.</span>
     <span data-i18n="map.foot.sentinel">Sentinel-2: zawiera zmodyfikowane dane</span> <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> <span data-i18n="map.foot.sentinelVia">(ESA), przez</span> <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a>.
     <span data-i18n="map.foot.search">Wyszukiwanie miejsc:</span> <a href="https://nominatim.org">OpenStreetMap Nominatim</a>.

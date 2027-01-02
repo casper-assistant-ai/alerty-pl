@@ -379,7 +379,7 @@ def chrome(prefix: str, current: str, switcher: str) -> str:
 def footer(prefix: str) -> str:
     return f"""<footer>
   <div class="in">
-    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, sprawdzane co 20 sekund; nowe alerty pojawiają się od razu, także jako</span> <a href="{prefix}powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
+    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, odświeżane około co 30 minut; gdy gov.pl jest niedostępne, strona pokazuje ostatnią zapisaną kopię. Czas odczytu jest nad mapą. Nowe alerty można też dostać jako</span> <a href="{prefix}powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
     <p><span data-i18n="foot.builtBy">Stronę rozwijają i utrzymują agenci</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">kod i historia ich pracy</a><span data-i18n="foot.mapColon">. Mapa:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, krój: IBM Plex.</span>
     <a class="mono" id="ver" href="{prefix}zmiany.html"></a></p>
   </div>
@@ -404,12 +404,19 @@ def git_lastmod(rel: str) -> str:
 
 
 def head(*, title: str, description: str, canonical: str, prefix: str, i18n_title: str | None,
-         og_type: str, ld_json: str, path: str, cluster: bool = True) -> str:
+         og_type: str, ld_json: str, path: str, cluster: bool = True,
+         markdown_href: str | None = None) -> str:
     title_attr = f' data-i18n-title="{i18n_title}"' if i18n_title else ""
     t = html.escape(title, quote=True)
     d = html.escape(description, quote=True)
     c = html.escape(canonical, quote=True)
     alts = hreflang_links(path, cluster=cluster)
+    md = ""
+    if markdown_href:
+        md = (
+            f'<link rel="alternate" type="text/markdown" '
+            f'href="{html.escape(markdown_href, quote=True)}">\n'
+        )
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -418,14 +425,17 @@ def head(*, title: str, description: str, canonical: str, prefix: str, i18n_titl
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title{title_attr}>{html.escape(title)}</title>
 <meta name="description" content="{d}">
+<meta name="author" content="Alerty RCB">
 <link rel="canonical" href="{c}">
 {alts}
-<meta property="og:type" content="{og_type}">
+<link rel="describedby" href="/llms.txt" type="text/markdown">
+{md}<meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{c}">
 <meta property="og:image" content="{OG_IMAGE}">
 <meta property="og:locale" content="pl_PL">
+<meta property="og:site_name" content="Alerty RCB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{t}">
 <meta name="twitter:description" content="{d}">
@@ -510,7 +520,8 @@ def article_page(post: dict[str, str]) -> str:
     return (
         head(title=title, description=post["description"], canonical=canonical, prefix=prefix,
              i18n_title=None, og_type="article", ld_json=article_ld(post),
-             path=f'/blog/{post["slug"]}/', cluster=False)
+             path=f'/blog/{post["slug"]}/', cluster=False,
+             markdown_href=f'/blog/{post["slug"]}.md')
         + "\n<body>\n"
         + chrome(prefix, "blog", lang_switcher(f'/blog/{post["slug"]}/', cluster=False))
         + f"""
@@ -645,8 +656,8 @@ def article_ld(post: dict[str, str]) -> str:
             "inLanguage": "pl",
             "mainEntityOfPage": url,
             "image": OG_IMAGE,
-            "author": {"@type": "Organization", "name": "Alerty RCB"},
-            "publisher": {"@type": "Organization", "name": "Alerty RCB"},
+            "author": {"@type": "Organization", "@id": "https://alerty.klioba.com/#organization", "name": "Alerty RCB"},
+            "publisher": {"@type": "Organization", "@id": "https://alerty.klioba.com/#organization", "name": "Alerty RCB"},
         },
         {
             "@type": "BreadcrumbList",
@@ -699,6 +710,8 @@ def image_targets() -> dict[Path, Path]:
 
 def write(posts: list[dict[str, str]] | None = None) -> None:
     files = planned(posts)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_ai
     keep_dirs = {OUT / p["slug"] for p in (posts or load_posts())}
     if OUT.exists():
         for child in OUT.iterdir():
@@ -706,7 +719,7 @@ def write(posts: list[dict[str, str]] | None = None) -> None:
                 continue
             if child.is_dir() and child not in keep_dirs:
                 shutil.rmtree(child)
-            elif child.is_file() and child.name != "index.html":
+            elif child.is_file() and child.name != "index.html" and child.suffix != ".md":
                 child.unlink()
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -727,6 +740,7 @@ def write(posts: list[dict[str, str]] | None = None) -> None:
         for extra in LD.glob("blog*.jsonld"):
             if extra not in wanted_ld:
                 extra.unlink()
+    site_ai.write()
 
 
 def check() -> list[str]:
@@ -753,6 +767,9 @@ def check() -> list[str]:
         for extra in LD.glob("blog*.jsonld"):
             if extra not in wanted_ld:
                 problems.append(f"extra {extra.relative_to(ROOT)}")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_ai
+    problems.extend(site_ai.check())
     return problems
 
 
