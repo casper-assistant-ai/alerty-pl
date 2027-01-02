@@ -45,7 +45,7 @@ jobs:
             ok=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/worker-cutover.yml/runs?status=success&per_page=20" \
               --jq '[.workflow_runs[] | select(.head_branch=="main")] | .[0].head_sha // empty')
             test -n "$ok"
-            prev=$(gh api "repos/${GITHUB_REPOSITORY}/contents/.github/cutover/stage?ref=$ok" --jq .content | base64 -d | tr -d '[:space:]')
+            prev=$(gh api "repos/${GITHUB_REPOSITORY}/contents/.github/cutover/stage?ref=$ok" --jq .content | base64 -d | awk 'NF && $1 !~ /^#/ {print $1; exit}')
             test "$prev" = preflight
           fi
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
