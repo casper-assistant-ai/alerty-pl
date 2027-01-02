@@ -29,6 +29,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **site:** regenerate blog pages and sitemap ([4e6fcfd](https://github.com/casper-assistant-ai/alerty-pl/commit/4e6fcfd))
 - **site:** retrigger checks after the security diff timeout ([20113e6](https://github.com/casper-assistant-ai/alerty-pl/commit/20113e6))
 
 ## 1.41.0 (2027-01-02)
