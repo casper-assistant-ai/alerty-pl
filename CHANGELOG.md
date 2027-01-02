@@ -6,12 +6,19 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### feat
 
+- **site:** add shelter page scope flags ([2a38143](https://github.com/casper-assistant-ai/alerty-pl/commit/2a38143))
+- **site:** add shelter and alert-history programmatic pages ([abca362](https://github.com/casper-assistant-ai/alerty-pl/commit/abca362))
 - **site:** add AI-readiness metadata, llms.txt and homepage copy ([400575c](https://github.com/casper-assistant-ai/alerty-pl/commit/400575c))
 
 ### fix
 
+- **site:** load Leaflet from a fixed vendor path ([730cac3](https://github.com/casper-assistant-ai/alerty-pl/commit/730cac3))
 - **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
 - **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
+
+### ci
+
+- **workflows:** raise Update data timeout to 25 minutes ([0168455](https://github.com/casper-assistant-ai/alerty-pl/commit/0168455))
 
 ## 1.41.0 (2027-01-02)
 

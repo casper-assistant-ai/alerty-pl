@@ -17,9 +17,45 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T10:11:54Z",
-   "sha": "dd8840b",
+   "time": "2027-01-02T11:09:28Z",
+   "sha": "730cac3",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "load Leaflet from a fixed vendor path",
+     "sha": "730cac3",
+     "date": "2027-01-02",
+     "time": "2027-01-02T11:09:28Z"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "raise Update data timeout to 25 minutes",
+     "sha": "0168455",
+     "date": "2027-01-02",
+     "time": "2027-01-02T11:01:17Z"
+    },
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "add shelter page scope flags",
+     "sha": "2a38143",
+     "date": "2027-01-02",
+     "time": "2027-01-02T10:56:25Z"
+    },
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "add shelter and alert-history programmatic pages",
+     "sha": "abca362",
+     "date": "2027-01-02",
+     "time": "2027-01-02T10:30:28Z"
+    },
     {
      "type": "fix",
      "scope": "site",
