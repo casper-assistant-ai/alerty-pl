@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T16:19:16Z",
-   "sha": "88fe7b0",
+   "time": "2027-01-02T16:23:04Z",
+   "sha": "f573817",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "f573817",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:23:04Z"
+    },
     {
      "type": "chore",
      "scope": "site",
@@ -37,6 +46,15 @@
      "sha": "3c51c20",
      "date": "2027-01-02",
      "time": "2027-01-02T16:14:38Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "align blog articles in one readable column",
+     "sha": "e48afae",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:12:11Z"
     },
     {
      "type": "chore",

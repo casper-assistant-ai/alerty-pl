@@ -14,6 +14,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### fix
 
+- **site:** align blog articles in one readable column ([e48afae](https://github.com/casper-assistant-ai/alerty-pl/commit/e48afae))
 - **site:** keep the ESLint ignore list unchanged ([bab0ed3](https://github.com/casper-assistant-ai/alerty-pl/commit/bab0ed3))
 - **site:** restore shelter map and blog article width (#980) ([783a102](https://github.com/casper-assistant-ai/alerty-pl/commit/783a102))
 - **site:** show shelter markers on the lazy maps ([82c2f1c](https://github.com/casper-assistant-ai/alerty-pl/commit/82c2f1c))
@@ -36,6 +37,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **site:** regenerate blog pages and sitemap ([f573817](https://github.com/casper-assistant-ai/alerty-pl/commit/f573817))
 - **site:** regenerate blog pages and sitemap ([88fe7b0](https://github.com/casper-assistant-ai/alerty-pl/commit/88fe7b0))
 - **site:** regenerate blog pages and sitemap ([3c51c20](https://github.com/casper-assistant-ai/alerty-pl/commit/3c51c20))
 - **site:** regenerate blog pages and sitemap ([120bb5b](https://github.com/casper-assistant-ai/alerty-pl/commit/120bb5b))
