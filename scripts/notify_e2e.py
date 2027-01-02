@@ -36,7 +36,14 @@ def main() -> int:
     if os.environ.get("SEND_TEST") == "1":
         if not ADMIN:
             raise SystemExit("ADMIN_TOKEN required")
-        print("test", call("/api/v1/notify/admin/test", {}, token=ADMIN))
+        targets = {
+            "email": [EMAIL] if EMAIL else [],
+            "telegram": [os.environ["TEST_TELEGRAM"]] if os.environ.get("TEST_TELEGRAM") else [],
+            "push": [],
+        }
+        if not targets["email"] and not targets["telegram"]:
+            raise SystemExit("SEND_TEST needs TEST_EMAIL or TEST_TELEGRAM; refusing to notify every subscriber")
+        print("test", call("/api/v1/notify/admin/test", targets, token=ADMIN))
     return 0
 
 

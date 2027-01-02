@@ -74,6 +74,7 @@ test("dispatch sends Telegram, e-mail and Web Push once, and skips a repeat", as
   };
   const mail = [];
   const env = {
+    NOTIFY_ENABLED: "1",
     SITE: "https://alerty.klioba.com",
     TELEGRAM_BOT_TOKEN: "token",
     EMAIL_FROM: "alerty@klioba.com",
@@ -99,4 +100,10 @@ test("dispatch sends Telegram, e-mail and Web Push once, and skips a repeat", as
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("dispatch sends nothing while NOTIFY_ENABLED is off", async () => {
+  const env = { DB: memoryDb([]), NOTIFY_ENABLED: "0" };
+  const n = await dispatch(env, testAlert("2026-11-22T08:00:00+01:00"), "test");
+  assert.equal(n.skipped, "notify disabled");
 });

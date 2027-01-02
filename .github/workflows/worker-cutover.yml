@@ -192,6 +192,10 @@ jobs:
           az storage blob download --account-name "$SA" --account-key "$key" -c subs -n alerty.db -f /tmp/alerty-subs/alerty.db -o none
           python3 -I scripts/import_subs.py --db /tmp/alerty-subs/alerty.db --sql /tmp/alerty-subs/subs.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/subs.sql
+          n=$(python3 -c 'import sqlite3; db=sqlite3.connect("/tmp/alerty-subs/alerty.db"); print(db.execute("select count(*) from subs").fetchone()[0])')
+          python3 -I scripts/seed_sent.py --alerts docs/data/alerts.json --subscribers "$n" --sql /tmp/alerty-subs/sent.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/sent.sql
+          shred -u /tmp/alerty-subs/sent.sql || rm -f /tmp/alerty-subs/sent.sql
           shred -u /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql || rm -f /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql
 
   poller:
