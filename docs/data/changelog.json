@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T12:34:21Z",
-   "sha": "20113e6",
+   "time": "2027-01-02T13:31:47Z",
+   "sha": "82c2f1c",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "show shelter markers on the lazy maps",
+     "sha": "82c2f1c",
+     "date": "2027-01-02",
+     "time": "2027-01-02T13:31:47Z"
+    },
     {
      "type": "chore",
      "scope": "site",

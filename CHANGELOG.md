@@ -12,6 +12,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### fix
 
+- **site:** show shelter markers on the lazy maps ([82c2f1c](https://github.com/casper-assistant-ai/alerty-pl/commit/82c2f1c))
 - **site:** correct Polish counts and generated page titles ([d5b7d4d](https://github.com/casper-assistant-ai/alerty-pl/commit/d5b7d4d))
 - **site:** load Leaflet from a fixed vendor path ([730cac3](https://github.com/casper-assistant-ai/alerty-pl/commit/730cac3))
 - **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
