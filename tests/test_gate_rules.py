@@ -286,7 +286,7 @@ def functions(lines):
 
 
 PR_CODE = (  # what the gate runs of a PR's own tree: its tests, its parser, ESLint's config, the live service
-    "unittest discover -s tests", "scripts/rcb.py update", "eslint .", "-r server/requirements.txt", "server/app.py",
+    "unittest discover -s tests", "scripts/ci_smoke.py", "eslint .", "-r server/requirements.txt", "server/app.py",
 )
 
 
@@ -428,11 +428,11 @@ class GateToken(unittest.TestCase):
         for p in problems:
             self.assertTrue(p.startswith(f"{self.line_of(gate, 'unittest discover -s tests')}: "), p)
         # the live parse runs after the token is back, while the tree is still the PR's
-        gate = self.moved("scripts/rcb.py update", "git checkout -q main")
+        gate = self.moved("scripts/ci_smoke.py", "git checkout -q main")
         problems = token_problems(gate)
         self.assertEqual(len(problems), 2, problems)
         for p in problems:
-            self.assertTrue(p.startswith(f"{self.line_of(gate, 'scripts/rcb.py update')}: "), p)
+            self.assertTrue(p.startswith(f"{self.line_of(gate, 'scripts/ci_smoke.py')}: "), p)
 
     def test_the_saved_token_is_not_read_inside_the_block(self):
         lines = GATE.splitlines()
@@ -450,8 +450,8 @@ class GateToken(unittest.TestCase):
                          [self.line_of(GATE, "-r server/requirements.txt"), self.line_of(GATE, "server/app.py")], problems)
 
     def test_a_check_of_the_pr_that_disappears_from_the_pin_fails(self):
-        problems = token_problems(self.without("scripts/rcb.py update"))
-        self.assertEqual(problems, ["the gate no longer runs 'scripts/rcb.py update': pin the command that replaced it, "
+        problems = token_problems(self.without("scripts/ci_smoke.py"))
+        self.assertEqual(problems, ["the gate no longer runs 'scripts/ci_smoke.py': pin the command that replaced it, "
                                     "or drop it here"])
 
 

@@ -137,14 +137,13 @@ class Wiring(unittest.TestCase):
         self.assertIn("scripts/ci_smoke.py", CI)
         self.assertNotIn("python3 -I scripts/rcb.py update --pages 1 --out /tmp/smoke", CI)
 
-    def test_update_data_still_fails_on_a_fetch_error(self):
-        self.assertIn("python3 -I scripts/rcb.py update --pages 3", UPDATE)
-        self.assertNotIn("ci_smoke.py", UPDATE)
+    def test_update_data_scrapes_on_the_self_hosted_job(self):
+        self.assertIn("python3 -I scripts/scrape_job.py --pages 3", UPDATE)
+        self.assertNotIn("python3 -I scripts/rcb.py update --pages 3", UPDATE)
+        self.assertIn("runs-on: [self-hosted, pl-home]", UPDATE)
 
     def test_failed_scrape_still_deploys_saved_docs_then_fails_the_run(self):
-        scrape = UPDATE.split("id: scrape", 1)[1].split("- name:", 1)[0]
-        self.assertIn("continue-on-error: true", scrape)
-        after = UPDATE.split("id: scrape", 1)[1]
+        hosted = UPDATE.split("\n  update:", 1)[1]
         for needle in (
             "Release and changelog",
             "Commit data when alerts changed",
@@ -152,16 +151,16 @@ class Wiring(unittest.TestCase):
             "actions/upload-pages-artifact@v4",
             "id: deploy",
         ):
-            self.assertIn(needle, after)
-        self.assertIn("if: ${{ always() && steps.scrape.outcome == 'failure' }}", UPDATE)
+            self.assertIn(needle, hosted)
+        self.assertIn("if: ${{ always() && steps.scrape.outputs.kind == 'parse' }}", UPDATE)
         self.assertLess(
             UPDATE.index("id: deploy"),
-            UPDATE.index("always() && steps.scrape.outcome == 'failure'"),
+            UPDATE.index("always() && steps.scrape.outputs.kind == 'parse'"),
         )
-        doctor = UPDATE.split("always() && steps.scrape.outcome == 'failure'", 1)[1]
+        doctor = UPDATE.split("always() && steps.scrape.outputs.kind == 'parse'", 1)[1]
         self.assertIn("parser-doctor.lock.yml", doctor)
         self.assertIn("exit 1", doctor)
-        self.assertNotIn("if: failure() && steps.scrape.outcome == 'failure'", UPDATE)
+        self.assertNotIn("steps.scrape.outcome == 'failure'", UPDATE)
 
 
 if __name__ == "__main__":

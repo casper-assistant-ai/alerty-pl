@@ -3,7 +3,7 @@
 alerty-pl is a static site: a map of Poland that shows active RCB alerts, like alerts.in.ua does for Ukraine, in Polish, English and Ukrainian (the alert texts stay as published).
 
 - `scripts/rcb.py` (Python 3, stdlib only) reads https://www.gov.pl/web/rcb/komunikaty and the
-  detail page of each alert. It writes `docs/data/alerts.json` (the last 60 days and everything active), `archive.json` (every alert since 2021, merged on each run; backfill with `update --pages 120 --keep-going`), `unmatched.json` and `meta.json`. The Update data workflow runs `update --pages 3` every 30 minutes and then deploys `docs/` to GitHub Pages; a failed run starts the `parser-doctor`.
+  detail page of each alert. It writes `docs/data/alerts.json` (the last 60 days and everything active), `archive.json` (every alert since 2021, merged on each run; backfill with `update --pages 120 --keep-going`), `unmatched.json` and `meta.json`. The Update data workflow scrapes gov.pl on the self-hosted runner `pl-home` (`scripts/scrape_job.py`, `update --pages 3`), hands the JSON to a GitHub-hosted job that deploys `docs/` to GitHub Pages; a parser failure starts the `parser-doctor`.
 - `scripts/build_geo.py` builds `docs/geo/poland.json` (SVG paths of 16 voivodeships and 380 powiaty, used by the analytics) and `docs/geo/poland.geojson` (the same shapes and ids in WGS84, used by the map)
   from ppatrzyk/polska-geojson. You do not need to run it.
 - `scripts/build_gminy.py` builds `docs/geo/gminy.json` (every gmina with its TERYT code and powiat

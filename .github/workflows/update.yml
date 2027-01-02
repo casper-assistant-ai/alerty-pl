@@ -3,6 +3,10 @@ name: Update data
 # Every 30 minutes: read gov.pl/web/rcb/komunikaty, rebuild docs/data (archive, history, analytics), deploy the site.
 # The Clock starts it (clock.yml): GitHub drops most runs of the schedule below. The live service (server/) is off since
 # 2026-12-13, so the site is as fresh as the last run of this.
+# Since 31.12.2026 GitHub-hosted runners cannot reach www.gov.pl (Network is unreachable). The scrape runs on the
+# self-hosted runner home-grokbot-pl (labels self-hosted, pl-home) in Poland; the hosted job takes the JSON artifact,
+# commits, rebuilds the blog and deploys Pages. If that runner is offline the hosted job waits at most 12 minutes,
+# then publishes the saved docs/ as before.
 on:
   schedule:
     - cron: "0,30 * * * *"
@@ -25,9 +29,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scrape:
+    # Public-repo self-hosted runner: trusted events of this repository only (schedule, dispatch, push to main).
+    if: >-
+      github.repository == 'casper-assistant-ai/alerty-pl'
+      && github.event.repository.fork == false
+      && (
+        github.event_name == 'schedule'
+        || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      )
+    runs-on: [self-hosted, pl-home]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: rcb-scrape-pl-home
+      cancel-in-progress: false
+    outputs:
+      kind: ${{ steps.scrape.outputs.kind }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            docs/data
+            docs/geo
+      - name: Scrape RCB
+        id: scrape
+        run: |
+          set +e
+          python3 -I scripts/scrape_job.py --pages 3 --out docs/data --status "$RUNNER_TEMP/scrape-status.json"
+          rc=$?
+          set -e
+          if [ ! -f "$RUNNER_TEMP/scrape-status.json" ]; then
+            printf '%s\n' '{"kind":"parse","error":"scrape_job.py wrote no status"}' > "$RUNNER_TEMP/scrape-status.json"
+            rc=1
+          fi
+          kind=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("kind","parse"))' "$RUNNER_TEMP/scrape-status.json")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/rcb-scrape"
+          cp "$RUNNER_TEMP/scrape-status.json" "$RUNNER_TEMP/rcb-scrape/scrape-status.json"
+          if [ "$kind" = "ok" ]; then
+            cp docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json docs/data/meta.json "$RUNNER_TEMP/rcb-scrape/"
+          fi
+          exit "$rc"
+      - name: Hand the scraped JSON to the hosted job
+        if: always() && steps.scrape.outputs.kind != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rcb-scrape
+          path: ${{ runner.temp }}/rcb-scrape
+          retention-days: 1
+          if-no-files-found: error
+
   update:
+    # Starts with the scrape: a queued self-hosted job must not hold the Pages deploy for hours.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -40,13 +100,76 @@ jobs:
           ssh-key: ${{ secrets.UPDATE_DEPLOY_KEY }}
       - name: Tests
         run: python3 -I -m unittest discover -s tests -v
-      - name: Scrape RCB
+      - name: Wait for the self-hosted scrape
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Job timeout does not apply while a self-hosted job is queued. Cap the wait so an offline
+          # runner still lets this job publish the saved docs/.
+          python3 -I - <<'PY'
+          import json, os, time, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]
+          run_id = os.environ["GITHUB_RUN_ID"]
+          token = os.environ["GH_TOKEN"]
+          deadline = time.time() + 12 * 60
+          url = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"
+          kind = "missing"
+          while True:
+              req = urllib.request.Request(url, headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  jobs = json.load(r).get("jobs") or []
+              scrape = next((j for j in jobs if j.get("name") == "scrape"), None)
+              if scrape is None:
+                  if time.time() >= deadline:
+                      print("::warning::scrape job never appeared; publishing saved data")
+                      kind = "missing"
+                      break
+                  time.sleep(10)
+                  continue
+              status = scrape.get("status")
+              conclusion = scrape.get("conclusion")
+              if status == "completed":
+                  kind = "skipped" if conclusion == "skipped" else (conclusion or "failure")
+                  break
+              if time.time() >= deadline:
+                  print(f"::warning::self-hosted scrape still {status} after 12 minutes; publishing saved data")
+                  kind = "timeout"
+                  break
+              time.sleep(10)
+          print(f"scrape wait result: {kind}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"result={kind}\n")
+          PY
+      - name: Take the scraped data
         id: scrape
-        # gov.pl can be unreachable from GitHub-hosted runners; keep going so the site still
-        # publishes the saved docs/ (blog, sitemap, Pages). rcb.py writes only after a full parse,
-        # so a failed scrape leaves the committed alerts in place. The last step fails the run.
-        continue-on-error: true
-        run: python3 -I scripts/rcb.py update --pages 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p /tmp/rcb-scrape
+          gh run download "$GITHUB_RUN_ID" -n rcb-scrape -D /tmp/rcb-scrape
+          dl=$?
+          set -e
+          kind=missing
+          if [ "$dl" = 0 ] && [ -f /tmp/rcb-scrape/scrape-status.json ]; then
+            kind=$(python3 -I -c 'import json; print(json.load(open("/tmp/rcb-scrape/scrape-status.json", encoding="utf-8")).get("kind","parse"))')
+          elif [ "${{ steps.wait.outputs.result }}" = "timeout" ]; then
+            kind=timeout
+          elif [ "${{ steps.wait.outputs.result }}" = "skipped" ]; then
+            kind=skipped
+          fi
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          if [ "$kind" = "ok" ]; then
+            cp /tmp/rcb-scrape/alerts.json /tmp/rcb-scrape/archive.json /tmp/rcb-scrape/unmatched.json /tmp/rcb-scrape/meta.json docs/data/
+            echo "applied scraped alerts from the self-hosted job"
+          else
+            echo "::warning::no fresh scrape ($kind); publishing the saved docs/data"
+          fi
       - name: Release and changelog (semver from Conventional Commits)
         run: |
           git config user.name "alerty-pl bot"
@@ -97,12 +220,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site-check.yml || true
       - name: Call the parser doctor on failure
-        if: ${{ always() && steps.scrape.outcome == 'failure' }}
+        if: ${{ always() && steps.scrape.outputs.kind == 'parse' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # One doctor run per day at most: skip when an open parser issue or PR exists.
           open=$(gh pr list --search 'in:title "[parser-doctor]"' --json number --jq length)
           if [ "$open" = "0" ]; then gh workflow run parser-doctor.lock.yml || true; fi
-          echo "Scrape RCB failed; the site was published from the saved data."
+          echo "Scrape RCB failed on a parser error; the site was published from the saved data."
+          exit 1
+      - name: Fail when the scrape did not refresh the data
+        if: ${{ always() && steps.scrape.outputs.kind != 'ok' && steps.scrape.outputs.kind != 'parse' }}
+        run: |
+          echo "Scrape RCB did not refresh the data (${{ steps.scrape.outputs.kind }}); the site was published from the saved data."
           exit 1
