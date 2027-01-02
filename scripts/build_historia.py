@@ -20,6 +20,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pl_text import komunikaty
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 OUT = DOCS / "historia"
@@ -102,6 +105,15 @@ def public_type(alert: dict) -> str:
 
 def alert_date(alert: dict) -> str:
     return DATE_FIX.get(alert.get("id") or "", alert.get("date") or "")
+
+
+def n_komunikaty(n: int) -> str:
+    return komunikaty(n)
+
+
+def month_nom(month: str) -> str:
+    y, m = month.split("-")
+    return f"{MONTHS_NOM[int(m)]} {y}"
 
 
 def pl_day(iso: str) -> str:
@@ -288,7 +300,7 @@ class Hist:
         body = (
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"), (year, "")])
             + f"<h1>Alerty RCB w {year} roku</h1>"
-            + f'<p class="lead">W {year} roku archiwum obejmuje {n} komunikatów w {len(ms)} miesiącach z alertami.</p>'
+            + f'<p class="lead">W {year} roku archiwum obejmuje {n_komunikaty(n)} w {len(ms)} miesiącach z alertami.</p>'
             + f"<ul>{lis}</ul>"
         )
         ld = {"@context": "https://schema.org", "@graph": [
@@ -297,8 +309,8 @@ class Hist:
             {"@type": "CollectionPage", "name": f"Alerty RCB {year}", "url": SITE + path, "inLanguage": "pl"},
         ]}
         self.add(f"historia/{year}/index.html", page_shell(
-            path=path, title=f"Alerty RCB {year}: {n} komunikatów | Alerty RCB",
-            desc=f"Historia alertów RCB z {year} roku: {n} komunikatów, miesiące i dni z alertami.",
+            path=path, title=f"Alerty RCB {year}: {n_komunikaty(n)} | Alerty RCB",
+            desc=f"Historia alertów RCB z {year} roku: {n_komunikaty(n)}, miesiące i dni z alertami.",
             body=body, jsonld=ld,
         ))
 
@@ -336,7 +348,7 @@ class Hist:
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"),
                     (y, f"/historia/{y}/"), (MONTHS_NOM[int(m)], "")])
             + f"<h1>Alerty RCB – {MONTHS_NOM[int(m)]} {y}</h1>"
-            + f'<p class="lead">W tym miesiącu było {len(recs)} komunikatów w {len(days)} dniach. '
+            + f'<p class="lead">W tym miesiącu: {n_komunikaty(len(recs))} w {len(days)} dniach. '
             "Dni bez alertów nie mają własnej strony.</p>"
             + '<div class="cal">' + "".join(cells) + "</div>"
             + "<h2>Rodzaje</h2><ul>" + type_lis + "</ul>"
@@ -351,8 +363,8 @@ class Hist:
             ]},
         ]}
         self.add(f"historia/{y}/{m}/index.html", page_shell(
-            path=path, title=f"Alerty RCB {MONTHS_NOM[int(m)]} {y}: {len(recs)} komunikatów",
-            desc=f"Alerty RCB w miesiącu {MONTHS_NOM[int(m)]} {y}: {len(recs)} komunikatów i kalendarz dni z alertami.",
+            path=path, title=f"Alerty RCB {MONTHS_NOM[int(m)]} {y}: {n_komunikaty(len(recs))}",
+            desc=f"Alerty RCB w miesiącu {MONTHS_NOM[int(m)]} {y}: {n_komunikaty(len(recs))} i kalendarz dni z alertami.",
             body=body, jsonld=ld,
         ))
 
@@ -382,7 +394,7 @@ class Hist:
                     (day[:4], f"/historia/{day[:4]}/"),
                     (MONTHS_NOM[int(day[5:7])], f"/historia/{day[:4]}/{day[5:7]}/"), (pl_day(day), "")])
             + f"<h1>Alerty RCB – {esc(pl_day(day))}</h1>"
-            + f'<p class="lead">{len(recs)} {("komunikat" if len(recs)==1 else "komunikaty" if len(recs)<5 else "komunikatów")} tego dnia.</p>'
+            + f'<p class="lead">{n_komunikaty(len(recs))} tego dnia.</p>'
             + "<p>" + " · ".join(nav) + "</p>"
             + "<p>Rodzaje: " + " · ".join(type_links) + "</p>"
             + (f"<p>Województwa: {woj_links}</p>" if woj_links else "")
@@ -400,8 +412,8 @@ class Hist:
         n = len(recs)
         self.add(f"historia/{day}/index.html", page_shell(
             path=path,
-            title=f"Alerty RCB {pl_day(day)}: {n} {'komunikat' if n==1 else 'komunikaty' if n<5 else 'komunikatów'}, treść i regiony",
-            desc=f"Alerty RCB z {pl_day(day)}: {n} {'komunikat' if n==1 else 'komunikaty' if n<5 else 'komunikatów'}, treść, regiony i odnośniki do gov.pl.",
+            title=f"Alerty RCB {pl_day(day)}: {n_komunikaty(n)}, treść i regiony",
+            desc=f"Alerty RCB z {pl_day(day)}: {n_komunikaty(n)}, treść, regiony i odnośniki do gov.pl.",
             body=body, jsonld=ld,
         ))
 
@@ -413,7 +425,7 @@ class Hist:
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"),
                     (TYPE_META[t][0], f"/historia/{t}/"), (pl_day(day), "")])
             + f"<h1>{esc(TYPE_META[t][1])} – {esc(pl_day(day))}</h1>"
-            + f'<p class="lead">{len(recs)} komunikatów tego rodzaju {esc(pl_day(day))}. '
+            + f'<p class="lead">{n_komunikaty(len(recs))} tego rodzaju {esc(pl_day(day))}. '
             f'<a href="/historia/{day}/">Wszystkie alerty tego dnia</a>.</p>'
             + "".join(alert_block(a) for a in recs)
         )
@@ -422,8 +434,8 @@ class Hist:
                            (TYPE_META[t][0], f"{SITE}/historia/{t}/"), (day, SITE + path)]),
         ]}
         self.add(f"historia/{t}/{day}/index.html", page_shell(
-            path=path, title=f"{TYPE_META[t][1]} {pl_day(day)}: {len(recs)} komunikatów",
-            desc=f"{TYPE_META[t][1]} z {pl_day(day)}: {len(recs)} komunikatów RCB.",
+            path=path, title=f"{TYPE_META[t][1]} {pl_day(day)}: {n_komunikaty(len(recs))}",
+            desc=f"{TYPE_META[t][1]} z {pl_day(day)}: {n_komunikaty(len(recs))} RCB.",
             body=body, jsonld=ld,
         ))
 
@@ -452,7 +464,7 @@ class Hist:
         body = (
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"), (TYPE_META[t][0], "")])
             + f"<h1>{esc(TYPE_META[t][1])}</h1>"
-            + f'<p class="lead">W archiwum jest {len(recs)} komunikatów tego rodzaju od 2021 roku.</p>'
+            + f'<p class="lead">Archiwum: {n_komunikaty(len(recs))} tego rodzaju od 2021 roku.</p>'
             + extra
             + "<h2>Miesiące</h2><ul>" + "".join(month_lis) + "</ul>"
             + "<h2>Ostatnie alerty</h2><ul>" + latest + "</ul>"
@@ -467,31 +479,51 @@ class Hist:
             ]},
         ]}
         self.add(f"historia/{t}/index.html", page_shell(
-            path=path, title=f"{TYPE_META[t][1]} – historia alertów: {len(recs)} komunikatów od 2021",
-            desc=f"{TYPE_META[t][1]}: {len(recs)} komunikatów RCB od 2021 roku, według miesięcy.",
+            path=path, title=f"{TYPE_META[t][1]} – historia alertów: {n_komunikaty(len(recs))} od 2021",
+            desc=f"{TYPE_META[t][1]}: {n_komunikaty(len(recs))} RCB od 2021 roku, według miesięcy.",
             body=body, jsonld=ld,
         ))
 
     def page_type_month(self, t: str, month: str, recs: list[dict]) -> None:
         self.counts["type_month"] += 1
         path = f"/historia/{t}/{month}/"
+        label = month_nom(month)
+        year = month[:4]
+        type_year = [a for a in self.alerts if a["ptype"] == t and a["date"].startswith(year)]
+        months_with = {a["date"][:7] for a in type_year}
+        avg = (len(type_year) / len(months_with)) if months_with else 0
+        regions = sorted({v for a in recs for v in (a.get("voivodeships") or [])})
+        days = sorted({a["date"] for a in recs})
+        day_links = ", ".join(f'<a href="/historia/{d}/">{esc(pl_day(d))}</a>' for d in days[:8])
+        if len(recs) > avg:
+            vs = f"więcej niż średnia {avg:.1f} na miesiąc z alertami tego rodzaju w {year} roku"
+        elif len(recs) < avg:
+            vs = f"mniej niż średnia {avg:.1f} na miesiąc z alertami tego rodzaju w {year} roku"
+        else:
+            vs = f"tyle samo co średnia {avg:.1f} na miesiąc z alertami tego rodzaju w {year} roku"
+        region_txt = ", ".join(regions) if regions else "brak wskazanego województwa"
+        context = (
+            f"W {label} było {n_komunikaty(len(recs))} rodzaju {TYPE_META[t][0]}: {vs}. "
+            f"Województwa w treści komunikatów: {esc(region_txt)}. "
+            f"Dni: {day_links}."
+        )
         items = "".join(
             f'<li><a href="/historia/{a["date"]}/">{esc(a.get("title") or "")}</a></li>' for a in recs
         )
         body = (
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"),
-                    (TYPE_META[t][0], f"/historia/{t}/"), (month, "")])
-            + f"<h1>{esc(TYPE_META[t][1])} – {month}</h1>"
-            + f'<p class="lead">{len(recs)} komunikatów tego rodzaju w miesiącu {month}.</p>'
+                    (TYPE_META[t][0], f"/historia/{t}/"), (label, "")])
+            + f"<h1>{esc(TYPE_META[t][1])} – {esc(label)}</h1>"
+            + f'<p class="lead">{context}</p>'
             + f"<ul>{items}</ul>"
         )
         ld = {"@context": "https://schema.org", "@graph": [
             breadcrumb_ld([("Alerty RCB", SITE + "/"), ("Historia", SITE + "/historia.html"),
-                           (TYPE_META[t][0], f"{SITE}/historia/{t}/"), (month, SITE + path)]),
+                           (TYPE_META[t][0], f"{SITE}/historia/{t}/"), (label, SITE + path)]),
         ]}
         self.add(f"historia/{t}/{month}/index.html", page_shell(
-            path=path, title=f"{TYPE_META[t][1]} {month}: {len(recs)} komunikatów",
-            desc=f"{TYPE_META[t][1]} w {month}: {len(recs)} komunikatów RCB.",
+            path=path, title=f"Alerty RCB: {TYPE_META[t][0]} — {label}: {n_komunikaty(len(recs))}",
+            desc=f"{TYPE_META[t][1]}, {label}: {n_komunikaty(len(recs))} RCB.",
             body=body, jsonld=ld,
         ))
 
@@ -513,7 +545,7 @@ class Hist:
         body = (
             crumbs([("Alerty RCB", "/"), ("Historia", "/historia.html"), (woj, "")])
             + f"<h1>Alerty RCB – {esc(woj)}</h1>"
-            + f'<p class="lead">{len(recs)} komunikatów dotyczyło województwa {esc(woj)} '
+            + f'<p class="lead">{n_komunikaty(len(recs))} dotyczyło województwa {esc(woj)} '
             "(w tym alerty ogólnopolskie).</p>"
             + "".join(blocks)
         )
@@ -523,8 +555,8 @@ class Hist:
             {"@type": "CollectionPage", "name": f"Alerty RCB {woj}", "url": SITE + path, "inLanguage": "pl"},
         ]}
         self.add(f"historia/wojewodztwo/{slug}/index.html", page_shell(
-            path=path, title=f"Alerty RCB {woj}: {len(recs)} komunikatów | Alerty RCB",
-            desc=f"Historia alertów RCB dla województwa {woj}: {len(recs)} komunikatów.",
+            path=path, title=f"Alerty RCB {woj}: {n_komunikaty(len(recs))} | Alerty RCB",
+            desc=f"Historia alertów RCB dla województwa {woj}: {n_komunikaty(len(recs))}.",
             body=body, jsonld=ld,
         ))
 

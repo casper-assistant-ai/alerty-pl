@@ -34,6 +34,9 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pl_text import miejsca, plural_pl, ulice
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 OUT = DOCS / "schrony"
@@ -80,30 +83,6 @@ WOJ_LOC = {
     "warmińsko-mazurskie": "warmińsko-mazurskim", "wielkopolskie": "wielkopolskim",
     "zachodniopomorskie": "zachodniopomorskim",
 }
-# Locative of the 66 cities with powiat rights, plus a few large towns.
-CITY_LOC = {
-    "Warszawa": "Warszawie", "Kraków": "Krakowie", "Łódź": "Łodzi", "Wrocław": "Wrocławiu",
-    "Poznań": "Poznaniu", "Gdańsk": "Gdańsku", "Szczecin": "Szczecinie", "Bydgoszcz": "Bydgoszczy",
-    "Lublin": "Lublinie", "Białystok": "Białymstoku", "Katowice": "Katowicach", "Gdynia": "Gdyni",
-    "Częstochowa": "Częstochowie", "Radom": "Radomiu", "Sosnowiec": "Sosnowcu", "Toruń": "Toruniu",
-    "Kielce": "Kielcach", "Rzeszów": "Rzeszowie", "Gliwice": "Gliwicach", "Zabrze": "Zabrzu",
-    "Olsztyn": "Olsztynie", "Bielsko-Biała": "Bielsku-Białej", "Bytom": "Bytomiu",
-    "Zielona Góra": "Zielonej Górze", "Rybnik": "Rybniku", "Ruda Śląska": "Rudzie Śląskiej",
-    "Tychy": "Tychach", "Dąbrowa Górnicza": "Dąbrowie Górniczej", "Płock": "Płocku",
-    "Elbląg": "Elblągu", "Opole": "Opolu", "Gorzów Wielkopolski": "Gorzowie Wielkopolskim",
-    "Wałbrzych": "Wałbrzychu", "Włocławek": "Włocławku", "Tarnów": "Tarnowie",
-    "Chorzów": "Chorzowie", "Koszalin": "Koszalinie", "Kalisz": "Kaliszu", "Legnica": "Legnicy",
-    "Grudziądz": "Grudziądzu", "Słupsk": "Słupsku", "Jaworzno": "Jaworznie",
-    "Jastrzębie-Zdrój": "Jastrzębiu-Zdroju", "Jelenia Góra": "Jeleniej Górze",
-    "Nowy Sącz": "Nowym Sączu", "Konin": "Koninie", "Piotrków Trybunalski": "Piotrkowie Trybunalskim",
-    "Siedlce": "Siedlcach", "Mysłowice": "Mysłowicach", "Piła": "Pile",
-    "Siemianowice Śląskie": "Siemianowicach Śląskich", "Suwałki": "Suwałkach", "Chełm": "Chełmie",
-    "Przemyśl": "Przemyślu", "Zamość": "Zamościu", "Leszno": "Lesznie", "Łomża": "Łomży",
-    "Żory": "Żorach", "Tarnobrzeg": "Tarnobrzegu", "Biała Podlaska": "Białej Podlaskiej",
-    "Krosno": "Krośnie", "Ostrołęka": "Ostrołęce", "Piekary Śląskie": "Piekarach Śląskich",
-    "Skierniewice": "Skierniewicach", "Sopot": "Sopocie", "Świnoujście": "Świnoujściu",
-    "Świętochłowice": "Świętochłowicach", "Stargard": "Stargardzie",
-}
 DISTRICT_CITIES = {"Warszawa", "Łódź", "Poznań", "Kraków"}
 PREFIX = re.compile(
     r"^(ulica|ul\.|al\.|aleja|aleje|alei|pl\.|plac|placu|os\.|osiedle|osiedlu|rynek|rondo|bulwar|trakt|pasaż)\s*",
@@ -140,30 +119,28 @@ def title_case_place(name: str) -> str:
     return name
 
 
-def locative(name: str) -> str:
-    if name in CITY_LOC:
-        return CITY_LOC[name]
-    if name.endswith("a") and not name.endswith("ia"):
-        return name[:-1] + "ie" if not name.endswith("ga") else name[:-1] + "dze"
-    if name.endswith("ów"):
-        return name[:-2] + "owie"
-    if name.endswith("ń"):
-        return name[:-1] + "niu"
-    return name
-
-
-def street_locative(name: str) -> str:
-    low = name.lower()
-    for src, dst in (("ska", "skiej"), ("cka", "ckiej"), ("dzka", "dzkiej"),
-                     ("owa", "owej"), ("na", "nej")):
-        if low.endswith(src) and len(name) > len(src) + 1:
-            return name[: -len(src)] + dst
-    return name
+def display_addr(rec: dict) -> str:
+    """Show the city with its district: '…, Warszawa-Mokotów'."""
+    addr = rec.get("addr") or ""
+    place = rec.get("place") or ""
+    district = rec.get("district") or ""
+    if not district or not place:
+        return addr
+    tail = addr.rsplit(",", 1)[-1].strip() if "," in addr else ""
+    wanted = f"{place}-{district}"
+    if tail.casefold() in {district.casefold(), wanted.casefold(), f"{place} {district}".casefold()}:
+        head = addr.rsplit(",", 1)[0].strip()
+        return f"{head}, {wanted}"
+    return addr
 
 
 def fmt_date(iso: str) -> str:
     y, m, d = iso.split("-")
     return f"{d}.{m}.{y}"
+
+
+def n_punkty(n: int) -> str:
+    return f"{fmt_int(n)} {plural_pl(n, 'punkt', 'punkty', 'punktów')} schronienia"
 
 
 def fmt_int(n: int) -> str:
@@ -512,7 +489,7 @@ class Builder:
 
     def point_link(self, r: dict, street_pages: dict | None = None) -> str:
         href = self.point_href(r, street_pages)
-        label = esc(r["addr"])
+        label = esc(display_addr(r))
         return f'<a href="{esc(href)}">{label}</a>' if href else label
 
     def build_urls(self) -> None:
@@ -641,8 +618,8 @@ class Builder:
         body = (
             crumbs([("Alerty RCB", "/"), ("Schrony", "")])
             + "<h1>Punkty schronienia w Polsce</h1>"
-            + f'<p class="lead">Rejestr Państwowej Straży Pożarnej obejmuje {fmt_int(len(self.rows))} '
-            "punktów schronienia. Poniżej województwa i największe miejscowości. "
+            + f'<p class="lead">Rejestr Państwowej Straży Pożarnej obejmuje {n_punkty(len(self.rows))}. '
+            "Poniżej województwa i największe miejscowości. "
             'Interaktywna mapa całego kraju: <a href="/schrony.html">schrony na mapie</a>.</p>'
             + f'<p class="meta-line">Stan danych: {fmt_date(DATA_DATE)}.</p>'
             + "<h2>Województwa</h2><ul>" + "".join(items) + "</ul>"
@@ -688,7 +665,7 @@ class Builder:
             crumbs([("Alerty RCB", "/"), ("Schrony", "/schrony/"), (woj, "")])
             + f"<h1>Punkty schronienia w województwie {esc(WOJ_LOC.get(woj, woj))}</h1>"
             + f'<p class="lead">W województwie {esc(WOJ_LOC.get(woj, woj))} rejestr PSP podaje '
-            f"{fmt_int(n)} punktów schronienia w {fmt_int(len(keys))} miejscowościach.</p>"
+            f"{n_punkty(n)} w {fmt_int(len(keys))} miejscowościach.</p>"
             + f'<p class="meta-line">Stan danych: {fmt_date(DATA_DATE)}.</p>'
             + "<h2>Miejscowości</h2><ul class=\"cols\">" + "".join(lis) + "</ul>"
         )
@@ -721,12 +698,11 @@ class Builder:
         share = (100 * n / woj_n) if woj_n else 0
         lat = sum(r["lat"] for r in recs) / n
         lon = sum(r["lon"] for r in recs) / n
-        loc = locative(place)
         intro = (
-            f"W {loc} rejestr PSP podaje {fmt_int(n)} punktów schronienia: "
+            f"{place}: rejestr PSP podaje {n_punkty(n)}: "
             f"{fmt_int(c)} całodobowych, {fmt_int(d)} w określonych godzinach i "
-            f"{fmt_int(req)} na żądanie. Na stronach ulic jest {fmt_int(len(street_pages))} "
-            f"ulic z co najmniej dwoma punktami. To {share:.1f}% punktów województwa "
+            f"{fmt_int(req)} na żądanie. Strony ulic obejmują {ulice(len(street_pages))} "
+            f"z co najmniej dwoma punktami. To {share:.1f}% punktów województwa "
             f"{WOJ_LOC.get(woj, woj)}."
         )
         if districts:
@@ -791,7 +767,7 @@ class Builder:
                 ("Alerty RCB", "/"), ("Schrony", "/schrony/"),
                 (woj, f"/schrony/{WOJ_SLUG[woj]}/"), (place, ""),
             ])
-            + f"<h1>Schrony i punkty schronienia w {esc(loc)}</h1>"
+            + f"<h1>Schrony i punkty schronienia – {esc(place)}</h1>"
             + f'<p class="lead">{esc(intro)}</p>'
             + f'<p class="meta-line">Stan danych: {fmt_date(DATA_DATE)}. '
             f'<a href="/schrony.html?lat={lat:.5f}&lon={lon:.5f}">Mapa schronów</a> · '
@@ -819,13 +795,13 @@ class Builder:
                 (woj, f"{SITE}/schrony/{WOJ_SLUG[woj]}/"),
                 (place, f"{SITE}/schrony/{pslug}/"),
             ]),
-            {"@type": "CollectionPage", "name": f"Punkty schronienia w {loc}",
+            {"@type": "CollectionPage", "name": f"Punkty schronienia – {place}",
              "url": f"{SITE}/schrony/{pslug}/", "inLanguage": "pl"},
             {"@type": "ItemList", "itemListElement": item_list[:100]},
         ]}
-        title = f"Schrony w {loc}: {fmt_int(n)} punktów schronienia, adresy i mapa | Alerty RCB"
+        title = f"Schrony – {place}: {n_punkty(n)}, adresy i mapa | Alerty RCB"
         desc = (
-            f"Punkty schronienia w {loc} według rejestru PSP: {fmt_int(n)} miejsc, w tym "
+            f"Punkty schronienia – {place}, rejestr PSP: {miejsca(n)}, w tym "
             f"{fmt_int(c)} całodobowych. Lista ulic z adresami, mapa i najbliższe punkty. "
             f"Stan na {fmt_date(DATA_DATE)}."
         )
@@ -867,8 +843,8 @@ class Builder:
         self.write_points(f"schrony/{pslug}/dzielnica-{dslug}/points.json", drecs)
         root = depth_root(f"/schrony/{pslug}/dzielnica-{dslug}/")
         intro = (
-            f"W dzielnicy {dname} w {locative(place)} rejestr PSP podaje {fmt_int(n)} punktów "
-            f"schronienia: {fmt_int(c)} całodobowych, {fmt_int(d)} w określonych godzinach i "
+            f"Dzielnica {dname}, {place}: rejestr PSP podaje {n_punkty(n)}: "
+            f"{fmt_int(c)} całodobowych, {fmt_int(d)} w określonych godzinach i "
             f"{fmt_int(req)} na żądanie."
         )
         body = (
@@ -896,8 +872,8 @@ class Builder:
         ]}
         self.add(f"schrony/{pslug}/dzielnica-{dslug}/index.html", page_shell(
             path=path,
-            title=f"Schrony {place} {dname}: {fmt_int(n)} punktów schronienia | Alerty RCB",
-            desc=f"Punkty schronienia w dzielnicy {dname}, {place}: {fmt_int(n)} miejsc. Stan na {fmt_date(DATA_DATE)}.",
+            title=f"Schrony – {place}-{dname}: {n_punkty(n)} | Alerty RCB",
+            desc=f"Punkty schronienia – {place}-{dname}: {miejsca(n)}. Stan na {fmt_date(DATA_DATE)}.",
             canonical=SITE + path, body=body, jsonld=ld,
         ))
 
@@ -938,10 +914,31 @@ class Builder:
         self.write_points(f"schrony/{pslug}/{sslug}/points.json", group)
         path = f"/schrony/{pslug}/{sslug}/"
         root = depth_root(path)
-        loc_street = street_locative(street)
+        near_bits = []
+        for dist, other in cents[:3]:
+            near_bits.append(
+                f'<a href="/schrony/{pslug}/{kind_prefix(other["kind"])}-{slugify(other["street"])}/">'
+                f"{esc(kind_label(other['kind']))} {esc(other['street'])}</a> ({dist} m)"
+            )
+        districts = sorted({r["district"] for r in group if r["district"]})
+        context = (
+            f"Na tej ulicy: {n_punkty(n)}. "
+            + (f"Najbliższe ulice z punktami: {', '.join(near_bits)}. " if near_bits else "")
+            + (
+                "Dzielnica: "
+                + ", ".join(
+                    f'<a href="/schrony/{pslug}/dzielnica-{slugify(name)}/">{esc(name)}</a>'
+                    for name in districts
+                )
+                + ". "
+                if districts and place in DISTRICT_CITIES
+                else ""
+            )
+            + f'<a href="/schrony/{pslug}/">Wszystkie punkty – {esc(place)}</a>.'
+        )
         intro = (
-            f"Przy {kind_label(kind)} {street} w {locative(place)} rejestr PSP podaje {fmt_int(n)} "
-            f"punktów schronienia (numery: {numbers}). Całodobowych: {fmt_int(c)}, "
+            f"Przy {kind_label(kind)} {street}, {place}, rejestr PSP podaje {n_punkty(n)} "
+            f"(numery: {numbers}). Całodobowych: {fmt_int(c)}, "
             f"w określonych godzinach: {fmt_int(d)}, na żądanie: {fmt_int(req)}."
         )
         body = (
@@ -952,6 +949,7 @@ class Builder:
             ])
             + f"<h1>Punkty schronienia: {esc(kind_label(kind))} {esc(street)}, {esc(place)}</h1>"
             + f'<p class="lead">{esc(intro)}</p>'
+            + f'<p class="lead">{context}</p>'
             + f'<p class="meta-line">Stan danych: {fmt_date(DATA_DATE)}.</p>'
             + map_block(root, lat, lon, 15, "points.json", street)
             + "<h2>Punkty na ulicy</h2><ul>" + items + "</ul>"
@@ -971,8 +969,8 @@ class Builder:
         ]}
         self.add(f"schrony/{pslug}/{sslug}/index.html", page_shell(
             path=path,
-            title=f"Schrony przy {kind_label(kind)} {loc_street}, {place}: {fmt_int(n)} punktów schronienia",
-            desc=f"Punkty schronienia przy {kind_label(kind)} {street}, {place}: {fmt_int(n)} miejsc. "
+            title=f"Schrony przy {kind_label(kind)} {street}, {place}: {n_punkty(n)}",
+            desc=f"Punkty schronienia przy {kind_label(kind)} {street}, {place}: {miejsca(n)}. "
                  f"Stan na {fmt_date(DATA_DATE)}.",
             canonical=SITE + path, body=body, jsonld=ld,
         ))
@@ -1024,8 +1022,8 @@ class Builder:
         h1_place = r["place"]
         body = (
             crumbs(crumb_items)
-            + f"<h1>Punkt schronienia: {esc(r['addr'])}</h1>"
-            + f'<p class="lead">Miejsce ochronne w {esc(locative(h1_place))}, {esc(r["woj"])}. '
+            + f"<h1>Punkt schronienia: {esc(display_addr(r))}</h1>"
+            + f'<p class="lead">Miejsce ochronne – {esc(h1_place)}, {esc(r["woj"])}. '
             f"Dostępność według rejestru: {esc(r['access'])}.</p>"
             + dup
             + "<table><tbody>"
@@ -1063,16 +1061,17 @@ class Builder:
                 (r["place"], f"{SITE}/schrony/{pslug}/" if place_ok else SITE + r["url"]),
                 (r["addr"], SITE + r["url"]),
             ]),
-            {"@type": "CivicStructure", "name": f"Punkt schronienia: {r['addr']}",
+            {"@type": "CivicStructure", "name": f"Punkt schronienia: {display_addr(r)}",
              "identifier": r["id"],
              "address": {"@type": "PostalAddress", "streetAddress": r["addr"],
                          "addressLocality": r["place"], "addressRegion": r["woj"],
                          "addressCountry": "PL"},
              "geo": {"@type": "GeoCoordinates", "latitude": r["lat"], "longitude": r["lon"]}},
         ]}
-        title = f"Punkt schronienia: {r['addr']}{title_extra} | Alerty RCB"
+        shown = display_addr(r)
+        title = f"Punkt schronienia: {shown}{title_extra} | Alerty RCB"
         desc = (
-            f"Punkt schronienia {r['addr']}, {r['place']}. Dostępność: {r['access']}. "
+            f"Punkt schronienia {shown}, {r['place']}. Dostępność: {r['access']}. "
             f"ID {r['id']}. Stan na {fmt_date(DATA_DATE)}."
         )
         rel = path.strip("/") + "/index.html"

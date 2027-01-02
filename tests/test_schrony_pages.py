@@ -7,8 +7,31 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_schrony
 import html_check
+import pl_text
 
 DOCS = ROOT / "docs"
+
+
+class PolishCounts(unittest.TestCase):
+    def test_punkt_and_komunikat_agreement(self):
+        cases = {
+            1: ("punkt", "komunikat"),
+            2: ("punkty", "komunikaty"),
+            4: ("punkty", "komunikaty"),
+            5: ("punktów", "komunikatów"),
+            12: ("punktów", "komunikatów"),
+            14: ("punktów", "komunikatów"),
+            22: ("punkty", "komunikaty"),
+            24: ("punkty", "komunikaty"),
+            25: ("punktów", "komunikatów"),
+            112: ("punktów", "komunikatów"),
+        }
+        for n, (punkt, komunikat) in cases.items():
+            self.assertEqual(pl_text.plural_pl(n, "punkt", "punkty", "punktów"), punkt, n)
+            self.assertEqual(pl_text.plural_pl(n, "komunikat", "komunikaty", "komunikatów"), komunikat, n)
+        self.assertEqual(pl_text.punkty(2), "2 punkty")
+        self.assertEqual(pl_text.komunikaty(4), "4 komunikaty")
+        self.assertEqual(pl_text.komunikaty(24), "24 komunikaty")
 
 
 class AddressParse(unittest.TestCase):
@@ -51,7 +74,8 @@ class GeneratedPages(unittest.TestCase):
         for page in (city, street):
             self.assertIn("schrony-map.js", page)
             self.assertIn("Pokaż mapę", page)
-        self.assertIn("Schrony i punkty schronienia w Warszawie", city)
+        self.assertIn("Schrony i punkty schronienia – Warszawa", city)
+        self.assertIn("Schrony – Warszawa:", city)
         self.assertIn("/schrony/warszawa/dzielnica-mokotow/", city)
 
     def test_single_shelter_place_has_no_place_page(self):
