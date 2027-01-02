@@ -36,6 +36,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **site:** regenerate blog pages and sitemap ([88fe7b0](https://github.com/casper-assistant-ai/alerty-pl/commit/88fe7b0))
 - **site:** regenerate blog pages and sitemap ([3c51c20](https://github.com/casper-assistant-ai/alerty-pl/commit/3c51c20))
 - **site:** regenerate blog pages and sitemap ([120bb5b](https://github.com/casper-assistant-ai/alerty-pl/commit/120bb5b))
 - **site:** regenerate blog pages and sitemap ([de99eed](https://github.com/casper-assistant-ai/alerty-pl/commit/de99eed))
