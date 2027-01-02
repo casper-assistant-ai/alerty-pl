@@ -72,12 +72,24 @@ export async function handleApi(request, env, url) {
     return json(openapi(env.SITE || "https://alerty.klioba.com"), { cache: apiCache(false) });
   }
   if (path === "/api/v1/alerts" || path === "/api/v1/alerts.json") {
-    const body = await blob(db, "alerts.json");
-    return new Response(body || "{}", { headers: {
-      "content-type": "application/json; charset=utf-8",
-      "access-control-allow-origin": "*",
-      "cache-control": "no-store",
-    } });
+    const raw = await blob(db, "alerts.json");
+    const metaRaw = await blob(db, "meta.json");
+    let payload = {};
+    let meta = {};
+    try { if (raw) payload = JSON.parse(raw); } catch { payload = {}; }
+    try { if (metaRaw) meta = JSON.parse(metaRaw); } catch { meta = {}; }
+    const alerts = Array.isArray(payload.alerts) ? payload.alerts : [];
+    return json({
+      source: payload.source || "https://www.gov.pl/web/rcb/komunikaty",
+      parser: payload.parser,
+      alerts,
+      meta: {
+        checked_at: meta.checked_at || null,
+        count: meta.count ?? alerts.length,
+        active: meta.active ?? alerts.filter((a) => a.status === "active").length,
+        live: true,
+      },
+    }, { cache: "no-store" });
   }
   if (path === "/api/v1/meta") {
     const body = await blob(db, "meta.json");

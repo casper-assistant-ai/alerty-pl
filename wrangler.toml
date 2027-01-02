@@ -23,6 +23,12 @@ database_id = "00000000-0000-4000-8000-000000000001"
 [vars]
 SITE = "https://alerty.klioba.com"
 WORKER_POLL_GOV = "0"
+EMAIL_FROM = "alerty@klioba.com"
+
+# Optional. Needs Email Sending onboarded on klioba.com. Until then the Worker
+# can send with the old Azure Communication Services secrets ACS_CONNECTION and ACS_SENDER.
+# [[send_email]]
+# name = "EMAIL"
 
 [triggers]
 crons = ["* * * * *"]

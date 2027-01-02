@@ -36,6 +36,47 @@ async function readJson(request) {
   return JSON.parse(text || "{}");
 }
 
+function acsParts(conn) {
+  const out = {};
+  for (const part of String(conn || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+  }
+  return out;
+}
+
+async function sendAcs(env, to, subject, text, html) {
+  const parts = acsParts(env.ACS_CONNECTION);
+  const endpoint = (parts.endpoint || "").replace(/\/$/, "");
+  const keyB64 = parts.accesskey;
+  if (!endpoint || !keyB64 || !env.ACS_SENDER) return false;
+  const body = JSON.stringify({
+    senderAddress: env.ACS_SENDER,
+    content: { subject, plainText: text, html },
+    recipients: { to: [{ address: to }] },
+  });
+  const date = new Date().toUTCString();
+  const host = new URL(endpoint).host;
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  const contentHash = btoa(String.fromCharCode(...new Uint8Array(hash)));
+  const path = "/emails:send?api-version=2023-03-31";
+  const stringToSign = `POST\n${path}\n${date};${host};${contentHash}`;
+  const rawKey = Uint8Array.from(atob(keyB64), (c) => c.charCodeAt(0));
+  const cryptoKey = await crypto.subtle.importKey("raw", rawKey, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(stringToSign)))));
+  const r = await fetch(endpoint + path, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-ms-date": date,
+      "x-ms-content-sha256": contentHash,
+      authorization: `HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=${sig}`,
+    },
+    body,
+  });
+  return r.ok || r.status === 202;
+}
+
 async function sendMail(env, to, subject, text, html) {
   if (env.EMAIL && env.EMAIL_FROM) {
     await env.EMAIL.send({
@@ -47,7 +88,7 @@ async function sendMail(env, to, subject, text, html) {
     });
     return true;
   }
-  return false;
+  return sendAcs(env, to, subject, text, html);
 }
 
 async function tg(env, method, payload) {
@@ -74,7 +115,7 @@ export async function handleNotify(request, env, url) {
     return json({
       vapid_public_key: env.VAPID_PUBLIC_KEY || null,
       telegram_bot: bot,
-      email: !!(env.EMAIL && env.EMAIL_FROM),
+      email: !!(env.EMAIL && env.EMAIL_FROM) || !!(env.ACS_CONNECTION && env.ACS_SENDER),
       poll_seconds: 20,
     });
   }
