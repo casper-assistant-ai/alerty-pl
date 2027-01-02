@@ -1,106 +1,128 @@
 name: Worker cutover
 
-# Owner-approved cutover. Does not make the repository private and does not
-# delete Azure resources. Subscriber rows are never printed or uploaded.
+# Two stages. A merge to main that changes .github/cutover/stage starts the
+# stage named in that file (preflight or cutover). workflow_dispatch is kept.
+# Subscriber rows and secret values are never printed or uploaded.
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Type cutover to run the migration"
+        description: "preflight or cutover"
         required: true
+        type: choice
+        options: [preflight, cutover]
+  push:
+    branches: [main]
+    paths:
+      - .github/cutover/stage
 
 permissions:
   contents: read
   id-token: write
+  actions: read
 
 jobs:
-  d1:
-    if: github.event.inputs.confirm == 'cutover'
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     outputs:
-      database_id: ${{ steps.db.outputs.database_id }}
+      stage: ${{ steps.pick.outputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            stage=$CONFIRM
+          else
+            stage=$(tr -d '[:space:]' < .github/cutover/stage)
+          fi
+          case "$stage" in preflight|cutover) ;; *) echo "stage must be preflight or cutover"; exit 1 ;; esac
+          if [ "$stage" = cutover ]; then
+            ok=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/worker-cutover.yml/runs?status=success&per_page=20" \
+              --jq '[.workflow_runs[] | select(.head_branch=="main")] | .[0].head_sha // empty')
+            test -n "$ok"
+            prev=$(gh api "repos/${GITHUB_REPOSITORY}/contents/.github/cutover/stage?ref=$ok" --jq .content | base64 -d | tr -d '[:space:]')
+            test "$prev" = preflight
+          fi
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          echo "stage $stage"
+
+  d1:
+    needs: gate
+    if: needs.gate.outputs.stage == 'preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Create D1, apply schema, load data
-        id: db
+      - name: Apply schema and load data
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
-          existing=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=alerty-klioba" \
-            | python3 -c 'import json,sys; rows=json.load(sys.stdin).get("result") or []; print(next((r["uuid"] for r in rows if r.get("name")=="alerty-klioba"), ""))')
-          if [ -z "$existing" ]; then
-            existing=$(curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-              --data '{"name":"alerty-klioba"}' \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["uuid"])')
-          fi
-          echo "database_id=$existing" >> "$GITHUB_OUTPUT"
-          echo "D1 alerty-klioba id $existing"
-          sed -i "s/database_id = \".*\"/database_id = \"$existing\"/" wrangler.toml
+          grep -q '48d9ebd4-865c-49b9-b534-7455856a0919' wrangler.toml
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
           rm -f /tmp/alerty.sql /tmp/alerty.sqlite
 
   deploy:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: d1
+    needs: [gate, d1]
+    if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      preview: ${{ steps.up.outputs.preview }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Deploy Worker on workers.dev first
+      - name: Deploy to workers.dev only
+        id: up
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DATABASE_ID: ${{ needs.d1.outputs.database_id }}
         run: |
           set -euo pipefail
           python3 -I scripts/pack_assets.py
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("wrangler.toml")
-          text = p.read_text()
-          text = text.replace("00000000-0000-4000-8000-000000000001", __import__("os").environ["DATABASE_ID"])
-          # First deploy must not take the hostname off GitHub Pages.
-          text = text.split("# Activated only on deploy.")[0]
+          text = Path("wrangler.toml").read_text().split("# Activated only on deploy.")[0]
+          if "workers_dev" not in text:
+              text += "\nworkers_dev = true\n"
           Path("/tmp/wrangler.preview.toml").write_text(text)
           PY
           npx --yes wrangler@4 deploy --config /tmp/wrangler.preview.toml
-          npx --yes wrangler@4 triggers deploy --config /tmp/wrangler.preview.toml || true
+          sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+          echo "preview=https://alerty-klioba.${sub}.workers.dev" >> "$GITHUB_OUTPUT"
+          echo "preview https://alerty-klioba.${sub}.workers.dev"
 
   secrets:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: deploy
+    needs: [gate, deploy]
+    if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      ingest_secret: ${{ steps.put.outputs.ingest_secret }}
-      webhook_secret: ${{ steps.put.outputs.webhook_secret }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: 4e6da18d-1d81-42f0-b194-f34f1e307586
+          tenant-id: 145d7a16-c3f1-4983-b9ce-18a89fb10bad
+          subscription-id: 7ed92364-894a-464d-86db-338e22631a35
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Put Worker secrets from Key Vault
-        id: put
+      - name: Put notification secrets from Key Vault
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -110,39 +132,19 @@ jobs:
           client=$(az account show --query user.name -o tsv)
           oid=$(az ad sp show --id "$client" --query id -o tsv)
           az keyvault set-policy -n alertycao-casper -g casper-rg --object-id "$oid" --secret-permissions get list -o none
-          put() {
-            local name=$1
-            npx --yes wrangler@4 secret put "$name" --name alerty-klioba
-          }
-          vault() {
-            local want=$1
-            az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv \
-              | python3 -c 'import sys; want=sys.argv[1].lower().replace("_","-"); names=[n.strip() for n in sys.stdin if n.strip()]; hit=next((n for n in names if n.lower().replace("_","-")==want or n.lower().replace("_","-").endswith(want)), ""); print(hit)' "$want"
-          }
-          show() {
-            local name
-            name=$(vault "$1")
-            test -n "$name"
-            az keyvault secret show --vault-name alertycao-casper -n "$name" --query value -o tsv
-          }
+          put() { npx --yes wrangler@4 secret put "$1" --name alerty-klioba; }
+          show() { az keyvault secret show --vault-name alertycao-casper -n "$1" --query value -o tsv; }
           show alerty-tg-token | put TELEGRAM_BOT_TOKEN
           show alerty-vapid-public | put VAPID_PUBLIC_KEY
           show alerty-vapid-private | put VAPID_PRIVATE_KEY
           show alerty-admin-token | put ADMIN_TOKEN
           show alerty-acs-connection | put ACS_CONNECTION
           show alerty-acs-sender | put ACS_SENDER
-          ingest=$(openssl rand -hex 32)
-          hook=$(openssl rand -hex 32)
-          echo "::add-mask::$ingest"
-          echo "::add-mask::$hook"
-          printf '%s' "$ingest" | put INGEST_SECRET
-          printf '%s' "$hook" | put TELEGRAM_WEBHOOK_SECRET
-          echo "ingest_secret=$ingest" >> "$GITHUB_OUTPUT"
-          echo "webhook_secret=$hook" >> "$GITHUB_OUTPUT"
+          echo "notification secrets stored"
 
   subscribers:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: d1
+    needs: [gate, d1]
+    if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -152,9 +154,9 @@ jobs:
           node-version: 22
       - uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: 4e6da18d-1d81-42f0-b194-f34f1e307586
+          tenant-id: 145d7a16-c3f1-4983-b9ce-18a89fb10bad
+          subscription-id: 7ed92364-894a-464d-86db-338e22631a35
       - name: Import subscribers without logging rows
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -164,14 +166,15 @@ jobs:
           umask 077
           RG=casper-rg
           VM=alerty-cao
+          SA=
           cleanup() {
             rm -rf /tmp/alerty-subs
+            if [ -n "${SA}" ]; then az storage account delete -g "$RG" -n "$SA" --yes -o none || true; fi
             az vm deallocate -g "$RG" -n "$VM" -o none || true
           }
           trap cleanup EXIT
           mkdir -p /tmp/alerty-subs
           az vm start -g "$RG" -n "$VM" -o none
-          # Counts only. The database is copied through a short-lived blob, never stdout.
           az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
             "python3 -c 'import sqlite3; db=sqlite3.connect(\"/var/lib/alerty/alerty.db\"); print(\"subs\", db.execute(\"select count(*) from subs\").fetchone()[0])'" \
             --query 'value[0].message' -o tsv | sed -n 's/.*subs /subs /p' | head -1
@@ -187,37 +190,126 @@ jobs:
             "curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' --data-binary @/var/lib/alerty/alerty.db 'https://${SA}.blob.core.windows.net/subs/alerty.db?${sas}' >/dev/null && echo uploaded" \
             --query 'value[0].message' -o tsv | grep -q uploaded
           az storage blob download --account-name "$SA" --account-key "$key" -c subs -n alerty.db -f /tmp/alerty-subs/alerty.db -o none
-          az storage account delete -g "$RG" -n "$SA" --yes -o none
           python3 -I scripts/import_subs.py --db /tmp/alerty-subs/alerty.db --sql /tmp/alerty-subs/subs.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/subs.sql
           shred -u /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql || rm -f /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql
 
-  domain:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: [deploy, secrets]
-    runs-on: ubuntu-latest
+  poller:
+    needs: [gate, deploy, secrets]
+    if: needs.gate.outputs.stage == 'preflight'
+    runs-on: [self-hosted, pl-home]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Attach alerty.klioba.com
+      - name: Write INGEST_SECRET and start the poller
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DATABASE_ID: ${{ needs.d1.outputs.database_id }}
+          PREVIEW: ${{ needs.deploy.outputs.preview }}
         run: |
           set -euo pipefail
-          python3 -I scripts/pack_assets.py
+          umask 077
+          ingest=$(openssl rand -hex 32)
+          echo "::add-mask::$ingest"
+          printf '%s' "$ingest" | npx --yes wrangler@4 secret put INGEST_SECRET --name alerty-klioba
+          rm -rf "$HOME/alerty-pl"
+          mkdir -p "$HOME/alerty-pl" "$HOME/.config/systemd/user"
+          tar --exclude .git -cf - . | tar -xf - -C "$HOME/alerty-pl"
+          install -m 600 /dev/null "$HOME/.config/alerty-poller.env"
+          printf 'INGEST_SECRET=%s\nINGEST_URL=%s/internal/ingest\n' "$ingest" "$PREVIEW" > "$HOME/.config/alerty-poller.env"
+          chmod 600 "$HOME/.config/alerty-poller.env"
+          cp deploy/alerty-poller.service "$HOME/.config/systemd/user/alerty-poller.service"
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          systemctl --user daemon-reload
+          systemctl --user enable --now alerty-poller.service
+          systemctl --user is-active alerty-poller.service
+
+  smoke:
+    needs: [gate, deploy, secrets, subscribers, poller]
+    if: needs.gate.outputs.stage == 'preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test workers.dev
+        env:
+          PREVIEW: ${{ needs.deploy.outputs.preview }}
+        run: |
+          set -euo pipefail
+          base=$PREVIEW
+          curl -fsS -o /dev/null -w 'home %{http_code}\n' "$base/"
+          curl -fsS -o /dev/null -w 'shelter %{http_code}\n' "$base/schrony/adamow/"
+          curl -fsS -o /dev/null -w 'blog %{http_code}\n' "$base/blog/co-to-jest-alert-rcb/"
+          curl -fsS "$base/api/v1/alerts" | python3 -c 'import json,sys; j=json.load(sys.stdin); assert isinstance(j.get("alerts"), list); print("alerts", len(j["alerts"]))'
+          curl -fsS -D - -o /dev/null "$base/api/v1/alerts" | tr -d '\r' | grep -i 'cache-control: no-store'
+          curl -fsS -X POST "$base/mcp" -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+            | python3 -c 'import json,sys; names=[t["name"] for t in json.load(sys.stdin)["result"]["tools"]]; print("tools", len(names)); assert "get_current_alerts" in names'
+          curl -fsS -X POST "$base/mcp" -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_current_alerts","arguments":{"limit":1}}}' \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); print("mcp alerts", len(b["result"]["structuredContent"]["alerts"]))'
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/internal/ingest" -d '{}')
+          test "$code" = 403
           python3 - <<PY
-          from pathlib import Path
-          import os
-          text = Path("wrangler.toml").read_text().replace("00000000-0000-4000-8000-000000000001", os.environ["DATABASE_ID"])
-          Path("wrangler.toml").write_text(text)
+          import json, time, urllib.request
+          base = "$base"
+          deadline = time.time() + 90
+          checked = None
+          while time.time() < deadline:
+              with urllib.request.urlopen(base + "/api/v1/meta", timeout=20) as r:
+                  checked = json.load(r).get("checked_at")
+              if checked:
+                  age = time.time() - __import__("datetime").datetime.fromisoformat(checked).timestamp()
+                  print("freshness_s", int(age), "checked_at", checked)
+                  if age < 60:
+                      break
+              time.sleep(5)
+          else:
+              raise SystemExit("freshness stayed older than 60s")
           PY
-          # Custom Domain cannot share the hostname with the Pages CNAME.
+          SITE="$base" python3 -I scripts/notify_e2e.py
+          echo "admin TEST broadcast skipped: POST /api/v1/notify/admin/test sends to every subscriber"
+
+  attach:
+    needs: gate
+    if: needs.gate.outputs.stage == 'cutover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: azure/login@v2
+        with:
+          client-id: 4e6da18d-1d81-42f0-b194-f34f1e307586
+          tenant-id: 145d7a16-c3f1-4983-b9ce-18a89fb10bad
+          subscription-id: 7ed92364-894a-464d-86db-338e22631a35
+      - name: Attach the domain, check it, roll back on failure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
           zone=f28da15a476619cdd2f7738ec48145cc
+          rollback() {
+            echo "rolling back alerty.klioba.com to GitHub Pages"
+            domains=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=alerty.klioba.com" || true)
+            id=$(python3 -c 'import json,sys; rows=json.load(sys.stdin).get("result") or []; print(rows[0]["id"] if rows else "")' <<<"$domains")
+            if [ -n "$id" ]; then
+              curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$id" >/dev/null || true
+            fi
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data '{"type":"CNAME","name":"alerty","content":"casper-assistant-ai.github.io","proxied":true}' \
+              "https://api.cloudflare.com/client/v4/zones/$zone/dns_records" >/dev/null
+          }
+          trap 'rollback' ERR
+          python3 -I scripts/pack_assets.py
           rec=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?name=alerty.klioba.com" \
             | python3 -c 'import json,sys; rows=json.load(sys.stdin).get("result") or []; print(rows[0]["id"] if rows else "")')
@@ -227,72 +319,52 @@ jobs:
             echo "removed the Pages CNAME"
           fi
           npx --yes wrangler@4 deploy
-
-  poller:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: [domain, secrets]
-    runs-on: [self-hosted, pl-home]
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install the poller and write its env file
-        env:
-          INGEST_SECRET: ${{ needs.secrets.outputs.ingest_secret }}
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p "$HOME/.config" "$HOME/alerty-pl"
-          rm -rf "$HOME/alerty-pl"
-          mkdir -p "$HOME/alerty-pl"
-          tar --exclude .git -cf - . | tar -xf - -C "$HOME/alerty-pl"
-          install -m 600 /dev/null "$HOME/.config/alerty-poller.env"
-          printf 'INGEST_SECRET=%s\nINGEST_URL=https://alerty.klioba.com/internal/ingest\n' "$INGEST_SECRET" > "$HOME/.config/alerty-poller.env"
-          chmod 600 "$HOME/.config/alerty-poller.env"
-          mkdir -p "$HOME/.config/systemd/user"
-          cp deploy/alerty-poller.service "$HOME/.config/systemd/user/alerty-poller.service"
-          systemctl --user daemon-reload
-          systemctl --user enable --now alerty-poller.service
-          systemctl --user is-active alerty-poller.service
-
-  verify:
-    if: github.event.inputs.confirm == 'cutover'
-    needs: [domain, poller, subscribers, secrets]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Telegram webhook, TEST alert, and public checks
-        env:
-          HOOK: ${{ needs.secrets.outputs.webhook_secret }}
-        run: |
-          set -euo pipefail
-          name=$(az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv | python3 -c 'import sys; names=[n.strip() for n in sys.stdin if n.strip()]; print(next(n for n in names if "tg-token" in n.lower().replace("_","-") or n.lower().replace("_","-").endswith("tg-token")))')
-          token=$(az keyvault secret show --vault-name alertycao-casper -n "$name" --query value -o tsv)
+          # Live alert paths stay uncached. Other pages keep the existing respect-origin rule.
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones/$zone/rulesets/phases/http_request_cache_settings/entrypoint" \
+            > /tmp/cache-rules.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.load(open("/tmp/cache-rules.json"))["result"]
+          rules = data.get("rules") or []
+          expr = '(http.host eq "alerty.klioba.com" and (starts_with(http.request.uri.path, "/data/") or starts_with(http.request.uri.path, "/events/") or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/mcp") or http.request.uri.path in {"/" "/index.html" "/index.md" "/en/" "/en/index.html" "/uk/" "/uk/index.html"}))'
+          found = False
+          for rule in rules:
+              if rule.get("description") == "alerty: bypass cache for live map pages and data":
+                  rule["expression"] = expr
+                  rule["action_parameters"] = {"cache": False}
+                  found = True
+          if not found:
+              raise SystemExit("cache bypass rule missing")
+          Path("/tmp/cache-put.json").write_text(json.dumps({"rules": rules}))
+          PY
+          curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data @/tmp/cache-put.json \
+            "https://api.cloudflare.com/client/v4/zones/$zone/rulesets/phases/http_request_cache_settings/entrypoint" >/dev/null
+          echo "cache bypass updated"
+          hook=$(openssl rand -hex 32)
+          echo "::add-mask::$hook"
+          printf '%s' "$hook" | npx --yes wrangler@4 secret put TELEGRAM_WEBHOOK_SECRET --name alerty-klioba
+          token=$(az keyvault secret show --vault-name alertycao-casper -n alerty-tg-token --query value -o tsv)
           echo "::add-mask::$token"
-          admin_name=$(az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv | python3 -c 'import sys; names=[n.strip() for n in sys.stdin if n.strip()]; print(next(n for n in names if "admin-token" in n.lower().replace("_","-")))')
-          admin=$(az keyvault secret show --vault-name alertycao-casper -n "$admin_name" --query value -o tsv)
-          echo "::add-mask::$admin"
           curl -fsS -X POST "https://api.telegram.org/bot${token}/setWebhook" \
             --data-urlencode "url=https://alerty.klioba.com/api/v1/notify/telegram/webhook" \
-            --data-urlencode "secret_token=${HOOK}" \
-            | python3 -c 'import json,sys; r=json.load(sys.stdin); print("setWebhook", r.get("ok"), r.get("description"))'
-          curl -fsS "https://api.telegram.org/bot${token}/getWebhookInfo" | python3 -c 'import json,sys; r=json.load(sys.stdin)["result"]; print("webhook", r.get("url"), "pending", r.get("pending_update_count"))'
-          SITE=https://alerty.klioba.com ADMIN_TOKEN="$admin" SEND_TEST=1 python3 -I scripts/notify_e2e.py
-          curl -fsSI https://alerty.klioba.com/ | tr -d '\r' | grep -iE 'HTTP/|cache-control|link:|vary:'
-          curl -fsS -o /dev/null -w 'shelter %{http_code}\n' https://alerty.klioba.com/schrony/adamow/
-          curl -fsS -o /dev/null -w 'blog %{http_code}\n' https://alerty.klioba.com/blog/co-to-jest-alert-rcb/
-          curl -fsS https://alerty.klioba.com/api/v1/meta | python3 -c 'import json,sys; m=json.load(sys.stdin); print("meta", m.get("checked_at"), m.get("active"))'
-          curl -fsS https://alerty.klioba.com/robots.txt | head -5
-          curl -fsS -o /dev/null -w 'sitemap %{http_code}\n' https://alerty.klioba.com/sitemap.xml
-          curl -fsS https://alerty.klioba.com/ | grep -o 'rel="canonical" href="[^"]*"'
-          curl -fsS -X POST https://alerty.klioba.com/mcp -H 'content-type: application/json' \
+            --data-urlencode "secret_token=${hook}" \
+            | python3 -c 'import json,sys; r=json.load(sys.stdin); print("setWebhook", r.get("ok")); assert r.get("ok")'
+          base=https://alerty.klioba.com
+          curl -fsS -o /dev/null -w 'home %{http_code}\n' "$base/"
+          curl -fsS -o /dev/null -w 'shelter %{http_code}\n' "$base/schrony/adamow/"
+          curl -fsS -o /dev/null -w 'blog %{http_code}\n' "$base/blog/co-to-jest-alert-rcb/"
+          curl -fsS "$base/robots.txt" | head -3
+          curl -fsS -o /dev/null -w 'sitemap %{http_code}\n' "$base/sitemap.xml"
+          curl -fsS "$base/" | grep -o 'rel="canonical" href="[^"]*"'
+          curl -fsS "$base/api/v1/meta" | python3 -c 'import json,sys; m=json.load(sys.stdin); print("meta", m.get("checked_at"))'
+          curl -fsS -X POST "$base/mcp" -H 'content-type: application/json' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
             | python3 -c 'import json,sys; names=[t["name"] for t in json.load(sys.stdin)["result"]["tools"]]; print("tools", len(names)); assert "get_current_alerts" in names'
-          curl -fsS -X POST https://alerty.klioba.com/mcp -H 'content-type: application/json' \
-            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_current_alerts","arguments":{"limit":1}}}' \
-            | python3 -c 'import json,sys; b=json.load(sys.stdin); print("alerts", len(b["result"]["structuredContent"]["alerts"]))'
+          curl -fsS -X POST "$base/mcp" -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_data_freshness","arguments":{}}}' \
+            | python3 -c 'import json,sys; print("freshness", json.load(sys.stdin)["result"]["structuredContent"].get("checked_at"))'
+          trap - ERR
+          echo "cutover checks passed"
