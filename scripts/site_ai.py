@@ -15,6 +15,7 @@ import html
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,12 +83,32 @@ def stamp_jsonld(payload: str, stamp: str) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
+class _VisibleText(HTMLParser):
+    """Collect text nodes; skip script and style, including upper-case tags."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in ("script", "style"):
+            self._skip += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data)
+
+
 def visible_text(fragment: str) -> str:
-    text = re.sub(r"<script[\s\S]*?</script>", " ", fragment)
-    text = re.sub(r"<style[\s\S]*?</style>", " ", text)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = html.unescape(text)
-    return re.sub(r"[ \t]+", " ", text).strip()
+    parser = _VisibleText()
+    parser.feed(fragment)
+    parser.close()
+    return re.sub(r"[ \t]+", " ", " ".join(parser.parts)).strip()
 
 
 def homepage_markdown(lang: str, stamp: str) -> str:

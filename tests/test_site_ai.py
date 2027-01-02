@@ -38,6 +38,12 @@ class SiteAi(unittest.TestCase):
         article = (DOCS / "blog/co-to-jest-alert-rcb.md").read_text(encoding="utf-8")
         self.assertIn("title: Co to jest Alert RCB?", article)
 
+    def test_visible_text_drops_script_and_style_in_any_case(self):
+        self.assertEqual(site_ai.visible_text("A <SCRIPT>alert(1)</SCRIPT> B"), "A B")
+        self.assertEqual(site_ai.visible_text("A <ScRiPt type='x'>x</ScRiPt> B"), "A B")
+        self.assertEqual(site_ai.visible_text("A <STYLE>p{}</STYLE> B"), "A B")
+        self.assertNotIn("alert", site_ai.visible_text("<script>alert(1)</script>ok"))
+
     def test_homepage_time_comes_from_meta_checked_at(self):
         stamp = json.loads((DOCS / "data/meta.json").read_text(encoding="utf-8"))["checked_at"]
         html = (DOCS / "index.html").read_text(encoding="utf-8")
