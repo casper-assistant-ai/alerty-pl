@@ -254,15 +254,15 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/internal/ingest" -d '{}')
           test "$code" = 403
           python3 - <<PY
-          import json, time, urllib.request
+          import json, subprocess, time
+          from datetime import datetime
           base = "$base"
           deadline = time.time() + 90
-          checked = None
           while time.time() < deadline:
-              with urllib.request.urlopen(base + "/api/v1/meta", timeout=20) as r:
-                  checked = json.load(r).get("checked_at")
+              raw = subprocess.check_output(["curl", "-fsS", base + "/api/v1/meta"], text=True)
+              checked = json.loads(raw).get("checked_at")
               if checked:
-                  age = time.time() - __import__("datetime").datetime.fromisoformat(checked).timestamp()
+                  age = time.time() - datetime.fromisoformat(checked).timestamp()
                   print("freshness_s", int(age), "checked_at", checked)
                   if age < 60:
                       break
