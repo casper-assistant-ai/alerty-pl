@@ -2,10 +2,20 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.41.0 (2027-01-02)
+
+### feat
+
+- **blog:** publish Alert RCB smog article (#913) ([ed54ce6](https://github.com/casper-assistant-ai/alerty-pl/commit/ed54ce6))
+
+### fix
+
+- **site:** publish saved data when the RCB scrape fails (#958) ([e5b61b0](https://github.com/casper-assistant-ai/alerty-pl/commit/e5b61b0))
 
 ### ci
 
+- **workflows:** pr-fixer: timeout-minutes 30 → 40 (corrected) (#927) ([60fde1c](https://github.com/casper-assistant-ai/alerty-pl/commit/60fde1c))
+- **workflows:** models: nemotron-3-ultra-550b-a55b, nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, step-5 (#908) ([06cc468](https://github.com/casper-assistant-ai/alerty-pl/commit/06cc468))
 - **workflows:** models: nemotron-3-ultra-550b-a55b, nemotron-3.5-super-vl-120b-a12b, step-5-preview, kimi- (#859) ([0cab179](https://github.com/casper-assistant-ai/alerty-pl/commit/0cab179))
 
 ## 1.40.4 (2026-12-31)

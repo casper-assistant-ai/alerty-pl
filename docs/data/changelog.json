@@ -15,11 +15,47 @@
  },
  "releases": [
   {
-   "version": null,
-   "date": "2026-12-31",
-   "time": "2026-12-31T13:41:02Z",
-   "sha": "0cab179",
+   "version": "1.41.0",
+   "date": "2027-01-02",
+   "time": "2027-01-02T10:31:12+01:00",
+   "sha": "e5b61b0",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "publish saved data when the RCB scrape fails (#958)",
+     "sha": "e5b61b0",
+     "date": "2027-01-02",
+     "time": "2027-01-02T10:31:12+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "pr-fixer: timeout-minutes 30 → 40 (corrected) (#927)",
+     "sha": "60fde1c",
+     "date": "2027-01-01",
+     "time": "2027-01-01T16:00:01Z"
+    },
+    {
+     "type": "feat",
+     "scope": "blog",
+     "breaking": false,
+     "text": "publish Alert RCB smog article (#913)",
+     "sha": "ed54ce6",
+     "date": "2027-01-01",
+     "time": "2027-01-01T10:32:08+02:00"
+    },
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "models: nemotron-3-ultra-550b-a55b, nemotron-3.5-super-vl-120b-a12b, glm-5.3-flash, step-5 (#908)",
+     "sha": "06cc468",
+     "date": "2027-01-01",
+     "time": "2027-01-01T06:29:04Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
