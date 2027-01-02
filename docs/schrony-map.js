@@ -27,12 +27,11 @@
   const start = async () => {
     if (started) return;
     started = true;
-    const root = box.getAttribute("data-root") || "";
     box.classList.add("is-on");
     if (btn) btn.hidden = true;
     try {
-      await loadCss(root + "vendor/leaflet/leaflet.css");
-      await loadJs(root + "vendor/leaflet/leaflet.js");
+      await loadCss("/vendor/leaflet/leaflet.css");
+      await loadJs("/vendor/leaflet/leaflet.js");
     } catch (e) {
       box.textContent = "Mapa nie wczytała się. Lista adresów poniżej zostaje dostępna.";
       return;
