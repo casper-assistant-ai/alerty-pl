@@ -191,21 +191,18 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
 <!-- process:start -->
 - Target: at least half of agent output is product work (feat, fix, perf, refactor, test): merged PRs
   on the map, history, analytics, parser, tests or site check; data, reports and docs touch-ups are
-  bookkeeping. Week to 2026-12-30: 6% (4 product PRs merged, 60 docs/chore + reports). Raise it:
-  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-23 → 12-28 (six days),
-  one confirmed cause: gov.pl unreachable from the runners — Update data fails at "Scrape RCB"
-  (`fetch failed`) and holds every builder (parser-doctor nothing to parse, site-fixer/data chores
-  only, docs-keeper data chores, security-fixer reports only); cause unchanged since 12-27 → 12-28,
-  external to the repository; CI's live gov.pl smoke test leaves the issue-worker's open PRs
-  (parser-doctor fixture coverage, failure-ledger recording) unjudged.
+  bookkeeping. Week to 2027-01-01: 9% (7 product PRs merged, 70 docs/chore + reports). Raise it:
+  ≥ 50%, ≥ 4 product PRs a week, no live day without a merge. Failed days: 12-23 → 12-28 (six days, gov.pl
+  unreachable), 12-31 (no product PR), 01-01 (no product PR); confirmed cause: gov.pl unreachable from the
+  runners — Update data fails at "Scrape RCB" (`fetch failed`, ENETUNREACH) and holds every builder;
+  external, unchanged since 12-27, CI's live gov.pl smoke test leaves issue-worker PRs unjudged.
 - Builders: before your own plan, take the oldest open `dev-task` issue that fits your paths and say
   `Closes #<n>` in the PR body; `noop` only when nothing fits and nothing checklist-worthy exists
   (site-fixer and parser-doctor while all is green: a clean bill).
 - Gov.pl hold: while the last Update data run fails on `fetch failed`, hold the PR and say so on the
   issue (two shut PRs are a give-up, #73); a red run leaves parser-doctor nothing to parse.
-- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; the z.ai quota gate is gone
-  (2026-12-13): NIM limits requests per minute now, so a green run of seconds is a crash to read,
-  not a skip.
+- Lost runs are no `noop`: only a run of 5 minutes and more is a noop; NIM limits requests per minute,
+  so a green run of seconds is a crash to read, not a skip.
 - Dev-tasks: at most two open, handed to the issue-worker at once. While two are open, the retro opens
   none and dispatches the issue-worker to the oldest (#513 Leaflet SRI hash → site-designer's paths,
   vendored Leaflet — off-limits to agents, needs Casper; #516 workflow_change.py guard bypass tests
@@ -217,9 +214,8 @@ files (#291 and #310 were shut on a conflict with a PR merged while they were op
   build or fix what it found, so the next retro can turn it into a dev-task. A cause outside the
   repository that the Site check reports 24 h or more goes under «Needs a human look»; the retired
   live service is no cause (the Site check leaves it out since 12-13).
-- Schedule: `process/schedule.json` gains one Monday extra run of issue-worker and parser-doctor so
-  builders retry once gov.pl is back after a `fetch failed` day (max 3 extra runs per agent per
-  week); review at the next retro — remove if two Mondays produce nothing.
+- Schedule: `process/schedule.json` has Monday extra runs of issue-worker and parser-doctor (max 3
+  extra per agent per week); ran first on 12-28, review at next retro — remove if two Mondays produce nothing.
 <!-- process:end -->
 
 ## Learned rules
