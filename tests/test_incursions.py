@@ -123,6 +123,20 @@ class Incursions(unittest.TestCase):
                     self.assertTrue(s["url"].startswith("https://"), s["url"])
                     self.assertTrue(s["title"].strip() and s["publisher"].strip())
 
+    def test_november_2026_three_kh101(self):
+        # the file was written on 22.11.2026 from the first-day briefing (two missiles and a drone);
+        # the prosecutor the same evening named Kh-101 wreckage at all three sites, including Mołodycz
+        e = next(x for x in self.events if x["id"] == "2026-11-20-nowy-lipowiec")
+        self.assertEqual([w["kind"] for w in e["weapons"]], ["missile", "missile", "missile"])
+        places = " ".join(w["end"]["place"] for w in e["weapons"])
+        self.assertIn("Mołodycz", places)
+        self.assertTrue(all("Ch-101" in w["label_pl"] for w in e["weapons"]))
+
+    def test_later_confirmed_cases(self):
+        ids = {e["id"] for e in self.events}
+        self.assertIn("2026-11-23-dorohusk", ids)
+        self.assertIn("2026-12-26-mietkie-kolonia", ids)
+
 
 if __name__ == "__main__":
     unittest.main()
