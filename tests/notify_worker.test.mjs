@@ -60,11 +60,14 @@ test("dispatch sends Telegram, e-mail and Web Push once, and skips a repeat", as
   const calls = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    calls.push(String(url));
-    if (String(url).includes("api.telegram.org")) {
+    const href = String(url);
+    calls.push(href);
+    let host = "";
+    try { host = new URL(href).hostname; } catch { /* not a URL */ }
+    if (host === "api.telegram.org") {
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
-    if (String(url).includes("push.example")) {
+    if (host === "push.example") {
       return { ok: true, status: 201, json: async () => ({}) };
     }
     return realFetch(url, init);
