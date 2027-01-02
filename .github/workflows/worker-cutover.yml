@@ -38,7 +38,7 @@ jobs:
           if [ "$EVENT" = workflow_dispatch ]; then
             stage=$CONFIRM
           else
-            stage=$(tr -d '[:space:]' < .github/cutover/stage)
+            stage=$(awk 'NF && $1 !~ /^#/ {print $1; exit}' .github/cutover/stage)
           fi
           case "$stage" in preflight|cutover) ;; *) echo "stage must be preflight or cutover"; exit 1 ;; esac
           if [ "$stage" = cutover ]; then
@@ -99,9 +99,9 @@ jobs:
           text = Path("wrangler.toml").read_text().split("# Activated only on deploy.")[0]
           if "workers_dev" not in text:
               text += "\nworkers_dev = true\n"
-          Path("/tmp/wrangler.preview.toml").write_text(text)
+          Path("wrangler.preview.toml").write_text(text)
           PY
-          npx --yes wrangler@4 deploy --config /tmp/wrangler.preview.toml
+          npx --yes wrangler@4 deploy --config wrangler.preview.toml
           sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["subdomain"])')
