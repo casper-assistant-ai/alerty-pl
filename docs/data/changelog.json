@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T11:09:28Z",
-   "sha": "730cac3",
+   "time": "2027-01-02T11:36:54Z",
+   "sha": "d40cfe8",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "site-fixer: timeout-minutes 30 → 40 (#967)",
+     "sha": "d40cfe8",
+     "date": "2027-01-02",
+     "time": "2027-01-02T11:36:54Z"
+    },
     {
      "type": "fix",
      "scope": "site",

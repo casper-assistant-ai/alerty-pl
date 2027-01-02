@@ -18,6 +18,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **workflows:** site-fixer: timeout-minutes 30 → 40 (#967) ([d40cfe8](https://github.com/casper-assistant-ai/alerty-pl/commit/d40cfe8))
 - **workflows:** raise Update data timeout to 25 minutes ([0168455](https://github.com/casper-assistant-ai/alerty-pl/commit/0168455))
 
 ## 1.41.0 (2027-01-02)
