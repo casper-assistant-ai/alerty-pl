@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T16:03:58Z",
-   "sha": "bad42e8",
+   "time": "2027-01-02T16:07:39Z",
+   "sha": "de99eed",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "de99eed",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:07:39Z"
+    },
     {
      "type": "chore",
      "scope": "site",
