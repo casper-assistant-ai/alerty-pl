@@ -1,2 +1,2 @@
 preflight
-# retry: deploy the preview config from the repository root
+# rerun after seed-before-deploy and VM stay-off
