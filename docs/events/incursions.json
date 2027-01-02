@@ -1378,8 +1378,8 @@
    "id": "2026-11-20-nowy-lipowiec",
    "date": "2026-11-20",
    "time_local": "06:36",
-   "title_pl": "Dwie rakiety i dron odrzutowy na Lubelszczyźnie i Podkarpaciu",
-   "summary_pl": "W nocy z 19 na 20 listopada Rosja przeprowadziła jeden z największych ataków na Ukrainę: 26 Kalibrów, 72 rakiety Ch-101 i 503 drony. Do granicy zbliżyło się 11 obiektów, trzy weszły w polską przestrzeń powietrzną i spadły. Rakiety Ch-101 Rosja odpaliła z obwodu wołogodzkiego, przeleciały nad Ukrainą. Rakieta Ch-101 spadła na pole w Nowym Lipowcu, druga rakieta prawdopodobnie koło Rudnika nad Sanem, a szczątki prawdopodobnie drona odrzutowego znaleziono w Mołodyczu. Nikt nie został ranny.",
+   "title_pl": "Trzy rakiety Ch-101 na Lubelszczyźnie i Podkarpaciu",
+   "summary_pl": "W nocy z 19 na 20 listopada Rosja przeprowadziła jeden z największych ataków na Ukrainę: 26 Kalibrów, 72 rakiety Ch-101 i 503 drony. Do granicy zbliżyło się 11 obiektów, trzy weszły w polską przestrzeń powietrzną i spadły. 20.11 minister obrony mówił o dwóch rakietach i prawdopodobnym dronie odrzutowym. 22.11 Prokuratura Okręgowa w Lublinie podała, że we wszystkich trzech miejscach, w Nowym Lipowcu, Rudniku i Mołodyczu, znaleziono szczątki pocisków manewrujących Ch-101, wyprodukowanych w IV kwartale 2026 r. w Dubnej w obwodzie moskiewskim. Nikt nie został ranny.",
    "weapons": [
     {
      "kind": "missile",
@@ -1422,7 +1422,7 @@
     },
     {
      "kind": "missile",
-     "label_pl": "rakieta (prawdopodobnie)",
+     "label_pl": "rakieta manewrująca Ch-101",
      "count": 1,
      "from": "Russia",
      "path": [
@@ -1460,21 +1460,25 @@
      }
     },
     {
-     "kind": "drone",
-     "label_pl": "dron odrzutowy (prawdopodobnie)",
+     "kind": "missile",
+     "label_pl": "rakieta manewrująca Ch-101",
      "count": 1,
      "from": "Russia",
      "path": [
       [
-       51.73,
-       36.19
+       59.2,
+       39.9
       ],
       [
-       49.98,
-       23.7
+       51.3,
+       34.6
       ],
       [
-       50.08,
+       50.12,
+       23.95
+      ],
+      [
+       50.18,
        23.15
       ],
       [
@@ -1483,20 +1487,20 @@
       ]
      ],
      "end": {
-      "type": "debris",
+      "type": "crash",
       "place": "Mołodycz (gm. Wiązownica, pow. jarosławski)",
       "lat": 50.1585,
       "lon": 22.8318
      },
      "via": "Ukraine",
      "launch": {
-      "area_pl": "Rosja, obwód kurski (jeden z rejonów startu dronów wg Sił Powietrznych Ukrainy)",
-      "certain": false
+      "area_pl": "Rosja, obwód wołogodzki (Siły Powietrzne Ukrainy)",
+      "certain": true
      }
     }
    ],
    "points": [],
-   "route_note_pl": "Start: rakiety z obwodu wołogodzkiego (Siły Powietrzne Ukrainy); punkt wejścia nad Ukrainę (obwód sumski) jest umowny. Dron: Siły Powietrzne podały kilka rejonów startu dronów (Orzeł, Kursk, Millerowo, Primorsko-Achtarsk i tereny okupowane); start w obwodzie kurskim jest umowny. Wojsko podało tylko, że obiekty weszły w przestrzeń RP znad Ukrainy, oraz miejsca upadku. Rudnik nad Sanem i dron w Mołodyczu to wstępne ustalenia ministra obrony; prokuratura 20.11 potwierdziła upadek w Nowym Lipowcu.",
+   "route_note_pl": "Start: rakiety z obwodu wołogodzkiego (Siły Powietrzne Ukrainy); punkt wejścia nad Ukrainę (obwód sumski) jest umowny. Wojsko podało, że obiekty weszły w przestrzeń RP znad Ukrainy, oraz miejsca upadku. Współrzędne to miejscowości, nie opublikowane punkty uderzenia. 20.11 Mołodycz opisano jako prawdopodobny dron; 22.11 prokuratura potwierdziła Ch-101 we wszystkich trzech miejscach.",
    "sources": [
     {
      "title": "Dwie rakiety i dron. Kosiniak-Kamysz zdradza, co spadło na terytorium Polski",
@@ -1587,6 +1591,198 @@
      "publisher": "Слово і діло",
      "url": "https://www.slovoidilo.ua/2026/11/20/novyna/bezpeka/syly-ppo-vnochi-zneshkodyly-82-rakety-ta-380-rosijskyx-droniv-detali-ataky",
      "date": "2026-11-20"
+    },
+    {
+     "title": "Trzy rosyjskie pociski Ch-101 spadły w Polsce. Nowe ustalenia prokuratury",
+     "publisher": "Rzeczpospolita",
+     "url": "https://www.rp.pl/sluzby/art45525381-trzy-rosyjskie-pociski-ch-101-spadly-w-polsce-nowe-ustalenia-prokuratury",
+     "date": "2026-11-22"
+    },
+    {
+     "title": "Podsumowanie dotychczasowych czynności oraz zamierzenia śledztwa w sprawie ujawnienia szczątków pocisków manewrujących Ch-101",
+     "publisher": "Prokuratura Okręgowa w Lublinie (gov.pl)",
+     "url": "https://www.gov.pl/web/po-lublin/podsumowanie-dotychczasowych-czynnosci-oraz-zamierzenia-sledztwa-w-sprawie-ujawnienia-szczatkow-pociskow-manewrujacych-ch-101",
+     "date": "2026-11-23"
+    },
+    {
+     "title": "Poland confirms three objects that struck its territory were all Russian missiles",
+     "publisher": "Notes from Poland",
+     "url": "https://notesfrompoland.com/2026/11/23/poland-confirms-three-objects-that-struck-its-territory-were-all-russian-missiles/",
+     "date": "2026-11-23"
+    },
+    {
+     "title": "North Atlantic Council emergency meeting convened on the initiative of Poland",
+     "publisher": "Poland in NATO (gov.pl)",
+     "url": "https://www.gov.pl/web/nato-en/north-atlantic-council-emergency-meeting-initiated-by-poland",
+     "date": "2026-11-23"
+    }
+   ]
+  },
+  {
+   "id": "2026-11-23-dorohusk",
+   "date": "2026-11-23",
+   "time_local": null,
+   "title_pl": "Rosyjski dron odrzutowy nad Lubelszczyzną (rejon Dorohuska)",
+   "summary_pl": "Wieczorem 23.11.2026, podczas rosyjskiego ataku na zachodnią Ukrainę, rosyjski bezzałogowy statek powietrzny naruszył polską przestrzeń w rejonie Dorohuska. Według źródeł PAP zbliżonych do MON był to dron odrzutowy, najprawdopodobniej Gierań-5 z aparaturą obserwacyjną. Wleciał ok. 20 km w głąb kraju, zatoczył pętlę w stronę Chełma i po kilku–kilkunastu minutach wrócił nad Ukrainę. DORSZ śledziło obiekt, wydało zgodę na zestrzelenie, ale po zwrocie na wschód wstrzymało użycie uzbrojenia ze względu na ryzyko dla ludności. Nic nie spadło, nikt nie ucierpiał.",
+   "weapons": [
+    {
+     "kind": "drone",
+     "label_pl": "rosyjski dron odrzutowy, najprawdopodobniej Gierań-5",
+     "count": 1,
+     "from": "Russia",
+     "path": [
+      [
+       51.73,
+       36.19
+      ],
+      [
+       51.2,
+       24.4
+      ],
+      [
+       51.16,
+       23.8
+      ],
+      [
+       51.15,
+       23.55
+      ],
+      [
+       51.16,
+       23.9
+      ]
+     ],
+     "end": {
+      "type": "left_airspace",
+      "place": "granica z Ukrainą, rejon Dorohuska (miejsce wylotu niepodane)",
+      "lat": 51.16,
+      "lon": 23.9
+     },
+     "via": "Ukraine",
+     "launch": {
+      "area_pl": "Rosja (rejon startu nieujawniony)",
+      "certain": false
+     }
+    }
+   ],
+   "points": [],
+   "route_note_pl": "DORSZ: krótkotrwałe naruszenie przez rosyjski bezzałogowiec, obiekt śledzony na całej trasie. PAP: wlot w okolicy Dorohuska. Relacje mediów: ok. 20 km w głąb, pętla w stronę Chełma, powrót nad Ukrainę; czas w polskiej przestrzeni podawano jako kilka minut albo 8-10 minut. Kształt pętli jest schematyczny. Rejon startu nie został podany; punkt startu jest umowny (w Rosji, na wschód od Ukrainy).",
+   "sources": [
+    {
+     "title": "Komunikat prasowy: krótkotrwałe naruszenie przestrzeni przez rosyjski bezzałogowy statek powietrzny",
+     "publisher": "Dowództwo Operacyjne RSZ",
+     "url": "https://www.wojsko-polskie.pl/dorsz/articles/aktualnosci-w/4-komunikat-prasowy/",
+     "date": "2026-11-23"
+    },
+    {
+     "title": "Rosyjski dron w polskiej przestrzeni. Komunikat wojska",
+     "publisher": "Polsat News",
+     "url": "https://www.polsatnews.pl/wiadomosc/2026-11-23/rosyjski-dron-w-polskiej-przestrzeni-komunikat-wojska/",
+     "date": "2026-11-23"
+    },
+    {
+     "title": "NATO to send surveillance aircraft to Poland after Russian missile strikes",
+     "publisher": "Notes from Poland",
+     "url": "https://notesfrompoland.com/2026/11/24/nato-to-send-surveillance-aircraft-to-poland-after-russian-missile-strikes/",
+     "date": "2026-11-24"
+    },
+    {
+     "title": "Rosyjski dron nad Lubelszczyzną. Presja ze wschodu nie maleje",
+     "publisher": "Wirtualna Polska",
+     "url": "https://wiadomosci.wp.pl/rosyjski-dron-nad-lubelszczyzna-presja-ze-wschodu-nie-maleje-7354513186502688a",
+     "date": "2026-11-24"
+    }
+   ]
+  },
+  {
+   "id": "2026-12-26-mietkie-kolonia",
+   "date": "2026-12-26",
+   "time_local": "19:24",
+   "title_pl": "Uzbrojony dron Gierań-5 spadł w Miętkie-Kolonii koło Hrubieszowa",
+   "summary_pl": "26.12.2026 o 19:24 rosyjski bezzałogowiec naruszył polską przestrzeń podczas ataku na Ukrainę. DORSZ podało, że wlot nastąpił najprawdopodobniej na skutek ukraińskich środków walki radioelektronicznej. Obiekt przebywał nad Polską ok. 2,5 minuty, pokonał ok. 20 km i spadł w Miętkie-Kolonii, ok. 13 km na południe od Hrubieszowa. Wybuch uszkodził szyby w trzech gospodarstwach; nikt nie ucierpiał. Prokuratura wstępnie rozpoznała dron odrzutowy Gierań-5 z głowicą bojową i wykluczyła Ch-101. Premier Tusk 29.12 potwierdził, że był to rosyjski Gierań-5K Pelargonia, wyprodukowany po 23.11.2026.",
+   "weapons": [
+    {
+     "kind": "drone",
+     "label_pl": "rosyjski dron bojowy Gierań-5K Pelargonia z głowicą bojową",
+     "count": 1,
+     "from": "Russia",
+     "path": [
+      [
+       51.73,
+       36.19
+      ],
+      [
+       50.73,
+       24.16
+      ],
+      [
+       50.76,
+       24.03
+      ],
+      [
+       50.6597,
+       23.8169
+      ]
+     ],
+     "end": {
+      "type": "explosion",
+      "place": "Miętkie-Kolonia (gm. Mircze, pow. hrubieszowski)",
+      "lat": 50.6597,
+      "lon": 23.8169
+     },
+     "via": "Ukraine",
+     "launch": {
+      "area_pl": "Rosja (rejon startu nieujawniony)",
+      "certain": false
+     }
+    }
+   ],
+   "points": [
+    {
+     "type": "explosion",
+     "place": "Miętkie-Kolonia (gm. Mircze, pow. hrubieszowski)",
+     "lat": 50.6597,
+     "lon": 23.8169,
+     "note_pl": "Lej po wybuchu; szyby uszkodzone w trzech gospodarstwach w promieniu ok. 300 m. Współrzędne wsi; dokładnego punktu uderzenia nie opublikowano. Minister obrony: ok. 13 km na południe od Hrubieszowa, ok. 200 m od najbliższych zabudowań."
+    }
+   ],
+   "route_note_pl": "DORSZ: naruszenie o 19:24. Minister obrony: ok. 2 min 30 s i ok. 20 km nad Polską, upadek w Miętkie-Kolonii. Prokuratura: tor ze wschodu na zachód. Relacje OSINT: obiekt nad Wołyniem, przy Nowowołyńsku ok. 19:22. Punkt wlotu i przebieg nad Polską są szacunkowe. Rejon startu nie został podany; punkt startu jest umowny (w Rosji, na wschód od Ukrainy).",
+   "sources": [
+    {
+     "title": "Flying object that crashed in eastern Poland likely a Geran-5 jet drone",
+     "publisher": "PAP",
+     "url": "https://www.pap.pl/en/news/flying-object-crashed-eastern-poland-likely-geran-5-jet-drone",
+     "date": "2026-12-27"
+    },
+    {
+     "title": "Prokuratura zbadała szczątki obiektu z Lubelszczyzny. Wiadomo, co mogło spaść na ziemię",
+     "publisher": "Dziennik Gazeta Prawna (PAP)",
+     "url": "https://www.gazetaprawna.pl/wiadomosci/kraj/artykuly/11422336,dron-w-powiecie-hrubieszowskim-wyniki-ogledzin.html",
+     "date": "2026-12-27"
+    },
+    {
+     "title": "Polskie służby potwierdziły, że pod Hrubieszowem spadł rosyjski dron",
+     "publisher": "Kancelaria Prezesa Rady Ministrów (gov.pl)",
+     "url": "https://www.gov.pl/web/premier/polskie-sluzby-potwierdzily-ze-pod-hrubieszowem-spadl-rosyjski-dron",
+     "date": "2026-12-29"
+    },
+    {
+     "title": "Object that hit Poland likely Russian jet-powered attack drone armed with warhead, say investigators",
+     "publisher": "Notes from Poland",
+     "url": "https://notesfrompoland.com/2026/12/28/object-that-hit-poland-likely-russian-jet-powered-attack-drone-armed-with-warhead-say-investigators/",
+     "date": "2026-12-28"
+    },
+    {
+     "title": "Wybuch, lej i uszkodzenia. Nowe ustalenia po upadku rosyjskiego drona",
+     "publisher": "Radio Lublin",
+     "url": "https://radio.lublin.pl/2026/12/wybuch-lej-i-uszkodzenia-nowe-ustalenia-po-upadku-rosyjskiego-drona/",
+     "date": "2026-12-28"
+    },
+    {
+     "title": "PM Tusk says Poland has confirmed crashed drone was Russian, will send evidence to Moscow",
+     "publisher": "Polskie Radio",
+     "url": "https://www.polskieradio.pl/395/7784/artykul/3768299,pm-tusk-says-poland-has-confirmed-crashed-drone-was-russian-will-send-evidence-to-kremlin",
+     "date": "2026-12-29"
     }
    ]
   }
