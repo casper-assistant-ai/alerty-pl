@@ -24,7 +24,8 @@ def main() -> int:
     ap.add_argument("--sql", required=True)
     a = ap.parse_args()
     src = sqlite3.connect(a.db)
-    lines = ["BEGIN;"]
+    # D1 rejects BEGIN/COMMIT. Each statement is applied on its own.
+    lines = []
     for row in src.execute("SELECT channel, address, data, prefs, token, confirmed, created FROM subs"):
         channel, address, data, prefs, token, confirmed, created = row
         lines.append(
@@ -38,7 +39,6 @@ def main() -> int:
             )
     except sqlite3.OperationalError:
         pass
-    lines.append("COMMIT;")
     Path(a.sql).write_text("\n".join(lines) + "\n", encoding="utf-8")
     n = src.execute("SELECT count(*) FROM subs").fetchone()[0]
     print(f"wrote {a.sql} ({n} subscribers)")

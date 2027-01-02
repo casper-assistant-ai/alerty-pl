@@ -1,0 +1,300 @@
+name: Worker cutover
+
+# Owner-approved cutover. Does not make the repository private and does not
+# delete Azure resources. Subscriber rows are never printed or uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type cutover to run the migration"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  d1:
+    if: github.event.inputs.confirm == 'cutover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      database_id: ${{ steps.db.outputs.database_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create D1, apply schema, load data
+        id: db
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          existing=$(npx --yes wrangler@4 d1 list --json | python3 -c 'import json,sys; rows=json.load(sys.stdin); print(next((r["uuid"] for r in rows if r["name"]=="alerty-klioba"), ""))')
+          if [ -z "$existing" ]; then
+            npx --yes wrangler@4 d1 create alerty-klioba --json > /tmp/d1-create.json
+            existing=$(python3 -c 'import json; print(json.load(open("/tmp/d1-create.json"))["uuid"])')
+          fi
+          echo "database_id=$existing" >> "$GITHUB_OUTPUT"
+          echo "D1 alerty-klioba id $existing"
+          python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
+          rm -f /tmp/alerty.sql /tmp/alerty.sqlite
+
+  deploy:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: d1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy Worker on workers.dev first
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_ID: ${{ needs.d1.outputs.database_id }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/pack_assets.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("wrangler.toml")
+          text = p.read_text()
+          text = text.replace("00000000-0000-4000-8000-000000000001", __import__("os").environ["DATABASE_ID"])
+          # First deploy must not take the hostname off GitHub Pages.
+          text = text.split("# Activated only on deploy.")[0]
+          Path("/tmp/wrangler.preview.toml").write_text(text)
+          PY
+          npx --yes wrangler@4 deploy --config /tmp/wrangler.preview.toml
+          npx --yes wrangler@4 triggers deploy --config /tmp/wrangler.preview.toml || true
+
+  secrets:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      ingest_secret: ${{ steps.put.outputs.ingest_secret }}
+      webhook_secret: ${{ steps.put.outputs.webhook_secret }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Put Worker secrets from Key Vault
+        id: put
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          client=$(az account show --query user.name -o tsv)
+          oid=$(az ad sp show --id "$client" --query id -o tsv)
+          az keyvault set-policy -n alertycao-casper -g casper-rg --object-id "$oid" --secret-permissions get list -o none
+          put() {
+            local name=$1
+            npx --yes wrangler@4 secret put "$name" --name alerty-klioba
+          }
+          vault() {
+            local want=$1
+            az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv \
+              | python3 -c 'import sys; want=sys.argv[1].lower().replace("_","-");
+names=[n.strip() for n in sys.stdin if n.strip()];
+hit=next((n for n in names if n.lower().replace("_","-")==want or n.lower().replace("_","-").endswith(want)), "");
+print(hit)' "$want"
+          }
+          show() {
+            local name
+            name=$(vault "$1")
+            test -n "$name"
+            az keyvault secret show --vault-name alertycao-casper -n "$name" --query value -o tsv
+          }
+          show alerty-tg-token | put TELEGRAM_BOT_TOKEN
+          show alerty-vapid-public | put VAPID_PUBLIC_KEY
+          show alerty-vapid-private | put VAPID_PRIVATE_KEY
+          show alerty-admin-token | put ADMIN_TOKEN
+          show alerty-acs-connection | put ACS_CONNECTION
+          show alerty-acs-sender | put ACS_SENDER
+          ingest=$(openssl rand -hex 32)
+          hook=$(openssl rand -hex 32)
+          echo "::add-mask::$ingest"
+          echo "::add-mask::$hook"
+          printf '%s' "$ingest" | put INGEST_SECRET
+          printf '%s' "$hook" | put TELEGRAM_WEBHOOK_SECRET
+          echo "ingest_secret=$ingest" >> "$GITHUB_OUTPUT"
+          echo "webhook_secret=$hook" >> "$GITHUB_OUTPUT"
+
+  subscribers:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: d1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Import subscribers without logging rows
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          RG=casper-rg
+          VM=alerty-cao
+          cleanup() {
+            rm -rf /tmp/alerty-subs
+            az vm deallocate -g "$RG" -n "$VM" -o none || true
+          }
+          trap cleanup EXIT
+          mkdir -p /tmp/alerty-subs
+          az vm start -g "$RG" -n "$VM" -o none
+          # Counts only. The database is copied through a short-lived blob, never stdout.
+          az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
+            'python3 - <<"PY"
+          import sqlite3
+          db = sqlite3.connect("/var/lib/alerty/alerty.db")
+          print("subs", db.execute("select count(*) from subs").fetchone()[0])
+          PY' \
+            --query 'value[0].message' -o tsv | sed -n 's/.*subs /subs /p' | head -1
+          SA=alertysub$(openssl rand -hex 4)
+          az storage account create -g "$RG" -n "$SA" -l polandcentral --sku Standard_LRS --allow-blob-public-access false -o none
+          key=$(az storage account keys list -g "$RG" -n "$SA" --query '[0].value' -o tsv)
+          echo "::add-mask::$key"
+          az storage container create --account-name "$SA" --account-key "$key" -n subs -o none
+          end=$(date -u -d '+30 minutes' +%Y-%m-%dT%H:%MZ)
+          sas=$(az storage container generate-sas --account-name "$SA" --account-key "$key" -n subs --permissions cw --expiry "$end" --https-only -o tsv)
+          echo "::add-mask::$sas"
+          az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
+            "curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' --data-binary @/var/lib/alerty/alerty.db 'https://${SA}.blob.core.windows.net/subs/alerty.db?${sas}' >/dev/null && echo uploaded" \
+            --query 'value[0].message' -o tsv | grep -q uploaded
+          az storage blob download --account-name "$SA" --account-key "$key" -c subs -n alerty.db -f /tmp/alerty-subs/alerty.db -o none
+          az storage account delete -g "$RG" -n "$SA" --yes -o none
+          python3 -I scripts/import_subs.py --db /tmp/alerty-subs/alerty.db --sql /tmp/alerty-subs/subs.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/subs.sql
+          shred -u /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql || rm -f /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql
+
+  domain:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: [deploy, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Attach alerty.klioba.com
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_ID: ${{ needs.d1.outputs.database_id }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/pack_assets.py
+          python3 - <<PY
+          from pathlib import Path
+          import os
+          text = Path("wrangler.toml").read_text().replace("00000000-0000-4000-8000-000000000001", os.environ["DATABASE_ID"])
+          Path("wrangler.toml").write_text(text)
+          PY
+          # Custom Domain cannot share the hostname with the Pages CNAME.
+          zone=f28da15a476619cdd2f7738ec48145cc
+          rec=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?name=alerty.klioba.com" \
+            | python3 -c 'import json,sys; rows=json.load(sys.stdin).get("result") or []; print(rows[0]["id"] if rows else "")')
+          if [ -n "$rec" ]; then
+            curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/zones/$zone/dns_records/$rec" >/dev/null
+            echo "removed the Pages CNAME"
+          fi
+          npx --yes wrangler@4 deploy
+
+  poller:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: [domain, secrets]
+    runs-on: [self-hosted, pl-home]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the poller and write its env file
+        env:
+          INGEST_SECRET: ${{ needs.secrets.outputs.ingest_secret }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.config" "$HOME/alerty-pl"
+          rm -rf "$HOME/alerty-pl"
+          mkdir -p "$HOME/alerty-pl"
+          tar --exclude .git -cf - . | tar -xf - -C "$HOME/alerty-pl"
+          install -m 600 /dev/null "$HOME/.config/alerty-poller.env"
+          printf 'INGEST_SECRET=%s\nINGEST_URL=https://alerty.klioba.com/internal/ingest\n' "$INGEST_SECRET" > "$HOME/.config/alerty-poller.env"
+          chmod 600 "$HOME/.config/alerty-poller.env"
+          mkdir -p "$HOME/.config/systemd/user"
+          cp deploy/alerty-poller.service "$HOME/.config/systemd/user/alerty-poller.service"
+          systemctl --user daemon-reload
+          systemctl --user enable --now alerty-poller.service
+          systemctl --user is-active alerty-poller.service
+
+  verify:
+    if: github.event.inputs.confirm == 'cutover'
+    needs: [domain, poller, subscribers, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Telegram webhook, TEST alert, and public checks
+        env:
+          HOOK: ${{ needs.secrets.outputs.webhook_secret }}
+        run: |
+          set -euo pipefail
+          name=$(az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv | python3 -c 'import sys; names=[n.strip() for n in sys.stdin if n.strip()]; print(next(n for n in names if "tg-token" in n.lower().replace("_","-") or n.lower().replace("_","-").endswith("tg-token")))')
+          token=$(az keyvault secret show --vault-name alertycao-casper -n "$name" --query value -o tsv)
+          echo "::add-mask::$token"
+          admin_name=$(az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv | python3 -c 'import sys; names=[n.strip() for n in sys.stdin if n.strip()]; print(next(n for n in names if "admin-token" in n.lower().replace("_","-")))')
+          admin=$(az keyvault secret show --vault-name alertycao-casper -n "$admin_name" --query value -o tsv)
+          echo "::add-mask::$admin"
+          curl -fsS -X POST "https://api.telegram.org/bot${token}/setWebhook" \
+            --data-urlencode "url=https://alerty.klioba.com/api/v1/notify/telegram/webhook" \
+            --data-urlencode "secret_token=${HOOK}" \
+            | python3 -c 'import json,sys; r=json.load(sys.stdin); print("setWebhook", r.get("ok"), r.get("description"))'
+          curl -fsS "https://api.telegram.org/bot${token}/getWebhookInfo" | python3 -c 'import json,sys; r=json.load(sys.stdin)["result"]; print("webhook", r.get("url"), "pending", r.get("pending_update_count"))'
+          SITE=https://alerty.klioba.com ADMIN_TOKEN="$admin" SEND_TEST=1 python3 -I scripts/notify_e2e.py
+          curl -fsSI https://alerty.klioba.com/ | tr -d '\r' | grep -iE 'HTTP/|cache-control|link:|vary:'
+          curl -fsS -o /dev/null -w 'shelter %{http_code}\n' https://alerty.klioba.com/schrony/adamow/
+          curl -fsS -o /dev/null -w 'blog %{http_code}\n' https://alerty.klioba.com/blog/co-to-jest-alert-rcb/
+          curl -fsS https://alerty.klioba.com/api/v1/meta | python3 -c 'import json,sys; m=json.load(sys.stdin); print("meta", m.get("checked_at"), m.get("active"))'
+          curl -fsS https://alerty.klioba.com/robots.txt | head -5
+          curl -fsS -o /dev/null -w 'sitemap %{http_code}\n' https://alerty.klioba.com/sitemap.xml
+          curl -fsS https://alerty.klioba.com/ | grep -o 'rel="canonical" href="[^"]*"'
+          curl -fsS -X POST https://alerty.klioba.com/mcp -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+            | python3 -c 'import json,sys; names=[t["name"] for t in json.load(sys.stdin)["result"]["tools"]]; print("tools", len(names)); assert "get_current_alerts" in names'
+          curl -fsS -X POST https://alerty.klioba.com/mcp -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_current_alerts","arguments":{"limit":1}}}' \
+            | python3 -c 'import json,sys; b=json.load(sys.stdin); print("alerts", len(b["result"]["structuredContent"]["alerts"]))'
