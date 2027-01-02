@@ -39,10 +39,14 @@ jobs:
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          existing=$(npx --yes wrangler@4 d1 list --json | python3 -c 'import json,sys; rows=json.load(sys.stdin); print(next((r["uuid"] for r in rows if r["name"]=="alerty-klioba"), ""))')
+          existing=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=alerty-klioba" \
+            | python3 -c 'import json,sys; rows=json.load(sys.stdin).get("result") or []; print(next((r["uuid"] for r in rows if r.get("name")=="alerty-klioba"), ""))')
           if [ -z "$existing" ]; then
-            npx --yes wrangler@4 d1 create alerty-klioba --json > /tmp/d1-create.json
-            existing=$(python3 -c 'import json; print(json.load(open("/tmp/d1-create.json"))["uuid"])')
+            existing=$(curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data '{"name":"alerty-klioba"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["uuid"])')
           fi
           echo "database_id=$existing" >> "$GITHUB_OUTPUT"
           echo "D1 alerty-klioba id $existing"
