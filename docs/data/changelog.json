@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T16:07:39Z",
-   "sha": "de99eed",
+   "time": "2027-01-02T16:11:00Z",
+   "sha": "120bb5b",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "120bb5b",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:11:00Z"
+    },
     {
      "type": "chore",
      "scope": "site",
@@ -39,6 +48,15 @@
      "time": "2027-01-02T16:03:58Z"
     },
     {
+     "type": "test",
+     "scope": "site",
+     "breaking": false,
+     "text": "match notification mock hosts by URL hostname",
+     "sha": "e471fc4",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:03:49Z"
+    },
+    {
      "type": "chore",
      "scope": "site",
      "breaking": false,
@@ -48,6 +66,15 @@
      "time": "2027-01-02T16:00:42Z"
     },
     {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "read live alerts from the Worker API on the public host",
+     "sha": "48424f6",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:00:16Z"
+    },
+    {
      "type": "chore",
      "scope": "site",
      "breaking": false,
@@ -55,6 +82,24 @@
      "sha": "262f531",
      "date": "2027-01-02",
      "time": "2027-01-02T15:57:19Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "keep the ESLint ignore list unchanged",
+     "sha": "bab0ed3",
+     "date": "2027-01-02",
+     "time": "2027-01-02T15:56:49Z"
+    },
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "serve alerty.klioba.com from a Cloudflare Worker",
+     "sha": "bf1361b",
+     "date": "2027-01-02",
+     "time": "2027-01-02T15:55:28Z"
     },
     {
      "type": "chore",

@@ -6,18 +6,25 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### feat
 
+- **site:** read live alerts from the Worker API on the public host ([48424f6](https://github.com/casper-assistant-ai/alerty-pl/commit/48424f6))
+- **site:** serve alerty.klioba.com from a Cloudflare Worker ([bf1361b](https://github.com/casper-assistant-ai/alerty-pl/commit/bf1361b))
 - **site:** add shelter page scope flags ([2a38143](https://github.com/casper-assistant-ai/alerty-pl/commit/2a38143))
 - **site:** add shelter and alert-history programmatic pages ([abca362](https://github.com/casper-assistant-ai/alerty-pl/commit/abca362))
 - **site:** add AI-readiness metadata, llms.txt and homepage copy ([400575c](https://github.com/casper-assistant-ai/alerty-pl/commit/400575c))
 
 ### fix
 
+- **site:** keep the ESLint ignore list unchanged ([bab0ed3](https://github.com/casper-assistant-ai/alerty-pl/commit/bab0ed3))
 - **site:** restore shelter map and blog article width (#980) ([783a102](https://github.com/casper-assistant-ai/alerty-pl/commit/783a102))
 - **site:** show shelter markers on the lazy maps ([82c2f1c](https://github.com/casper-assistant-ai/alerty-pl/commit/82c2f1c))
 - **site:** correct Polish counts and generated page titles ([d5b7d4d](https://github.com/casper-assistant-ai/alerty-pl/commit/d5b7d4d))
 - **site:** load Leaflet from a fixed vendor path ([730cac3](https://github.com/casper-assistant-ai/alerty-pl/commit/730cac3))
 - **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
 - **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
+
+### test
+
+- **site:** match notification mock hosts by URL hostname ([e471fc4](https://github.com/casper-assistant-ai/alerty-pl/commit/e471fc4))
 
 ### ci
 
@@ -29,6 +36,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **site:** regenerate blog pages and sitemap ([120bb5b](https://github.com/casper-assistant-ai/alerty-pl/commit/120bb5b))
 - **site:** regenerate blog pages and sitemap ([de99eed](https://github.com/casper-assistant-ai/alerty-pl/commit/de99eed))
 - **site:** regenerate blog pages and sitemap ([bad42e8](https://github.com/casper-assistant-ai/alerty-pl/commit/bad42e8))
 - **site:** regenerate blog pages and sitemap ([b6191bd](https://github.com/casper-assistant-ai/alerty-pl/commit/b6191bd))
