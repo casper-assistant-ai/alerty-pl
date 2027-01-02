@@ -21,6 +21,7 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **workflows:** site-fixer: add docs/en/** and docs/uk/** to allowed-files (#976) ([c04bea9](https://github.com/casper-assistant-ai/alerty-pl/commit/c04bea9))
 - **codeql:** ignore generated shelter and history pages ([8bd2a4d](https://github.com/casper-assistant-ai/alerty-pl/commit/8bd2a4d))
 - **workflows:** site-fixer: timeout-minutes 30 → 40 (#967) ([d40cfe8](https://github.com/casper-assistant-ai/alerty-pl/commit/d40cfe8))
 - **workflows:** raise Update data timeout to 25 minutes ([0168455](https://github.com/casper-assistant-ai/alerty-pl/commit/0168455))

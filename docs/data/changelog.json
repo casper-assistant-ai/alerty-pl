@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T15:47:28+01:00",
-   "sha": "783a102",
+   "time": "2027-01-02T14:42:28Z",
+   "sha": "c04bea9",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "workflows",
+     "breaking": false,
+     "text": "site-fixer: add docs/en/** and docs/uk/** to allowed-files (#976)",
+     "sha": "c04bea9",
+     "date": "2027-01-02",
+     "time": "2027-01-02T14:42:28Z"
+    },
     {
      "type": "fix",
      "scope": "site",
