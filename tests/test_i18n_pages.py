@@ -49,9 +49,11 @@ class I18nBuild(unittest.TestCase):
         self.assertIn('href="/blog/alert-rcb-smog/"', html)
         self.assertIn('src="../../common.js"', html)
         self.assertIn("Блог", html)
+        self.assertIn('<time class="blog-date" datetime="2027-01-01">1 січня 2027</time>', html)
         en = (ROOT / "docs/en/blog/index.html").read_text(encoding="utf-8")
         self.assertIn('href="/blog/co-to-jest-alert-rcb/"', en)
         self.assertIn('href="/blog/alert-rcb-smog/"', en)
+        self.assertIn('<time class="blog-date" datetime="2027-01-01">1 January 2027</time>', en)
 
     def test_uk_and_en_home_descriptions_are_short(self):
         uk = (ROOT / "docs/uk/index.html").read_text(encoding="utf-8")

@@ -131,6 +131,10 @@ class BlogBuild(unittest.TestCase):
             "danego dnia prognozowane jest przekroczenie poziomu alarmowego pyłu PM10 "
             "(150 µg/m³). Zalecenie: unikaj aktywności na zewnątrz.",
         )
+        self.assertIn('<article class="blog-article sheet"', article)
+        self.assertIn('<header class="blog-head">', article)
+        self.assertIn('<time class="blog-date" datetime="2027-01-01">1 stycznia 2027</time>', article)
+        self.assertNotIn('class="blog-date mono"', article)
         self.assertIn('<div class="blog-table"><table>', article)
         self.assertIn("<th>Poziom</th>", article)
         self.assertIn("m.in. miast Górnego Śląska", article)
@@ -179,6 +183,9 @@ class BlogBuild(unittest.TestCase):
             page = build_blog.article_page(loaded[0])
             self.assertIn("<title>Przykład — Alerty RCB</title>", page)
             self.assertIn('href="../../historia.html"', page)
+            self.assertIn('<time class="blog-date" datetime="2026-12-01">1 grudnia 2026</time>', page)
+            self.assertEqual(build_blog.format_date("2027-01-01", "en"), "1 January 2027")
+            self.assertEqual(build_blog.format_date("2027-01-01", "uk"), "1 січня 2027")
 
     def test_bad_slug_is_refused(self):
         with tempfile.TemporaryDirectory() as d:

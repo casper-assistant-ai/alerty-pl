@@ -31,6 +31,20 @@ SITEMAP = ROOT / "docs" / "sitemap-pages.xml"
 SITE = "https://alerty.klioba.com"
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MONTHS = {
+    "pl": (
+        "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+        "lipca", "sierpnia", "września", "października", "listopada", "grudnia",
+    ),
+    "en": (
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ),
+    "uk": (
+        "січня", "лютого", "березня", "квітня", "травня", "червня",
+        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
+    ),
+}
 FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n(.*)\Z", re.S)
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -142,6 +156,22 @@ def slug_of(meta: dict[str, str], path: Path) -> str:
     if not SLUG.match(slug):
         raise BlogError(f"{path}: slug {slug!r} must be lowercase letters, digits and hyphens")
     return slug
+
+
+def format_date(iso: str, lang: str = "pl") -> str:
+    """A calendar date for the page: 1 stycznia 2027, 1 January 2027, 1 січня 2027."""
+    year, month, day = (int(part) for part in iso.split("-"))
+    return f"{day} {MONTHS[lang][month - 1]} {year}"
+
+
+def reading_minutes(body: str) -> int:
+    words = re.findall(r"\w+", body, flags=re.U)
+    return max(1, round(len(words) / 200))
+
+
+def time_html(iso: str, lang: str = "pl") -> str:
+    stamp = html.escape(iso, quote=True)
+    return f'<time class="blog-date" datetime="{stamp}">{html.escape(format_date(iso, lang))}</time>'
 
 
 def load_posts(posts_dir: Path = POSTS) -> list[dict[str, str]]:
@@ -456,7 +486,7 @@ def index_page(posts: list[dict[str, str]]) -> str:
     for p in posts:
         items.append(
             f'<li lang="pl"><a href="{html.escape(p["slug"], quote=True)}/">'
-            f'<span class="blog-date mono">{html.escape(p["date"])}</span>'
+            f'{time_html(p["date"])}'
             f'<span class="blog-title">{html.escape(p["h1"])}</span>'
             f'<span class="blog-desc">{html.escape(p["description"])}</span></a></li>'
         )
@@ -472,15 +502,17 @@ def index_page(posts: list[dict[str, str]]) -> str:
         + chrome("../", "blog", lang_switcher("/blog/"))
         + f"""
 <main id="main" tabindex="-1">
-  <div class="page-head">
-    <div>
-      <h1 data-i18n="blog.h1">Blog</h1>
-      <p data-i18n="blog.lead">Teksty o mapie Alerty RCB: czym jest strona, skąd bierze komunikaty i jak z niej korzystać.</p>
+  <div class="blog-index">
+    <div class="page-head">
+      <div>
+        <h1 data-i18n="blog.h1">Blog</h1>
+        <p data-i18n="blog.lead">Teksty o mapie Alerty RCB: czym jest strona, skąd bierze komunikaty i jak z niej korzystać.</p>
+      </div>
     </div>
-  </div>
-  <ol class="blog-list sheet">
+    <ol class="blog-list sheet">
       {listing}
-  </ol>
+    </ol>
+  </div>
 </main>
 <noscript>
   <p lang="pl">Blog Alerty RCB: teksty o mapie alertów. Lista wpisów jest w HTML; do pełnego działania strony potrzebny jest JavaScript.</p>
@@ -514,7 +546,9 @@ def page_title(post: dict[str, str]) -> str:
 
 def article_page(post: dict[str, str]) -> str:
     prefix = "../../"
-    body = rewrite_links(rewrite_images(markdown(article_body(post)), prefix), prefix)
+    source = article_body(post)
+    body = rewrite_links(rewrite_images(markdown(source), prefix), prefix)
+    minutes = reading_minutes(source)
     title = page_title(post)
     canonical = f'{SITE}/blog/{post["slug"]}/'
     return (
@@ -526,15 +560,13 @@ def article_page(post: dict[str, str]) -> str:
         + chrome(prefix, "blog", lang_switcher(f'/blog/{post["slug"]}/', cluster=False))
         + f"""
 <main id="main" tabindex="-1">
-  <article class="blog-article" lang="pl">
-    <p class="blog-back"><a href="../" data-i18n="blog.back">Wszystkie wpisy</a></p>
-    <div class="page-head">
-      <div>
-        <h1>{html.escape(post["h1"])}</h1>
-        <p class="blog-date mono"><time datetime="{html.escape(post["date"], quote=True)}">{html.escape(post["date"])}</time></p>
-      </div>
-    </div>
-    <div class="blog-body sheet">
+  <article class="blog-article sheet" lang="pl">
+    <header class="blog-head">
+      <p class="blog-back"><a href="../" data-i18n="blog.back">Wszystkie wpisy</a></p>
+      <h1>{html.escape(post["h1"])}</h1>
+      <p class="blog-meta">{time_html(post["date"])}<span class="blog-read">{minutes} min czytania</span></p>
+    </header>
+    <div class="blog-body">
 {body}
     </div>
   </article>
