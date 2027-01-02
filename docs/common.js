@@ -611,6 +611,18 @@ const RCB = (() => {
     });
   }
 
+  function paintFreshness(iso, stale) {
+    if (!iso || typeof document.querySelectorAll !== "function") return;
+    for (const el of document.querySelectorAll("time[data-freshness]")) {
+      el.setAttribute("datetime", iso);
+      el.textContent = iso;
+    }
+    const note = document.querySelector(".data-asof-stale");
+    if (note) note.hidden = !stale;
+    const wrap = document.querySelector(".data-asof");
+    if (wrap) wrap.classList.toggle("stale", !!stale);
+  }
+
   // the status strip under the header: the same on every page. paintStrip() shows one answer (data, meta);
   // strip() asks for it, and shows the strip's error when neither the service nor the copy gives one
   function paintStrip(el, data, meta) {
@@ -632,6 +644,7 @@ const RCB = (() => {
     const stale = Date.now() - checked > 45 * 60000;
     $(".checked", el).textContent = t(stale ? "strip.stale" : meta.live ? "strip.live" : "strip.checked") + " "
       + (meta.live && !stale ? fmtTime(checked) : fmtShort(checked));
+    paintFreshness(meta.checked_at, stale);
     el.classList.toggle("alarm", air.length > 0);
     el.classList.toggle("stale", stale);
     const warn = t("strip.titleAir") + " — ";

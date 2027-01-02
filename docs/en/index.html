@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com https://wayback.maptiles.arcgis.com https://gibs.earthdata.nasa.gov https://planetarycomputer.microsoft.com; connect-src 'self' https://alerty-pl-cao.polandcentral.cloudapp.azure.com https://nominatim.openstreetmap.org https://s3-us-west-2.amazonaws.com https://wayback.maptiles.arcgis.com https://planetarycomputer.microsoft.com http://127.0.0.1:8090">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n-title="title.map">RCB Alert today — the RCB alert map of Poland</title>
+<title data-i18n-title="title.map">RCB Alerts — the alert map of Poland today</title>
+<meta name="author" content="Alerty RCB">
 <meta name="description" content="RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.">
+<link rel="describedby" href="/llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="/en/index.md">
 <link rel="canonical" href="https://alerty.klioba.com/en/">
 <link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/">
 <link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/">
 <link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/">
 <link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="RCB Alert today — the RCB alert map of Poland">
+<meta property="og:title" content="RCB Alerts — the alert map of Poland today">
 <meta property="og:description" content="RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.">
 <meta property="og:url" content="https://alerty.klioba.com/en/">
 <meta property="og:image" content="https://alerty.klioba.com/og.png">
+<meta property="og:site_name" content="RCB Alerts">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="RCB Alert today — the RCB alert map of Poland">
+<meta name="twitter:title" content="RCB Alerts — the alert map of Poland today">
 <meta name="twitter:description" content="RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.">
 <meta name="twitter:image" content="https://alerty.klioba.com/og.png">
 <meta name="color-scheme" content="light dark">
@@ -32,11 +36,31 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "RCB Alerts",
-  "url": "https://alerty.klioba.com/en/",
-  "inLanguage": "en",
-  "description": "RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats."
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://alerty.klioba.com/#organization",
+      "name": "Alerty RCB",
+      "url": "https://alerty.klioba.com/",
+      "logo": "https://alerty.klioba.com/icon.svg",
+      "sameAs": [
+        "https://github.com/casper-assistant-ai/alerty-pl",
+        "https://www.klioba.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://alerty.klioba.com/en/#website",
+      "name": "RCB Alerts",
+      "url": "https://alerty.klioba.com/en/",
+      "inLanguage": "en",
+      "description": "RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.",
+      "publisher": {
+        "@id": "https://alerty.klioba.com/#organization"
+      },
+      "dateModified": "2026-12-31T14:55:11+01:00"
+    }
+  ]
 }
 </script>
 </head>
@@ -59,6 +83,7 @@
 <div class="strip" id="strip"><span class="state" role="status" data-i18n="map.loading">Loading…</span><span class="others"></span><span class="checked mono"></span></div>
 <main id="main" class="map-page" tabindex="-1">
   <h1 class="page-h1" data-i18n="map.h1">RCB Alerts — the alert map of Poland today</h1>
+  <p class="data-asof" id="data-asof"><span data-i18n="map.asof">RCB alert data as of</span> <time datetime="2026-12-31T14:55:11+01:00" data-freshness>2026-12-31T14:55:11+01:00</time>. <span class="data-asof-stale" data-i18n="map.asof.stale" hidden>If this time is old, the map shows the last saved copy, which may not be the current situation.</span></p>
   <section class="map-wrap" aria-label="Map" data-i18n-aria="map.aria.map">
     <div class="period" role="group" aria-label="Period on the map" data-i18n-aria="map.aria.period">
       <div class="brush" id="brush">
@@ -115,9 +140,21 @@
     </section>
   </div>
   <section class="seo-copy" aria-labelledby="h-about-map">
-    <h2 id="h-about-map" data-i18n="map.about.h">What an RCB Alert is, and what this map shows</h2>
-    <p data-i18n="map.about.p1">An RCB Alert is a message from the Government Centre for Security about a threat: weather, smog, water, drills, or an air threat. This unofficial map shows which counties the alert covers, today and for any period since 2021. The data comes from the announcements on gov.pl.</p>
+    <h2 id="h-about-map" data-i18n="map.about.h">What this site is</h2>
+    <p data-i18n="map.about.p1">RCB Alerts is an unofficial map of announcements from the Government Centre for Security. It shows which counties an alert covers, both now and for any period since 2021. The site does not replace Alert RCB text messages, sirens, or announcements from the emergency services. In a threat, follow official instructions and check the notices on gov.pl.</p>
+    <p data-i18n="map.about.p1b">The map is available in Polish, English and Ukrainian. The RCB announcement texts stay in the original Polish so the wording of the warning is not changed. You can pick a period on the slider, change the map base layer, and narrow the list to one category.</p>
+    <h2 data-i18n="map.about.h2">What an RCB Alert is</h2>
+    <p data-i18n="map.about.p2">An RCB Alert is a message from the Government Centre for Security about a threat to life or health. It covers weather, air quality, water that is unfit to drink, drills of the warning system, unexploded ordnance, and air threats, among other events. RCB publishes these announcements on gov.pl. The smallest area an alert usually covers is a county (powiat).</p>
+    <p data-i18n="map.about.sms">RCB stands for the Government Centre for Security. As a text message, an RCB Alert reaches phones in the named area with no sign-up and no app. This map collects the same public announcements and draws them on county boundaries so the reach in the country and over time is visible.</p>
+    <h2 data-i18n="map.about.h3">Where the data comes from</h2>
+    <p data-i18n="map.about.p3">The alerts come from the public RCB announcement list at gov.pl/web/rcb/komunikaty and from the page of each notice. The site script reads the title, text, date and area, then matches place names to counties. The boundaries on the map come from public geographic data. Shelter points on a separate page come from open data of the State Fire Service.</p>
+    <p data-i18n="map.about.p3b">RCB Alerts is not a service of RCB or of any public office. It does not issue its own warnings and does not change the announcement texts. When a notice leaves the list, or the time-to-live of its category ends, the alert is no longer marked as active.</p>
+    <h2 data-i18n="map.about.h4">How often the data is updated</h2>
+    <p data-i18n="map.about.p4">The copy of the data on this site is refreshed on a cycle, about every 30 minutes, when gov.pl can be read. If the source is unavailable, the site still publishes the last saved copy. That is why a timestamp “RCB alert data as of” sits above the map, with the date and time of the last successful read. That time comes from the data file, not from the moment the page is opened.</p>
+    <p data-i18n="map.about.p4b">When the timestamp is clearly old, the alerts on the map should not be treated as the current situation. Official current announcements are on gov.pl and in RCB Alert text messages. The status bar under the header repeats the same read time after the browser loads the data.</p>
+    <h2 data-i18n="map.about.h5">What you can do on the site</h2>
     <p><span data-i18n="map.about.p2a">The full list of messages is in the</span> <a href="historia.html" data-i18n="map.about.history">alert history</a><span data-i18n="map.about.p2b">, the nearest shelter points are on the</span> <a href="schrony.html" data-i18n="map.about.shelters">shelter map</a><span data-i18n="map.about.p2c">, and</span> <a href="powiadomienia.html" data-i18n="map.about.notify">notifications of new alerts</a> <span data-i18n="map.about.p2d">can be turned on for chosen voivodeships.</span> <a href="blog/" data-i18n="map.about.blog">How to use the map</a> <span data-i18n="map.about.p2e">is explained on the blog.</span></p>
+    <p data-i18n="map.about.p5">The history page searches announcements since 2021. Analytics shows counts by time, voivodeship, county and threat type. The satellite comparison puts the same place on two dates. The blog explains how to read the map and what an RCB Alert is.</p>
   </section>
 </main>
 <noscript>
@@ -125,7 +162,7 @@
 </noscript>
 <footer>
   <div class="in">
-    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.dataFrom">Data from</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">announcements of the Government Centre for Security (RCB)</a><span data-i18n="foot.checked">, checked every 20 seconds; new alerts appear at once, also as</span> <a href="powiadomienia.html" data-i18n="foot.notify">notifications</a><span data-i18n="foot.listen">. In an emergency, follow the announcements of the services and the RCB alerts on your phone.</span></p>
+    <p><span data-i18n="foot.unofficial">Unofficial site.</span> <span data-i18n="foot.dataFrom">Data from</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">announcements of the Government Centre for Security (RCB)</a><span data-i18n="foot.checked">, refreshed about every 30 minutes; when gov.pl cannot be read, the site keeps the last saved copy. The read time is shown above the map. New alerts can also arrive as</span> <a href="powiadomienia.html" data-i18n="foot.notify">notifications</a><span data-i18n="foot.listen">. In an emergency, follow the announcements of the services and the RCB alerts on your phone.</span></p>
     <p><span data-i18n="foot.builtBy">The site is built and kept running by</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">the code and the history of their work</a><span data-i18n="foot.bounds">. Boundaries:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.map">; map</span> <a href="https://leafletjs.com">Leaflet</a><span data-i18n="foot.esriCanvas">, Esri Light/Dark Gray Canvas basemap (©</span> <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span data-i18n="foot.satellite">); satellite imagery</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> <span data-i18n="foot.and">and</span> <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a><span data-i18n="foot.fires">, fires</span> <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> <span data-i18n="foot.fontFires">(VIIRS 375 m); font: IBM Plex.</span>
     <span data-i18n="map.foot.sentinel">Sentinel-2: contains modified</span> <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> <span data-i18n="map.foot.sentinelVia">data (ESA), via</span> <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a>.
     <span data-i18n="map.foot.search">Place search:</span> <a href="https://nominatim.org">OpenStreetMap Nominatim</a>.

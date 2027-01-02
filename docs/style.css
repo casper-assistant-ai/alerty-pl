@@ -108,10 +108,15 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px; }
 
 /* map page */
 .map-page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
-.map-page > .page-h1, .map-page > .seo-copy { grid-column: 1 / -1; }
+.map-page > .page-h1, .map-page > .data-asof, .map-page > .seo-copy { grid-column: 1 / -1; }
 .page-h1 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.data-asof { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--text); }
+.data-asof time { font-variant-numeric: tabular-nums; }
+.data-asof-stale { display: block; margin-top: 4px; font-weight: 500; color: var(--accent); }
+.data-asof.stale { padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--surface); }
 .seo-copy { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 24px; }
-.seo-copy h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.seo-copy h2 { margin: 16px 0 8px; font-size: 1.05rem; }
+.seo-copy h2:first-child { margin-top: 0; }
 .seo-copy p { margin: 0 0 8px; color: var(--text-2); }
 .seo-copy p:last-child { margin-bottom: 0; }
 .missing-links { list-style: none; margin: 0; padding: 8px 0; }

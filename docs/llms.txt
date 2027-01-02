@@ -1,0 +1,61 @@
+# Alerty RCB
+
+> Unofficial map of RCB alerts in Poland (Alert RCB). It shows which counties a
+> Government Centre for Security announcement covers, with history from 2021.
+> Alert texts stay as published on gov.pl. The site is not an official RCB service.
+
+The pages are in Polish, English and Ukrainian. Interface language versions:
+[Polish](https://alerty.klioba.com/), [English](https://alerty.klioba.com/en/), [Ukrainian](https://alerty.klioba.com/uk/).
+
+Markdown copies of the homepage and of each blog article are published at stable URLs
+because GitHub Pages cannot negotiate `Accept: text/markdown`.
+
+## Pages
+
+- [Map of RCB alerts](https://alerty.klioba.com/): current and historical alerts on a map of Poland
+- [Alert history](https://alerty.klioba.com/historia.html): archive of announcements since 2021
+- [Analytics](https://alerty.klioba.com/analityka.html): counts by time, voivodeship, county and category
+- [Shelters](https://alerty.klioba.com/schrony.html): shelter points from the State Fire Service open data
+- [Notifications](https://alerty.klioba.com/powiadomienia.html): Telegram, e-mail and browser notices
+- [Compare satellite dates](https://alerty.klioba.com/porownaj.html): two Wayback maps side by side
+- [Blog](https://alerty.klioba.com/blog/): how to read the map and what an RCB alert is
+
+## Language versions
+
+- [Polish home](https://alerty.klioba.com/)
+- [English home](https://alerty.klioba.com/en/)
+- [Ukrainian home](https://alerty.klioba.com/uk/)
+- [English history](https://alerty.klioba.com/en/historia.html)
+- [Ukrainian history](https://alerty.klioba.com/uk/historia.html)
+- [English analytics](https://alerty.klioba.com/en/analityka.html)
+- [Ukrainian analytics](https://alerty.klioba.com/uk/analityka.html)
+- [English shelters](https://alerty.klioba.com/en/schrony.html)
+- [Ukrainian shelters](https://alerty.klioba.com/uk/schrony.html)
+- [English notifications](https://alerty.klioba.com/en/powiadomienia.html)
+- [Ukrainian notifications](https://alerty.klioba.com/uk/powiadomienia.html)
+- [English compare](https://alerty.klioba.com/en/porownaj.html)
+- [Ukrainian compare](https://alerty.klioba.com/uk/porownaj.html)
+- [English blog](https://alerty.klioba.com/en/blog/)
+- [Ukrainian blog](https://alerty.klioba.com/uk/blog/)
+
+## Blog
+
+- [Alert RCB smog — co oznacza i jak się zachować](https://alerty.klioba.com/blog/alert-rcb-smog/): Alert RCB smog to SMS o prognozowanym przekroczeniu 150 µg/m³ pyłu PM10. Sprawdź, kiedy RCB go wysyła, co oznacza i jak się chronić przed smogiem.
+- [Co to jest Alert RCB? Jak działa i co oznacza komunikat](https://alerty.klioba.com/blog/co-to-jest-alert-rcb/): Alert RCB to bezpłatny SMS od Rządowego Centrum Bezpieczeństwa o zagrożeniu życia lub zdrowia. Sprawdź, jak działa, kto go wysyła i co zrobić po otrzymaniu.
+- [Jak korzystać z mapy alertów RCB](https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/): Czym jest nieoficjalna mapa Alerty RCB, skąd bierze komunikaty i jak sprawdzić alerty na mapie, w historii, w analityce i na mapie schronów.
+
+## Markdown
+
+- [Homepage (Polish)](https://alerty.klioba.com/index.md)
+- [Homepage (English)](https://alerty.klioba.com/en/index.md)
+- [Homepage (Ukrainian)](https://alerty.klioba.com/uk/index.md)
+- [Alert RCB smog — co oznacza i jak się zachować](https://alerty.klioba.com/blog/alert-rcb-smog.md)
+- [Co to jest Alert RCB? Jak działa i co oznacza komunikat](https://alerty.klioba.com/blog/co-to-jest-alert-rcb.md)
+- [Jak korzystać z mapy alertów RCB](https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow.md)
+
+## Optional
+
+- [Source repository](https://github.com/casper-assistant-ai/alerty-pl)
+- [Owner site](https://www.klioba.com/)
+- [Official RCB announcements](https://www.gov.pl/web/rcb/komunikaty)
+- [Sitemap](https://alerty.klioba.com/sitemap.xml)

@@ -27,7 +27,7 @@ function load({ search = "", store = {}, doc } = {}) {
     "[data-i18n-tip]": [{ dataset: { i18nTip: "map.prev" } }],
   };
   const title = { dataset: { i18nTitle: "title.map" } };
-  const d = doc || { documentElement: {}, title: "Alert RCB dzisiaj — mapa alertów RCB w Polsce",
+  const d = doc || { documentElement: {}, title: "Alerty RCB — mapa alertów w Polsce dziś",
     querySelector: (s) => (s === "title[data-i18n-title]" ? title : null),
     querySelectorAll: (s) => els[s] || [] };
   const store0 = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
@@ -155,7 +155,7 @@ test("applyI18n(): a page that chose no language keeps its text, the switcher st
   const { RCB, d, els } = load({ search: "?zoom=7" });
   assert.equal(RCB.applyI18n(d), "pl");
   assert.equal(d.documentElement.lang, undefined);
-  assert.equal(d.title, "Alert RCB dzisiaj — mapa alertów RCB w Polsce");
+  assert.equal(d.title, "Alerty RCB — mapa alertów w Polsce dziś");
   assert.equal(els["[data-i18n]"][0].textContent, undefined);
   assert.equal(els["[data-i18n-tip]"][0].title, undefined); // the Polish title of the HTML stays
   const [pl, en, uk] = els["nav.langs a[data-lang]"];
@@ -168,7 +168,7 @@ test("applyI18n(): ?lang=uk translates the chrome, sets <html lang> and <title>,
   const { RCB, d, els, store } = load({ search: "?lang=uk&srodek=52,21" });
   assert.equal(RCB.applyI18n(d), "uk");
   assert.equal(d.documentElement.lang, "uk");
-  assert.equal(d.title, "Алерт RCB сьогодні — мапа алертів RCB у Польщі");
+  assert.equal(d.title, "Алерти RCB — мапа алертів у Польщі сьогодні");
   const [src, tab] = els["[data-i18n]"];
   assert.equal(src.textContent, "джерело: Державна пожежна охорона, dane.gov.pl"); // {name} from data-i18n-param-name
   assert.equal(tab.textContent, "Мапа");
@@ -236,7 +236,7 @@ test("the shared helpers speak the page's language: categories, months, regions,
 
 test("blog pages keep the shared chrome in all three languages", () => {
   const files = ["docs/blog/index.html", ...readdirSync(new URL("../docs/blog", import.meta.url))
-    .filter((f) => f !== "index.html" && f !== "images")
+    .filter((f) => f !== "index.html" && f !== "images" && !f.endsWith(".md"))
     .map((f) => `docs/blog/${f}/index.html`)];
   assert.ok(files.length >= 2, "blog index and at least one article");
   for (const f of files) {
