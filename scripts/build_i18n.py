@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 LD = DOCS / "ld"
-SITEMAP = DOCS / "sitemap.xml"
+SITEMAP = DOCS / "sitemap-pages.xml"
 SITE = "https://alerty.klioba.com"
 LANGS = ("pl", "uk", "en")
 OG_LOCALE = {"pl": "pl_PL", "uk": "uk_UA", "en": "en_GB"}
@@ -412,6 +412,12 @@ def planned(dicts: dict[str, dict[str, str]] | None = None) -> dict[Path, str]:
     return files
 
 
+def refresh_index() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_sitemap
+    build_sitemap.write()
+
+
 def write() -> None:
     files = planned()
     for path, text in files.items():
@@ -420,6 +426,7 @@ def write() -> None:
     sys.path.insert(0, str(ROOT / "scripts"))
     import site_ai
     site_ai.write()
+    refresh_index()
 
 
 def check() -> list[str]:
@@ -437,6 +444,9 @@ def check() -> list[str]:
             got = path.read_text(encoding="utf-8")
             if site_ai.freeze_freshness(got) != site_ai.freeze_freshness(text):
                 problems.append(f"stale {path.relative_to(ROOT)}; run python3 -I scripts/build_i18n.py")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_sitemap
+    problems.extend(build_sitemap.check())
     for lang in ("uk", "en"):
         root = DOCS / lang
         if not root.is_dir():
@@ -465,7 +475,10 @@ def main(argv: list[str] | None = None) -> int:
             print("i18n pages are current")
             return 0
         write()
-        print("wrote docs/uk/, docs/en/, Polish hreflang tags and docs/sitemap.xml")
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import build_sitemap
+        build_sitemap.write()
+        print("wrote docs/uk/, docs/en/, Polish hreflang tags and the sitemap index")
         return 0
     except I18nError as e:
         print(e, file=sys.stderr)

@@ -1,190 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>https://alerty.klioba.com/</loc>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-pages.xml</loc>
     <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/historia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/historia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/historia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/historia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/historia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/historia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/historia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/analityka.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/analityka.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/analityka.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/analityka.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/analityka.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/analityka.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/analityka.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/schrony.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/schrony.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/schrony.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/schrony.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/schrony.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/schrony.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/schrony.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/powiadomienia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/powiadomienia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/powiadomienia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/powiadomienia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/powiadomienia.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/powiadomienia.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/powiadomienia.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/porownaj.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/porownaj.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/porownaj.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/porownaj.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/porownaj.html</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/porownaj.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/porownaj.html"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/blog/</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/uk/blog/</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/en/blog/</loc>
-    <lastmod>2027-01-02</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://alerty.klioba.com/uk/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://alerty.klioba.com/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/blog/alert-rcb-smog/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/alert-rcb-smog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/alert-rcb-smog/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/blog/co-to-jest-alert-rcb/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/co-to-jest-alert-rcb/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/co-to-jest-alert-rcb/"/>
-  </url>
-  <url>
-    <loc>https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/</loc>
+  </sitemap>
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-schrony-hubs.xml</loc>
     <lastmod>2026-12-28</lastmod>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow/"/>
-  </url>
-</urlset>
+  </sitemap>
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-schrony-streets.xml</loc>
+    <lastmod>2026-12-28</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-schrony-points-1.xml</loc>
+    <lastmod>2026-12-28</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-schrony-points-2.xml</loc>
+    <lastmod>2026-12-28</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://alerty.klioba.com/sitemap-historia.xml</loc>
+    <lastmod>2026-12-30</lastmod>
+  </sitemap>
+</sitemapindex>

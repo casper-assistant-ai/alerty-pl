@@ -4,6 +4,7 @@ i18nAdd({
   pl: {
     "shel.meta": "Mapa ponad 88 tys. punktów schronienia w Polsce (dane PSP). Znajdź najbliższy schron lub ukrycie i wyznacz trasę.",
     "shel.h1": "Schrony i punkty schronienia w Polsce — znajdź najbliższe miejsce schronienia",
+    "shel.hub": "Lista punktów schronienia według miast",
     "shel.aria.wrap": "Mapa schronień",
     "shel.aria.map": "Mapa punktów schronienia w Polsce",
     "shel.locate": "Znajdź najbliższe schronienie",
@@ -70,6 +71,7 @@ i18nAdd({
   en: {
     "shel.meta": "A map of more than 88 thousand shelter points in Poland (State Fire Service data). Find the nearest shelter or hiding place and get directions.",
     "shel.h1": "Shelters and shelter points in Poland — find the nearest place of refuge",
+    "shel.hub": "Shelter points by city",
     "shel.aria.wrap": "Shelter map",
     "shel.aria.map": "Map of shelter points in Poland",
     "shel.locate": "Find the nearest shelter",
@@ -136,6 +138,7 @@ i18nAdd({
   uk: {
     "shel.meta": "Мапа понад 88 тис. пунктів сховищ у Польщі (дані Державної пожежної охорони). Знайдіть найближче сховище або укриття і прокладіть маршрут.",
     "shel.h1": "Сховища і пункти сховищ у Польщі — знайдіть найближче місце схову",
+    "shel.hub": "Пункти схову за містами",
     "shel.aria.wrap": "Мапа сховищ",
     "shel.aria.map": "Мапа пунктів сховищ у Польщі",
     "shel.locate": "Знайти найближче сховище",

@@ -49,7 +49,7 @@ SMS trafia na telefony komórkowe znajdujące się na obszarze **powiatów**, kt
 
 Zasięg bywa szeroki. 10 stycznia 2024 roku alert smogowy objął części ośmiu województw: śląskiego, wielkopolskiego, podkarpackiego, dolnośląskiego, opolskiego, łódzkiego, świętokrzyskiego i małopolskiego. 22 stycznia 2026 roku dotyczył m.in. miast Górnego Śląska, Bydgoszczy i Grudziądza, powiatu otwockiego, Rzeszowa, a po aktualizacji także powiatów tczewskiego i malborskiego.
 
-Na [mapie alertów RCB](/) zobaczysz, których powiatów dotyczą aktualne komunikaty, a w [archiwum alertów](/historia.html) — wszystkie wcześniejsze alerty smogowe. W zakładce [analityka](/analityka.html) sprawdzisz, gdzie i w jakich miesiącach pojawiają się najczęściej.
+Na [mapie alertów RCB](/) zobaczysz, których powiatów dotyczą aktualne komunikaty, a w [archiwum alertów](/historia.html) — wszystkie wcześniejsze alerty smogowe. Osobna lista: [historia alertów smogowych](/historia/smog/). W zakładce [analityka](/analityka.html) sprawdzisz, gdzie i w jakich miesiącach pojawiają się najczęściej.
 
 ## Skąd bierze się smog?
 

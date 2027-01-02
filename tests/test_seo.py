@@ -18,7 +18,10 @@ class SeoFiles(unittest.TestCase):
         self.assertIn("Content-Signal: search=yes, ai-input=yes, ai-train=no", text)
 
     def test_sitemap_has_lastmod_and_skips_the_changelog(self):
-        xml = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
+        index = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn("<sitemapindex", index)
+        self.assertIn(f"{SITE}/sitemap-pages.xml", index)
+        xml = (DOCS / "sitemap-pages.xml").read_text(encoding="utf-8")
         self.assertNotIn("zmiany.html", xml)
         self.assertIn(f"<loc>{SITE}/</loc>", xml)
         self.assertIn("<lastmod>", xml)
