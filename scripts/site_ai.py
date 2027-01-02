@@ -137,6 +137,8 @@ def homepage_markdown(lang: str, stamp: str) -> str:
         f"- HTML: {home}",
         f"- llms.txt: {SITE}/llms.txt",
         f"- Source data: {SITE}/data/meta.json",
+        f"- MCP: {SITE}/mcp",
+        f"- API: {SITE}/api/v1/openapi.json",
         "",
     ])
     return "\n".join(chunks)
@@ -210,6 +212,18 @@ def llms_txt() -> str:
     for p in posts:
         lines.append(f"- [{p['h1']}]({SITE}/blog/{p['slug']}.md)")
     lines.extend([
+        "",
+        "## API",
+        "",
+        f"- [OpenAPI]({SITE}/api/v1/openapi.json)",
+        f"- [API catalog]({SITE}/.well-known/api-catalog)",
+        f"- [Current alerts]({SITE}/api/v1/alerts)",
+        f"- [Archive]({SITE}/api/v1/archive)",
+        f"- [Incursions]({SITE}/api/v1/incursions)",
+        f"- [Shelters by city]({SITE}/api/v1/shelters?city=warszawa)",
+        f"- [Nearest shelters]({SITE}/api/v1/shelters/nearest?lat=52.23&lon=21.01)",
+        f"- [MCP server]({SITE}/mcp) (Streamable HTTP, read-only)",
+        f"- [MCP discovery]({SITE}/.well-known/mcp.json)",
         "",
         "## Optional",
         "",

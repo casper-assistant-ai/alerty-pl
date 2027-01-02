@@ -47,3 +47,5 @@ Shelter points by city
 - HTML: https://alerty.klioba.com/en/
 - llms.txt: https://alerty.klioba.com/llms.txt
 - Source data: https://alerty.klioba.com/data/meta.json
+- MCP: https://alerty.klioba.com/mcp
+- API: https://alerty.klioba.com/api/v1/openapi.json

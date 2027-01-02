@@ -1,0 +1,16 @@
+[Unit]
+Description=alerty-pl gov.pl poller (every 20 s) -> Cloudflare Worker ingest
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/alerty-pl
+Environment=POLL_SECONDS=20
+Environment=INGEST_URL=https://alerty.klioba.com/internal/ingest
+EnvironmentFile=%h/.config/alerty-poller.env
+ExecStart=/usr/bin/python3 -I scripts/poller.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

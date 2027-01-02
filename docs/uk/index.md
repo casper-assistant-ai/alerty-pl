@@ -47,3 +47,5 @@ Data as of / Dane z: 2026-12-31T14:55:11+01:00
 - HTML: https://alerty.klioba.com/uk/
 - llms.txt: https://alerty.klioba.com/llms.txt
 - Source data: https://alerty.klioba.com/data/meta.json
+- MCP: https://alerty.klioba.com/mcp
+- API: https://alerty.klioba.com/api/v1/openapi.json
