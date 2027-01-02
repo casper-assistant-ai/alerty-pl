@@ -255,7 +255,7 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   lost. Keep the clock: `date +%s > /tmp/gh-aw/agent/start` at the first turn, later
   `echo $(( ($(date +%s) - $(cat /tmp/gh-aw/agent/start)) / 60 ))` gives the minutes since. By 80% of the limit
   send what is done (the PR, the comment, the issue or `noop`) and stop [timeout: site-fixer 45248741714,
-  region-keeper 45227118220, issue-worker 49338622767].
+  region-keeper 45227118220, issue-worker 49338622767, process-doctor 53319933014].
 - every agent: send each output the moment it is ready (the issue comment before the checks, the PR after the
   first green check run), never hold one back to send it with another: the free model can refuse or go silent
   at any turn. A slow or refusing model is not yours to diagnose or to work around: the Model keeper and Agent
@@ -283,12 +283,17 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   `process/improvements.md` marked **Take this first** comes before every other one. A `dev-task` whose file is
   outside your `allowed-files` stays open for the builder that its «Who» names, with one comment
   [safe-outputs: 47697748075].
+- issue-worker, site-fixer: never modify generated files in `docs/en/`, `docs/uk/` — they are outside `allowed-files`
+  and the gate rejects them; fix the source (i18n JS or Polish HTML) or open a workflow-change issue
+  [safe-outputs: issue worker 53293878957, site fixer 53291861183].
 - region-keeper: at most 5 items of `unmatched.json` a run, the rest wait for the next day; never audit
   `alerts.json`; an empty file is `noop` at once [timeout: 45227118220 and 45447715342].
 - site-fixer, security-auditor: write before you check. The site-fixer comments on the site-error issue by minute
   15: what it reproduced and the fix, or why the cause lies outside. The security-auditor audits the front
   end and the scraper first and the workflows last, and opens its report by minute 32 with what is verified;
   what is left goes into next week's run [timeout: 45394657698, 45695166662].
+- site-fixer: stop reading by minute 15, open the PR by minute 20; high 429 rates from NIM eat time — by minute 32
+  send what you have or noop [timeout: 53320312899, 53314696889, 53285138023].
 - pr-fixer: `git status --short` and `git diff --stat` before every `push_to_pull_request_branch`. Answer `no fix` at
   once, with the cause and the wording the builder needs, when the check fails because main moved (a config or a
   fix the head lacks: never merge main, the push would be refused), or when the change asked for lies in a
@@ -306,12 +311,15 @@ with its evidence (runs, issues): at most 15 rules of at most six lines. Its led
   copy its context lines from main character for character and keep lines with «…» out of it, since the safe
   output turns them into «...» [#374, #393]. Close a health issue the day its fix is on main with no failure
   after it, a weekly agent's too [#363].
+- process-doctor: verify the issue has `agentic-workflows`, `workflow-change` or `agent-health` label before
+  calling `close_issue` — the safe-output requires one of them [safe-outputs: 53305994738, 53159333827, 53051879088].
 - site-designer: stop reading by minute 15, pick one change, and open the PR by minute 20 instead of spending
   the whole budget on reading `docs/style.css`, all pages and the main scripts [unfinished, run 49892117588]
 - every agent: an engine crash (the CLI exits with no clearer line — on 2026-12-13 the NIM API key was missing
-  and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1) is one refused
-  call: Agent retry restarts the run; never raise `timeout-minutes` or change a prompt for it [engine-crash,
-  runs 49163396533, 49163558258, 49163623604, 50671699835]
+  and sessions exited before starting; on 2026-12-20 the site fixer's pi CLI exited with code 1; on 2026-12-30
+  gh-aw platform returned 404 "Function not found") is one refused call: Agent retry restarts the run; never raise
+  `timeout-minutes` or change a prompt for it [engine-crash, runs 49163396533, 49163558258, 49163623604,
+  50671699835, 52836784093, 52835593537, 53028805447]
 - issue-worker: never run `build_blog.py` or commit `docs/sitemap.xml`, `docs/blog/` or `docs/ld/` — outside its
   allowed-files, and the gate rejects `docs/sitemap.xml` for every agent PR; an issue whose fix only regenerates
   docs stays open until the workflow change lands [safe-outputs: issue worker, runs 52411482872, 52414573466]
