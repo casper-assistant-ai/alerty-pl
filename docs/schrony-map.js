@@ -40,6 +40,10 @@
     const lon = Number(box.getAttribute("data-lon"));
     const zoom = Number(box.getAttribute("data-zoom") || 13);
     const map = L.map(box, { scrollWheelZoom: false }).setView([lat, lon], zoom);
+    // The reference tiles sit on this pane. Without it Leaflet throws in
+    // _initContainer and start() never reaches the shelter markers.
+    map.createPane("labels").style.zIndex = 420;
+    map.getPane("labels").style.pointerEvents = "none";
     const dark = matchMedia("(prefers-color-scheme: dark)");
     const canvas = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
     const tiles = () => {
