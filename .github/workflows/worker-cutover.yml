@@ -55,7 +55,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,6 +73,9 @@ jobs:
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
+          npx --yes wrangler@4 r2 bucket create alerty-klioba-shards || true
+          python3 -I scripts/build_shelter_shards.py --dest /tmp/shelter-shards
+          python3 -I scripts/upload_shards.py --src /tmp/shelter-shards
           rm -f /tmp/alerty.sql /tmp/alerty.sqlite
 
   deploy:
@@ -160,14 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           # Subscribers are already in D1. alerty-cao stays deallocated.
-          cat > /tmp/seed-sent.sql <<'SQL'
-          INSERT OR IGNORE INTO sent(alert,kind,channel,address,at)
-          SELECT a.id, k.kind, s.channel, s.address, datetime('now')
-          FROM alerts a
-          CROSS JOIN subs s
-          CROSS JOIN (SELECT 'new' AS kind UNION ALL SELECT 'update' UNION ALL SELECT 'end' UNION ALL SELECT 'test') k
-          WHERE s.confirmed = 1;
-          SQL
+          python3 -I scripts/seed_sent.py --alerts docs/data/alerts.json --archive docs/data/archive.json --subscribers 4 --sql /tmp/seed-sent.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/seed-sent.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --command "SELECT (SELECT COUNT(*) FROM alerts) AS alerts, (SELECT COUNT(*) FROM subs WHERE confirmed=1) AS subs, (SELECT COUNT(*) FROM sent) AS sent" --json > /tmp/seed-count.json
           python3 - <<'PY'

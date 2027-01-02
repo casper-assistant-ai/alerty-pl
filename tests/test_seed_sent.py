@@ -24,9 +24,11 @@ class SeedSent(unittest.TestCase):
             )
             text = sql.read_text(encoding="utf-8")
             self.assertIn("INSERT OR IGNORE INTO sent", text)
-            self.assertIn("FROM subs WHERE confirmed=1", text)
+            self.assertIn("WHERE s.confirmed=1", text)
             self.assertNotIn("@", text)
-            self.assertEqual(run.stdout.strip(), "seed alerts 3 subscribers 4 kinds 4")
+            self.assertEqual(run.stdout.strip(), "seed alerts 3 subscribers 4 kinds 4 batches 1")
+            self.assertIn("INSERT OR IGNORE INTO sent", text)
+            self.assertLessEqual(text.count("INSERT OR IGNORE"), 1)
 
 
 if __name__ == "__main__":

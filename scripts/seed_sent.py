@@ -30,15 +30,21 @@ def main() -> int:
     a = ap.parse_args()
     ids = sorted(ids_from(Path(a.alerts)) | ids_from(Path(a.archive)))
     lines = []
-    for alert_id in ids:
-        safe = alert_id.replace("'", "''")
-        for kind in KINDS:
-            lines.append(
-                "INSERT OR IGNORE INTO sent(alert,kind,channel,address,at) "
-                f"SELECT '{safe}','{kind}',channel,address,datetime('now') FROM subs WHERE confirmed=1;"
-            )
+    batch = 40
+    kinds = " UNION ALL ".join(f"SELECT '{k}' AS kind" for k in KINDS)
+    for start in range(0, len(ids), batch):
+        chunk = ids[start:start + batch]
+        values = ",".join("'" + alert_id.replace("'", "''") + "'" for alert_id in chunk)
+        lines.append(
+            "INSERT OR IGNORE INTO sent(alert,kind,channel,address,at) "
+            "SELECT a.id, k.kind, s.channel, s.address, datetime('now') "
+            f"FROM (SELECT id FROM alerts WHERE id IN ({values})) a "
+            "CROSS JOIN subs s "
+            f"CROSS JOIN ({kinds}) k "
+            "WHERE s.confirmed=1;"
+        )
     Path(a.sql).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"seed alerts {len(ids)} subscribers {a.subscribers} kinds {len(KINDS)}")
+    print(f"seed alerts {len(ids)} subscribers {a.subscribers} kinds {len(KINDS)} batches {len(lines)}")
     return 0
 
 

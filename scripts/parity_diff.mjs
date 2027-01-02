@@ -1,19 +1,20 @@
-import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { renderHistoria } from "../worker/historia.js";
 import {
   renderDistrict, renderHub, renderPlace, renderPoint, renderStreet, renderWoj,
 } from "../worker/schrony.js";
+import { DatabaseSync } from "node:sqlite";
 
 const db = new DatabaseSync(process.argv[2] || "/tmp/alerty.sqlite");
-const one = (sql, ...b) => db.prepare(sql).get(...b);
+const shards = process.argv[3] || "/tmp/shelter-shards";
+const shard = (rel) => JSON.parse(readFileSync(shards + "/" + rel, "utf8"));
 const samples = [
-  ["/schrony/", renderHub(JSON.parse(one("SELECT value FROM meta WHERE key = ?", "schrony_hub").value))],
-  ["/schrony/lubelskie/", renderWoj(JSON.parse(one("SELECT payload FROM woj_hubs WHERE slug = ?", "lubelskie").payload))],
-  ["/schrony/adamow/", renderPlace(JSON.parse(one("SELECT payload FROM places WHERE slug = ?", "adamow").payload))],
-  ["/schrony/adamow/ul-tecza/", renderStreet(JSON.parse(one("SELECT payload FROM streets WHERE place_slug = ? AND slug = ?", "adamow", "ul-tecza").payload))],
-  ["/schrony/adamow/szkolna-4d-661a7b3b/", renderPoint(JSON.parse(one("SELECT payload FROM points WHERE url = ?", "/schrony/adamow/szkolna-4d-661a7b3b/").payload))],
-  ["/schrony/warszawa/dzielnica-mokotow/", renderDistrict(JSON.parse(one("SELECT payload FROM districts WHERE place_slug = ? AND slug = ?", "warszawa", "mokotow").payload))],
+  ["/schrony/", renderHub(shard("index.json"))],
+  ["/schrony/lubelskie/", renderWoj(shard("woj/lubelskie.json"))],
+  ["/schrony/adamow/", renderPlace(shard("city/adamow.json"))],
+  ["/schrony/adamow/ul-tecza/", renderStreet(shard("street/adamow/ul-tecza.json"))],
+  ["/schrony/adamow/szkolna-4d-661a7b3b/", renderPoint(shard("point/adamow/szkolna-4d-661a7b3b.json"))],
+  ["/schrony/warszawa/dzielnica-mokotow/", renderDistrict(shard("district/warszawa/mokotow.json"))],
 ];
 const alerts = db.prepare("SELECT date, ptype, voivodeships, powiaty, whole, payload FROM alerts").all();
 for (const p of ["/historia/2026/", "/historia/2026/12/", "/historia/2026-12-28/", "/historia/cwiczenia/", "/historia/cwiczenia/2026-12/", "/historia/wojewodztwo/lubelskie/"]) {

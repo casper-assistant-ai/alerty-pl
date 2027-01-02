@@ -109,7 +109,22 @@ def poll_once(seen: dict, gaz, first: bool) -> tuple[dict, list]:
         "active": sum(a.get("status") == "active" for a in alerts),
         "live": True,
     }
-    post({"alerts": snapshot, "meta": meta, "events": events})
+    raw = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(raw.encode()).hexdigest()
+    prev = ""
+    try:
+        prev = open(os.path.join(STATE, "alerts.sha256"), encoding="utf-8").read().strip()
+    except Exception:
+        prev = ""
+    payload = {"meta": meta, "events": events, "alerts_hash": digest}
+    if digest != prev or events:
+        payload["alerts"] = snapshot
+    post(payload)
+    os.makedirs(STATE, exist_ok=True)
+    tmp = os.path.join(STATE, "alerts.sha256.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(digest)
+    os.replace(tmp, os.path.join(STATE, "alerts.sha256"))
     return seen, events
 
 

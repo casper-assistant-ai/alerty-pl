@@ -1,6 +1,7 @@
 /** Stateless read-only MCP server (Streamable HTTP) over the same D1 data as /api/v1. */
 
 import { readBlob } from "./blobs.js";
+import { readShardJson } from "./shards.js";
 
 const PROTOCOL = "2025-03-26";
 const LICENSE = {
@@ -110,7 +111,7 @@ function slimAlert(a) {
   };
 }
 
-async function callTool(db, name, args) {
+async function callTool(db, name, args, env) {
   args = args || {};
   if (name === "get_current_alerts") {
     const data = await blob(db, "alerts.json") || { alerts: [] };
@@ -151,24 +152,52 @@ async function callTool(db, name, args) {
   if (name === "find_shelters") {
     const limit = Math.min(20, Math.max(1, args.limit || 10));
     if (args.city) {
-      let sql = "SELECT id, url, addr, lat, lon, access FROM points WHERE place_slug = ?";
-      const bind = [String(args.city).toLowerCase()];
-      if (args.street) { sql += " AND street_slug = ?"; bind.push(String(args.street).toLowerCase()); }
-      sql += " ORDER BY addr, id LIMIT ?";
-      bind.push(limit);
-      const { results } = await db.prepare(sql).bind(...bind).all();
-      return { license: LICENSE.shelters, attribution: LICENSE.shelters, count: results.length, points: results };
+      const city = String(args.city).toLowerCase();
+      const street = args.street ? String(args.street).toLowerCase() : "";
+      let rows = [];
+      if (street) {
+        const row = await readShardJson(env, "street/" + city + "/" + street + ".json");
+        rows = row ? row.points : [];
+      } else {
+        const row = await readShardJson(env, "city/" + city + ".json");
+        if (row && row.points && row.points.length) rows = row.points;
+        else if (row && row.points_chunks) {
+          for (let i = 0; i < Math.min(row.points_chunks, 8); i++) {
+            const chunk = await readShardJson(env, "city/" + city + "/points/" + i + ".json");
+            if (chunk) rows.push(...chunk);
+          }
+        }
+      }
+      const points = rows.slice(0, limit).map((r) => ({
+        id: r.id, url: r.url, addr: r.addr, lat: r.lat, lon: r.lon, access: r.access,
+      }));
+      return { license: LICENSE.shelters, attribution: LICENSE.shelters, count: points.length, points };
     }
     const lat = Number(args.lat), lon = Number(args.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       return { error: "provide city, or lat and lon", license: LICENSE.shelters };
     }
-    const deg = 0.2;
-    const { results } = await db.prepare(
-      "SELECT id, url, addr, lat, lon, access FROM points WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT 200",
-    ).bind(lat - deg, lat + deg, lon - deg, lon + deg).all();
-    const points = (results || []).map((r) => ({
-      ...r,
+    const cell = 0.05;
+    const r0 = Math.floor(lat / cell), c0 = Math.floor(lon / cell);
+    const found = [];
+    for (let ring = 0; ring <= 6; ring++) {
+      for (let r = r0 - ring; r <= r0 + ring; r++) {
+        for (let c = c0 - ring; c <= c0 + ring; c++) {
+          if (ring && r !== r0 - ring && r !== r0 + ring && c !== c0 - ring && c !== c0 + ring) continue;
+          const chunk = await readShardJson(env, "cell/" + r + "_" + c + ".json");
+          if (Array.isArray(chunk)) found.push(...chunk);
+          else if (chunk && chunk.parts) {
+            for (let i = 0; i < chunk.parts; i++) {
+              const part = await readShardJson(env, "cell/" + r + "_" + c + "/" + i + ".json");
+              if (part) found.push(...part);
+            }
+          }
+        }
+      }
+      if (found.length >= limit) break;
+    }
+    const points = found.map((r) => ({
+      id: r.id, url: r.url, addr: r.addr, lat: r.lat, lon: r.lon, access: r.access,
       distance_m: Math.round(6371000 * Math.hypot((r.lat - lat) * Math.PI / 180,
         (r.lon - lon) * Math.PI / 180 * Math.cos(lat * Math.PI / 180))),
     })).sort((a, b) => a.distance_m - b.distance_m).slice(0, limit);
@@ -176,9 +205,8 @@ async function callTool(db, name, args) {
   }
   if (name === "get_region_info") {
     const slug = String(args.voivodeship || "");
-    const row = await db.prepare("SELECT payload FROM woj_hubs WHERE slug = ? OR name = ?").bind(slug, slug).first();
-    if (!row) return { error: "unknown voivodeship", license: LICENSE.shelters };
-    const p = JSON.parse(row.payload);
+    const p = await readShardJson(env, "woj/" + slug + ".json");
+    if (!p) return { error: "unknown voivodeship", license: LICENSE.shelters };
     return {
       license: LICENSE.shelters, attribution: LICENSE.shelters,
       voivodeship: p.woj, slug: p.slug, shelters: p.n, places: p.places_n,
@@ -186,12 +214,13 @@ async function callTool(db, name, args) {
     };
   }
   if (name === "get_data_freshness") {
-    const meta = await blob(db, "meta.json") || {};
-    const date = await db.prepare("SELECT value FROM meta WHERE key = ?").bind("data_date").first();
+    const cached = await caches.default.match("https://alerty.klioba.com/data/meta.json");
+    const meta = cached ? await cached.json() : (await blob(db, "meta.json") || {});
+    const hub = await readShardJson(env, "index.json");
     return {
       cache: "no-store",
       alerts: { checked_at: meta.checked_at || null, count: meta.count ?? null, active: meta.active ?? null },
-      shelters: { data_date: date?.value || null, license: LICENSE.shelters },
+      shelters: { data_date: hub?.data_date || null, license: LICENSE.shelters },
       license: LICENSE.alerts,
     };
   }
@@ -262,7 +291,7 @@ export async function handleMcp(request, env) {
     if (!TOOLS.some((t) => t.name === name)) {
       return Response.json(jsonRpcError(id, -32602, "unknown tool"), { headers });
     }
-    const out = await callTool(env.DB, name, params?.arguments || {});
+    const out = await callTool(env.DB, name, params?.arguments || {}, env);
     return Response.json(jsonRpc(id, textResult(out)), { headers });
   }
   return Response.json(jsonRpcError(id, -32601, "method not found"), { headers });

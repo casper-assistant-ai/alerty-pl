@@ -1,4 +1,5 @@
 import { readBlob } from "./blobs.js";
+import { readShardJson } from "./shards.js";
 import { haversineM } from "./text.js";
 
 const LICENSE = {
@@ -17,7 +18,7 @@ function json(data, { cache, status = 200 } = {}) {
 }
 
 export function apiCache(live) {
-  return live ? "no-store" : "public, max-age=300, s-maxage=86400";
+  return live ? "no-store" : "public, max-age=86400, stale-while-revalidate=86400";
 }
 
 export function openapi(site) {
@@ -92,7 +93,8 @@ export async function handleApi(request, env, url) {
     }, { cache: "no-store" });
   }
   if (path === "/api/v1/meta") {
-    const body = await blob(db, "meta.json");
+    const cached = await caches.default.match("https://alerty.klioba.com/data/meta.json");
+    const body = cached ? await cached.text() : await blob(db, "meta.json");
     return new Response(body || "{}", { headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
@@ -135,16 +137,27 @@ export async function handleApi(request, env, url) {
     const city = (url.searchParams.get("city") || "").toLowerCase();
     const street = (url.searchParams.get("street") || "").toLowerCase();
     if (!city) return json({ error: "city is required", license: LICENSE.shelters }, { cache: apiCache(false), status: 400 });
-    let sql = "SELECT payload FROM points WHERE place_slug = ?";
-    const bind = [city];
-    if (street) { sql += " AND street_slug = ?"; bind.push(street); }
-    sql += " ORDER BY addr, id LIMIT 5000";
-    const { results } = await db.prepare(sql).bind(...bind).all();
+    let points = [];
+    if (street) {
+      const row = await readShardJson(env, "street/" + city + "/" + street + ".json");
+      points = row ? row.points : [];
+    } else {
+      const row = await readShardJson(env, "city/" + city + ".json");
+      if (row && row.points && row.points.length) points = row.points;
+      else if (row && row.points_chunks) {
+        for (let i = 0; i < Math.min(row.points_chunks, 40) && points.length < 5000; i++) {
+          const chunk = await readShardJson(env, "city/" + city + "/points/" + i + ".json");
+          if (chunk) points.push(...chunk);
+        }
+      }
+    }
+    if (street) points = points.filter((p) => (p.street_slug || "") === street);
+    points = points.slice(0, 5000);
     return json({
       license: LICENSE.shelters,
       attribution: "Komenda Główna Państwowej Straży Pożarnej, CC BY 4.0",
-      city, street: street || null, count: results.length,
-      points: results.map((r) => JSON.parse(r.payload)),
+      city, street: street || null, count: points.length,
+      points,
     }, { cache: apiCache(false) });
   }
   if (path === "/api/v1/shelters/nearest") {
@@ -154,20 +167,27 @@ export async function handleApi(request, env, url) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       return json({ error: "lat and lon are required" }, { cache: apiCache(false), status: 400 });
     }
-    // ~0.15° box first (indexed lat/lon), then widen if needed.
-    let deg = 0.15;
-    let rows = [];
-    while (deg <= 1.2 && rows.length < limit) {
-      const { results } = await db.prepare(
-        "SELECT payload, lat, lon FROM points WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
-      ).bind(lat - deg, lat + deg, lon - deg, lon + deg).all();
-      rows = results;
-      deg *= 2;
+    const cell = 0.05;
+    const r0 = Math.floor(lat / cell), c0 = Math.floor(lon / cell);
+    const rows = [];
+    for (let ring = 0; ring <= 8 && rows.length < limit; ring++) {
+      for (let r = r0 - ring; r <= r0 + ring; r++) {
+        for (let c = c0 - ring; c <= c0 + ring; c++) {
+          if (ring && r !== r0 - ring && r !== r0 + ring && c !== c0 - ring && c !== c0 + ring) continue;
+          const chunk = await readShardJson(env, "cell/" + r + "_" + c + ".json");
+          if (Array.isArray(chunk)) rows.push(...chunk);
+          else if (chunk && chunk.parts) {
+            for (let i = 0; i < chunk.parts; i++) {
+              const part = await readShardJson(env, "cell/" + r + "_" + c + "/" + i + ".json");
+              if (part) rows.push(...part);
+            }
+          }
+        }
+      }
     }
-    const scored = rows.map((r) => {
-      const p = JSON.parse(r.payload);
-      return { ...p, distance_m: haversineM({ lat, lon }, { lat: r.lat, lon: r.lon }) };
-    }).sort((a, b) => a.distance_m - b.distance_m || a.id.localeCompare(b.id)).slice(0, limit);
+    const scored = rows.map((p) => ({
+      ...p, distance_m: haversineM({ lat, lon }, { lat: p.lat, lon: p.lon }),
+    })).sort((a, b) => a.distance_m - b.distance_m || String(a.id).localeCompare(String(b.id))).slice(0, limit);
     return json({
       license: LICENSE.shelters,
       attribution: "Komenda Główna Państwowej Straży Pożarnej, CC BY 4.0",
