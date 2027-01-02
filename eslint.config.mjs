@@ -7,7 +7,7 @@ import globals from "globals";
 
 export default [
   // codeql/*/test holds the cases a query must find, bad on purpose
-  { ignores: ["dashboard/**", "docs/vendor/**", ".github/**", "node_modules/**", "codeql/**", "worker-assets/**", ".wrangler/**"] },
+  { ignores: ["dashboard/**", "docs/vendor/**", ".github/**", "node_modules/**", "codeql/**"] },
   // eslint-disable and other inline comments do not count: a finding is fixed, never silenced
   { linterOptions: { noInlineConfig: true, reportUnusedInlineConfigs: "error" } },
   js.configs.recommended,
@@ -37,14 +37,6 @@ export default [
   {
     files: ["**/*.mjs", "**/*.cjs", "scripts/**/*.js", "tests/**/*.js"],
     languageOptions: { globals: { ...globals.node } },
-    rules: { "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }] },
-  },
-  {
-    files: ["worker/**/*.js"],
-    languageOptions: {
-      sourceType: "module",
-      globals: { ...globals.worker, ...globals.serviceworker },
-    },
     rules: { "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }] },
   },
   {
