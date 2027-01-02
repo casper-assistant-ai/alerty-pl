@@ -14,6 +14,13 @@ run_worker_first = true
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
 
+[cache]
+enabled = true
+
+[[r2_buckets]]
+binding = "SHARDS"
+bucket_name = "alerty-klioba-shards"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "alerty-klioba"

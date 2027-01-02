@@ -1,11 +1,12 @@
 import { handleApi, liveBlob } from "./api.js";
-import { readBlob, writeBlob } from "./blobs.js";
+import { blobHash, readBlob, sha256Hex, writeBlob } from "./blobs.js";
 import { handleMcp, mcpManifest, serverCard } from "./mcp.js";
 import { renderHistoria } from "./historia.js";
 import { enqueue, handleNotify, hmacOk, retryJobs } from "./notify.js";
 import {
   renderDistrict, renderHub, renderPlace, renderPoint, renderStreet, renderWoj,
 } from "./schrony.js";
+import { readShard, readShardJson } from "./shards.js";
 
 const LIVE_HOME = new Set([
   "/", "/index.html", "/index.md",
@@ -41,9 +42,26 @@ function cacheable(path) {
 }
 
 function cachedHeaders(kind) {
-  if (kind === "shelter") return { "cache-control": "public, max-age=300, s-maxage=86400" };
+  if (kind === "shelter") {
+    return { "cache-control": "public, max-age=86400, stale-while-revalidate=86400" };
+  }
   if (kind === "history") return { "cache-control": "public, max-age=120, s-maxage=3600" };
   return { "cache-control": "public, max-age=600, s-maxage=86400" };
+}
+
+const META_CACHE = "https://alerty.klioba.com/data/meta.json";
+const META_D1_MS = 10 * 60 * 1000;
+
+async function liveMetaText(env) {
+  const hit = await caches.default.match(META_CACHE);
+  if (hit) return hit.text();
+  return readBlob(env.DB, "meta.json");
+}
+
+async function rememberMeta(text) {
+  await caches.default.put(META_CACHE, new Response(text, {
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  }));
 }
 
 function wantsMarkdown(request) {
@@ -67,60 +85,55 @@ function botGuard(request, path) {
   return null;
 }
 
-async function d1json(db, sql, ...bind) {
-  const row = await db.prepare(sql).bind(...bind).first();
-  return row;
-}
-
-async function renderSchrony(db, path) {
-  const clean = path.endsWith("/") ? path : path + "/";
-  if (clean === "/schrony/") {
-    const row = await d1json(db, "SELECT value FROM meta WHERE key = ?", "schrony_hub");
-    return row ? renderHub(JSON.parse(row.value)) : null;
+async function renderSchrony(env, path) {
+  const clean = path.endsWith("/") || path.endsWith(".json") ? path : path + "/";
+  if (clean === "/schrony/" || clean === "/schrony") {
+    const hub = await readShardJson(env, "index.json");
+    return hub ? renderHub(hub) : null;
   }
   const parts = clean.replace(/^\/|\/$/g, "").split("/");
   if (parts[0] !== "schrony") return null;
-  if (parts.length === 2 && parts[1] === "urls.json") {
-    return readBlob(db, "urls.json");
-  }
   if (parts.length === 3 && parts[2] === "points.json") {
-    return readBlob(db, "points:" + parts[1]);
+    return readShard(env, "city/" + parts[1] + ".points.json");
   }
   if (parts.length === 4 && parts[3] === "points.json") {
     if (parts[2].startsWith("dzielnica-")) {
-      const row = await d1json(db, "SELECT payload FROM districts WHERE place_slug = ? AND slug = ?",
-        parts[1], parts[2].slice("dzielnica-".length));
-      if (!row) return null;
-      return JSON.stringify(JSON.parse(row.payload).points_json);
+      const d = await readShardJson(env, "district/" + parts[1] + "/" + parts[2].slice("dzielnica-".length) + ".json");
+      return d ? JSON.stringify(d.points_json) : null;
     }
-    const row = await d1json(db, "SELECT payload FROM streets WHERE place_slug = ? AND slug = ?", parts[1], parts[2]);
-    if (!row) return null;
-    return JSON.stringify(JSON.parse(row.payload).points_json);
+    const s = await readShardJson(env, "street/" + parts[1] + "/" + parts[2] + ".json");
+    return s ? JSON.stringify(s.points_json) : null;
   }
   if (parts.length === 2) {
-    const woj = await d1json(db, "SELECT payload FROM woj_hubs WHERE slug = ?", parts[1]);
-    if (woj) return renderWoj(JSON.parse(woj.payload));
-    const place = await d1json(db, "SELECT payload FROM places WHERE slug = ?", parts[1]);
+    const wojHtml = await readShard(env, "html/woj/" + parts[1] + ".html");
+    if (wojHtml) return wojHtml;
+    const woj = await readShardJson(env, "woj/" + parts[1] + ".json");
+    if (woj) return renderWoj(woj);
+    const cityHtml = await readShard(env, "html/city/" + parts[1] + ".html");
+    if (cityHtml) return cityHtml;
+    const place = await readShardJson(env, "city/" + parts[1] + ".json");
     if (place) {
-      const p = JSON.parse(place.payload);
-      if (!p.place_ok) return null;
-      return renderPlace(p);
+      if (!place.place_ok) return null;
+      return renderPlace(place);
     }
     return null;
   }
   if (parts.length === 3 && parts[2].startsWith("dzielnica-")) {
-    const row = await d1json(db, "SELECT payload FROM districts WHERE place_slug = ? AND slug = ?",
-      parts[1], parts[2].slice("dzielnica-".length));
-    return row ? renderDistrict(JSON.parse(row.payload)) : null;
+    const slug = parts[2].slice("dzielnica-".length);
+    const html = await readShard(env, "html/district/" + parts[1] + "/" + slug + ".html");
+    if (html) return html;
+    const row = await readShardJson(env, "district/" + parts[1] + "/" + slug + ".json");
+    return row ? renderDistrict(row) : null;
   }
   if (parts.length === 3 && /^(ul|al|pl|os)-/.test(parts[2]) && !/-[0-9a-f]{8}$/.test(parts[2])) {
-    const row = await d1json(db, "SELECT payload FROM streets WHERE place_slug = ? AND slug = ?", parts[1], parts[2]);
-    return row ? renderStreet(JSON.parse(row.payload)) : null;
+    const html = await readShard(env, "html/street/" + parts[1] + "/" + parts[2] + ".html");
+    if (html) return html;
+    const row = await readShardJson(env, "street/" + parts[1] + "/" + parts[2] + ".json");
+    return row ? renderStreet(row) : null;
   }
   if (parts.length === 3) {
-    const url = `/schrony/${parts[1]}/${parts[2]}/`;
-    const row = await d1json(db, "SELECT payload FROM points WHERE url = ?", url);
-    return row ? renderPoint(JSON.parse(row.payload)) : null;
+    const row = await readShardJson(env, "point/" + parts[1] + "/" + parts[2] + ".json");
+    return row ? renderPoint(row) : null;
   }
   return null;
 }
@@ -133,24 +146,29 @@ async function serveLiveData(env, path) {
     "/data/unmatched.json": "unmatched.json",
     "/data/changelog.json": "changelog.json",
     "/events/incursions.json": "incursions.json",
-    "/data/shelters/index.json": "shelters-index.json",
   };
+  if (path === "/data/meta.json") {
+    const body = await liveMetaText(env);
+    if (body == null) return null;
+    return new Response(body, { headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    } });
+  }
   if (map[path]) {
     const body = await liveBlob(env.DB, map[path]);
     if (body == null) return null;
-    const live = path !== "/data/changelog.json" && path !== "/data/shelters/index.json";
     return new Response(body, { headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": live ? "no-store" : "public, max-age=300, s-maxage=86400",
+      "cache-control": "no-store",
     } });
   }
-  const cell = path.match(/^\/data\/shelters\/t\/([^/]+)\.json$/);
-  if (cell) {
-    const body = await readBlob(env.DB, "shelter:" + cell[1]);
-    if (body == null) return null;
-    return new Response(body, { headers: {
+  if (path === "/data/shelters/index.json" || /^\/data\/shelters\/t\/[^/]+\.json$/.test(path)) {
+    const asset = await env.ASSETS.fetch(new URL(path, "https://alerty.klioba.com"));
+    if (asset.status === 404) return null;
+    return new Response(asset.body, { headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=300, s-maxage=86400",
+      "cache-control": "no-store",
     } });
   }
   return null;
@@ -237,24 +255,45 @@ export default {
       const ok = (secret && bearer === secret) || await hmacOk(secret, raw, sig);
       if (!ok) return new Response("forbidden", { status: 403 });
       const body = JSON.parse(raw || "{}");
+      let wrote = 0;
       if (body.alerts) {
         const text = typeof body.alerts === "string" ? body.alerts : JSON.stringify(body.alerts);
-        await writeBlob(env.DB, "alerts.json", text);
+        const hash = body.alerts_hash || await sha256Hex(text);
+        if (await blobHash(env.DB, "alerts.json") !== hash) {
+          await writeBlob(env.DB, "alerts.json", text, hash);
+          wrote += 1;
+        }
       }
       if (body.meta) {
         const text = typeof body.meta === "string" ? body.meta : JSON.stringify(body.meta);
-        await writeBlob(env.DB, "meta.json", text);
+        await rememberMeta(text);
+        const prev = await readBlob(env.DB, "meta.json");
+        let stale;
+        try {
+          const prevAt = prev ? Date.parse(JSON.parse(prev).checked_at || "") : 0;
+          stale = !prevAt || (Date.now() - prevAt) >= META_D1_MS;
+        } catch {
+          stale = true;
+        }
+        if (stale) {
+          await writeBlob(env.DB, "meta.json", text, await sha256Hex(text));
+          wrote += 1;
+        }
       }
       if (body.archive) {
         const text = typeof body.archive === "string" ? body.archive : JSON.stringify(body.archive);
-        await writeBlob(env.DB, "archive.json", text);
+        const hash = await sha256Hex(text);
+        if (await blobHash(env.DB, "archive.json") !== hash) {
+          await writeBlob(env.DB, "archive.json", text, hash);
+          wrote += 1;
+        }
       }
       const events = body.events || [];
       for (const ev of events) {
         await enqueue(env, ev.alert, ev.kind || "new");
       }
       if (events.length) ctx.waitUntil(retryJobs(env));
-      return new Response(JSON.stringify({ ok: true, queued: events.length }), {
+      return new Response(JSON.stringify({ ok: true, queued: events.length, wrote }), {
         headers: { "content-type": "application/json", "cache-control": "no-store" },
       });
     }
@@ -278,7 +317,7 @@ export default {
 
     if (path.startsWith("/schrony")) {
       const lookup = path.endsWith(".json") ? path : (path.endsWith("/") ? path : path + "/");
-      const html = await renderSchrony(env.DB, lookup);
+      const html = await renderSchrony(env, lookup);
       if (html == null) {
         const missing = await env.ASSETS.fetch(new URL("/404.html", request.url));
         return new Response(missing.body, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });

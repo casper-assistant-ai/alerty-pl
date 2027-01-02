@@ -12,12 +12,13 @@ permissions:
 jobs:
   worker:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Load D1 fixture and check HTML parity
         run: |
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty-parity.sqlite
+          python3 -I scripts/build_shelter_shards.py --dest /tmp/shelter-shards
           node --test tests/worker_parity.test.mjs tests/notify_worker.test.mjs tests/mcp.test.mjs
       - name: Pack static assets under the 20 000 file limit
         run: |
