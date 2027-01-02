@@ -106,6 +106,15 @@ class Wiring(unittest.TestCase):
         self.assertIn("12 * 60", hosted)
         self.assertIn("actions/upload-pages-artifact@v4", hosted)
         self.assertIn("id: deploy", hosted)
+        self.assertIn("Compare scraped data with the committed copy", hosted)
+        self.assertIn("docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json", hosted)
+        self.assertIn("steps.data.outputs.deploy == 'true'", hosted)
+
+    def test_schedule_is_every_five_minutes_and_runs_do_not_overlap(self):
+        self.assertIn('cron: "0,5,10,15,20,25,30,35,40,45,50,55 * * * *"', UPDATE)
+        self.assertNotIn('cron: "0,30 * * * *"', UPDATE)
+        self.assertIn("group: update-data", UPDATE)
+        self.assertIn("cancel-in-progress: false", UPDATE)
 
     def test_parser_doctor_only_on_parse_failure(self):
         self.assertIn("steps.scrape.outputs.kind == 'parse'", UPDATE)

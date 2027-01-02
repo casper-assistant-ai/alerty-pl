@@ -3,6 +3,7 @@
 > Unofficial map of RCB alerts in Poland (Alert RCB). It shows which counties a
 > Government Centre for Security announcement covers, with history from 2021.
 > Alert texts stay as published on gov.pl. The site is not an official RCB service.
+> The copy of the data is checked about every 5 minutes, when gov.pl can be read.
 
 The pages are in Polish, English and Ukrainian. Interface language versions:
 [Polish](https://alerty.klioba.com/), [English](https://alerty.klioba.com/en/), [Ukrainian](https://alerty.klioba.com/uk/).

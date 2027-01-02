@@ -87,6 +87,14 @@ test("fmtStamp shows day and clock of a full ISO stamp in Warsaw time", () => {
   assert.equal(RCB.fmtStamp("nie-data"), ""); // unreadable input: empty, so the caller can fall back to the day
 });
 
+test("fmtFreshness writes a long Warsaw date in pl, en and uk", () => {
+  assert.equal(RCB.fmtFreshness("2027-01-02T16:37:36+01:00", "pl"), "2 stycznia 2027, 16:37");
+  assert.equal(RCB.fmtFreshness("2027-01-02T16:37:36+01:00", "en"), "2 January 2027, 16:37");
+  assert.equal(RCB.fmtFreshness("2027-01-02T16:37:36+01:00", "uk"), "2 січня 2027, 16:37");
+  assert.equal(RCB.fmtFreshness("2026-11-21T23:30:00Z", "pl"), "22 listopada 2026, 00:30");
+  assert.equal(RCB.fmtFreshness("nie-data"), "");
+});
+
 test("hasTime hides the hour of a day-only alert (midnight start)", () => {
   assert.equal(RCB.hasTime("2026-11-22T00:00:00"), false);
   assert.equal(RCB.hasTime("2026-11-22T08:00:00"), true);

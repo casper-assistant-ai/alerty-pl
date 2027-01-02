@@ -127,6 +127,9 @@ def depth_root(path: str) -> str:
 
 def page_shell(*, path: str, title: str, desc: str, body: str, jsonld: dict) -> str:
     root = depth_root(path)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import site_footer
+    footer = site_footer.footer_html(root)
     canonical = SITE + path
     ld = json.dumps(jsonld, ensure_ascii=False, separators=(",", ":"))
     return f"""<!doctype html>
@@ -170,12 +173,7 @@ def page_shell(*, path: str, title: str, desc: str, body: str, jsonld: dict) -> 
 <main id="main" class="seo-page" tabindex="-1">
 {body}
 </main>
-<footer>
-  <div class="in">
-    <p>Źródło: <a href="https://www.gov.pl/web/rcb/komunikaty">komunikaty RCB na gov.pl</a>.
-    Strona nieoficjalna. <a href="{root}historia.html">Archiwum z wyszukiwaniem</a>.</p>
-  </div>
-</footer>
+{footer}
 </body>
 </html>
 """

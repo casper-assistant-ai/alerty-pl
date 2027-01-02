@@ -15,8 +15,10 @@ import html
 import json
 import re
 import sys
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -40,6 +42,22 @@ TIME_RE_FLIP = re.compile(
 )
 DATE_MOD_RE = re.compile(r'("dateModified": ")([^"]*)(")')
 MD_FRESH_RE = re.compile(r"(Data as of / Dane z: )([^\n]+)")
+WARSAW = ZoneInfo("Europe/Warsaw")
+PAGE_LANG = {"index.html": "pl", "en/index.html": "en", "uk/index.html": "uk"}
+MONTHS = {
+    "pl": (
+        "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+        "lipca", "sierpnia", "września", "października", "listopada", "grudnia",
+    ),
+    "en": (
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ),
+    "uk": (
+        "січня", "лютого", "березня", "квітня", "травня", "червня",
+        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
+    ),
+}
 
 
 def checked_at() -> str:
@@ -48,6 +66,20 @@ def checked_at() -> str:
     if not stamp:
         raise SystemExit("docs/data/meta.json has no checked_at")
     return stamp
+
+
+def human_stamp(stamp: str, lang: str) -> str:
+    """Visible homepage time: '2 stycznia 2027, 16:37' in Europe/Warsaw."""
+    try:
+        when = datetime.fromisoformat(stamp)
+    except ValueError:
+        return stamp
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=WARSAW)
+    local = when.astimezone(WARSAW)
+    months = MONTHS.get(lang, MONTHS["pl"])
+    clock = f"{local.hour:02d}:{local.minute:02d}"
+    return f"{local.day} {months[local.month - 1]} {local.year}, {clock}"
 
 
 def freeze_freshness(text: str) -> str:
@@ -59,14 +91,15 @@ def freeze_freshness(text: str) -> str:
     return text
 
 
-def stamp_html(page: str, stamp: str) -> str:
+def stamp_html(page: str, stamp: str, lang: str = "pl") -> str:
     esc = html.escape(stamp, quote=True)
+    shown = html.escape(human_stamp(stamp, lang))
 
     def time_sub(m: re.Match[str]) -> str:
-        return f"{m.group(1)}{esc}{m.group(3)}{m.group(4)}{html.escape(stamp)}{m.group(6)}"
+        return f"{m.group(1)}{esc}{m.group(3)}{m.group(4)}{shown}{m.group(6)}"
 
     def time_flip(m: re.Match[str]) -> str:
-        return f"{m.group(1)}{esc}{m.group(3)}{html.escape(stamp)}{m.group(5)}"
+        return f"{m.group(1)}{esc}{m.group(3)}{shown}{m.group(5)}"
 
     page = TIME_RE.sub(time_sub, page)
     page = TIME_RE_FLIP.sub(time_flip, page)
@@ -165,6 +198,7 @@ def llms_txt() -> str:
         "> Unofficial map of RCB alerts in Poland (Alert RCB). It shows which counties a",
         "> Government Centre for Security announcement covers, with history from 2021.",
         "> Alert texts stay as published on gov.pl. The site is not an official RCB service.",
+        "> The copy of the data is checked about every 5 minutes, when gov.pl can be read.",
         "",
         "The pages are in Polish, English and Ukrainian. Interface language versions:",
         f"[Polish]({SITE}/), [English]({SITE}/en/), [Ukrainian]({SITE}/uk/).",
@@ -255,7 +289,7 @@ def stamp_pages() -> dict[Path, str]:
     out: dict[Path, str] = {}
     for rel in ("index.html", "uk/index.html", "en/index.html"):
         path = DOCS / rel
-        out[path] = stamp_html(path.read_text(encoding="utf-8"), stamp)
+        out[path] = stamp_html(path.read_text(encoding="utf-8"), stamp, PAGE_LANG[rel])
     for rel in ("ld/home.jsonld", "ld/uk/home.jsonld", "ld/en/home.jsonld"):
         path = DOCS / rel
         if path.is_file():
