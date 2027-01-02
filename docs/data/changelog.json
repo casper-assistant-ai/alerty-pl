@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T19:28:14Z",
-   "sha": "bad5e2c",
+   "time": "2027-01-02T20:34:34+01:00",
+   "sha": "f08ebd4",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "rerun Worker preflight after the sent seed (#1014)",
+     "sha": "f08ebd4",
+     "date": "2027-01-02",
+     "time": "2027-01-02T20:34:34+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "2e8b947",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:33:41Z"
+    },
     {
      "type": "chore",
      "scope": "site",

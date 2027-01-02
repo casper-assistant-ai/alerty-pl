@@ -4,8 +4,13 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### ci
+
+- **site:** rerun Worker preflight after the sent seed (#1014) ([f08ebd4](https://github.com/casper-assistant-ai/alerty-pl/commit/f08ebd4))
+
 ### chore
 
+- **site:** regenerate blog pages and sitemap ([2e8b947](https://github.com/casper-assistant-ai/alerty-pl/commit/2e8b947))
 - **site:** regenerate blog pages and sitemap ([bad5e2c](https://github.com/casper-assistant-ai/alerty-pl/commit/bad5e2c))
 
 ## 1.43.0 (2027-01-02)
