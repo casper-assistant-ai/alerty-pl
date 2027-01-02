@@ -12,14 +12,20 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### fix
 
+- **site:** correct Polish counts and generated page titles ([d5b7d4d](https://github.com/casper-assistant-ai/alerty-pl/commit/d5b7d4d))
 - **site:** load Leaflet from a fixed vendor path ([730cac3](https://github.com/casper-assistant-ai/alerty-pl/commit/730cac3))
 - **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
 - **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
 
 ### ci
 
+- **codeql:** ignore generated shelter and history pages ([8bd2a4d](https://github.com/casper-assistant-ai/alerty-pl/commit/8bd2a4d))
 - **workflows:** site-fixer: timeout-minutes 30 → 40 (#967) ([d40cfe8](https://github.com/casper-assistant-ai/alerty-pl/commit/d40cfe8))
 - **workflows:** raise Update data timeout to 25 minutes ([0168455](https://github.com/casper-assistant-ai/alerty-pl/commit/0168455))
+
+### chore
+
+- **site:** retrigger checks after the security diff timeout ([20113e6](https://github.com/casper-assistant-ai/alerty-pl/commit/20113e6))
 
 ## 1.41.0 (2027-01-02)
 

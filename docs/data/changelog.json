@@ -17,9 +17,36 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T11:36:54Z",
-   "sha": "d40cfe8",
+   "time": "2027-01-02T12:34:21Z",
+   "sha": "20113e6",
    "changes": [
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "retrigger checks after the security diff timeout",
+     "sha": "20113e6",
+     "date": "2027-01-02",
+     "time": "2027-01-02T12:34:21Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "correct Polish counts and generated page titles",
+     "sha": "d5b7d4d",
+     "date": "2027-01-02",
+     "time": "2027-01-02T12:07:20Z"
+    },
+    {
+     "type": "ci",
+     "scope": "codeql",
+     "breaking": false,
+     "text": "ignore generated shelter and history pages",
+     "sha": "8bd2a4d",
+     "date": "2027-01-02",
+     "time": "2027-01-02T12:35:13Z"
+    },
     {
      "type": "ci",
      "scope": "workflows",
