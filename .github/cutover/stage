@@ -1,2 +1,3 @@
 preflight
 # retry: smoke-test freshness with curl, which the bot guard allows
+# ci rerun after the previous test job was cancelled
