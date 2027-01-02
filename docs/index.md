@@ -34,6 +34,14 @@ Pełną listę komunikatów znajdziesz w historii alertów , najbliższe miejsca
 
 Historia pozwala szukać komunikatów od 2021 roku. Analityka zestawia liczby według czasu, województwa, powiatu i rodzaju zagrożenia. Porównanie zdjęć satelitarnych zestawia to samo miejsce w dwóch datach. Blog wyjaśnia, jak czytać mapę i czym jest Alert RCB.
 
+Punkty schronienia według miast 
+ · Alerty RCB 2026 
+ · Warszawa 
+ · Kraków 
+ · Łódź 
+ · Wrocław 
+ · Poznań
+
 ## Links
 
 - HTML: https://alerty.klioba.com/

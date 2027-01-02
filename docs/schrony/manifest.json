@@ -1,0 +1,17 @@
+{
+  "data_date": "2026-12-28",
+  "points": 90147,
+  "min_place": 2,
+  "min_street": 2,
+  "counts": {
+    "hub": 1,
+    "woj": 16,
+    "shelter": 90147,
+    "place": 3761,
+    "street": 12860,
+    "district": 26,
+    "sitemap_hubs": 3804,
+    "sitemap_streets": 12860,
+    "sitemap_points": 89758
+  }
+}

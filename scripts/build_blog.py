@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS = ROOT / "blog" / "posts"
 IMAGES = ROOT / "blog" / "images"
 OUT = ROOT / "docs" / "blog"
-SITEMAP = ROOT / "docs" / "sitemap.xml"
+SITEMAP = ROOT / "docs" / "sitemap-pages.xml"
 SITE = "https://alerty.klioba.com"
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -741,6 +741,9 @@ def write(posts: list[dict[str, str]] | None = None) -> None:
             if extra not in wanted_ld:
                 extra.unlink()
     site_ai.write()
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_sitemap
+    build_sitemap.write()
 
 
 def check() -> list[str]:
@@ -759,6 +762,9 @@ def check() -> list[str]:
         for child in OUT.iterdir():
             if child.is_dir() and child.name != "images" and Path(child.name) not in expected_dirs:
                 problems.append(f"extra {child.relative_to(ROOT)}")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_sitemap
+    problems.extend(build_sitemap.check())
     for dest, src in image_targets().items():
         if not dest.is_file() or dest.read_bytes() != src.read_bytes():
             problems.append(f"stale {dest.relative_to(ROOT)}; run python3 -I scripts/build_blog.py")
@@ -787,7 +793,10 @@ def main(argv: list[str] | None = None) -> int:
             print("blog output is current")
             return 0
         write()
-        print(f"wrote {OUT.relative_to(ROOT)}/ and {SITEMAP.relative_to(ROOT)}")
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import build_sitemap
+        build_sitemap.write()
+        print(f"wrote {OUT.relative_to(ROOT)}/, {SITEMAP.relative_to(ROOT)} and docs/sitemap.xml")
         return 0
     except BlogError as e:
         print(e, file=sys.stderr)

@@ -34,6 +34,14 @@ The full list of messages is in the alert history , the nearest shelter points a
 
 The history page searches announcements since 2021. Analytics shows counts by time, voivodeship, county and threat type. The satellite comparison puts the same place on two dates. The blog explains how to read the map and what an RCB Alert is.
 
+Shelter points by city 
+ · Alerty RCB 2026 
+ · Warszawa 
+ · Kraków 
+ · Łódź 
+ · Wrocław 
+ · Poznań
+
 ## Links
 
 - HTML: https://alerty.klioba.com/en/

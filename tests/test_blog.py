@@ -34,7 +34,7 @@ class BlogBuild(unittest.TestCase):
     def test_starter_article_is_on_the_list_and_in_the_sitemap(self):
         index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
         article = (ROOT / "docs/blog/jak-korzystac-z-mapy-alertow/index.html").read_text(encoding="utf-8")
-        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap-pages.xml").read_text(encoding="utf-8")
         home = (ROOT / "docs/index.html").read_text(encoding="utf-8")
         self.assertIn('href="jak-korzystac-z-mapy-alertow/"', index)
         self.assertIn("Jak korzystać z mapy alertów RCB", article)
@@ -53,7 +53,7 @@ class BlogBuild(unittest.TestCase):
         url = f"https://alerty.klioba.com/blog/{slug}/"
         index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
         article = (ROOT / f"docs/blog/{slug}/index.html").read_text(encoding="utf-8")
-        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap-pages.xml").read_text(encoding="utf-8")
         ld = json.loads((ROOT / f"docs/ld/blog-{slug}.jsonld").read_text(encoding="utf-8"))
         desc = (
             "Alert RCB to bezpłatny SMS od Rządowego Centrum Bezpieczeństwa o zagrożeniu życia "
@@ -90,7 +90,7 @@ class BlogBuild(unittest.TestCase):
         url = f"https://alerty.klioba.com/blog/{slug}/"
         index = (ROOT / "docs/blog/index.html").read_text(encoding="utf-8")
         article = (ROOT / f"docs/blog/{slug}/index.html").read_text(encoding="utf-8")
-        sitemap = (ROOT / "docs/sitemap.xml").read_text(encoding="utf-8")
+        sitemap = (ROOT / "docs/sitemap-pages.xml").read_text(encoding="utf-8")
         ld = json.loads((ROOT / f"docs/ld/blog-{slug}.jsonld").read_text(encoding="utf-8"))
         title = "Alert RCB smog — co oznacza SMS i jak się chronić"
         desc = (
