@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T13:31:47Z",
-   "sha": "82c2f1c",
+   "time": "2027-01-02T15:47:28+01:00",
+   "sha": "783a102",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "restore shelter map and blog article width (#980)",
+     "sha": "783a102",
+     "date": "2027-01-02",
+     "time": "2027-01-02T15:47:28+01:00"
+    },
     {
      "type": "fix",
      "scope": "site",
