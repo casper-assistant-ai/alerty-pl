@@ -421,13 +421,13 @@ def write_sql(db: sqlite3.Connection, dest: Path) -> None:
         for row in db.execute(f"SELECT * FROM {table}"):
             values = list(row)
             pending = []
-            stmt = f"INSERT INTO {table} VALUES ({','.join(_sql_literal(v) for v in values)});"
+            stmt = f"INSERT OR REPLACE INTO {table} VALUES ({','.join(_sql_literal(v) for v in values)});"
             if len(stmt.encode("utf-8")) > limit:
                 for i, value in enumerate(values):
                     if isinstance(value, str) and len(value) > piece:
                         pending.append((colnames[i], value))
                         values[i] = ""
-                stmt = f"INSERT INTO {table} VALUES ({','.join(_sql_literal(v) for v in values)});"
+                stmt = f"INSERT OR REPLACE INTO {table} VALUES ({','.join(_sql_literal(v) for v in values)});"
             if len(stmt.encode("utf-8")) > 100_000:
                 raise SystemExit(f"{table} row exceeds D1's 100 KB statement limit")
             lines.append(stmt)
