@@ -9,10 +9,12 @@ public ID, powiat and voivodeship, so this generator reads the full CSV.
     python3 -I scripts/build_schrony.py --src FILE   # a local CSV or .csv.gz
     python3 -I scripts/build_schrony.py --check      # fail when the committed output is stale
     python3 -I scripts/build_schrony.py --min-place 20 --min-street 2
+    python3 -I scripts/build_schrony.py --no-shelter-pages --street-min-place 20
 
 Place pages are written only for places with at least --min-place shelters (default 2:
-the thin-content rule). Street pages need --min-street shelters (default 2). Raise
---min-place to rebuild a smaller set. Python 3, stdlib only.
+the thin-content rule). Street pages need --min-street shelters (default 2) and a place
+with at least --street-min-place shelters (default 2). --no-shelter-pages skips the
+per-shelter HTML. Raise the thresholds to rebuild a smaller set. Python 3, stdlib only.
 """
 from __future__ import annotations
 
@@ -472,10 +474,13 @@ def breadcrumb_ld(items: list[tuple[str, str]]) -> dict:
 
 
 class Builder:
-    def __init__(self, rows: list[dict], min_place: int, min_street: int):
+    def __init__(self, rows: list[dict], min_place: int, min_street: int,
+                 street_min_place: int = 2, shelter_pages: bool = True):
         self.rows = rows
         self.min_place = min_place
         self.min_street = min_street
+        self.street_min_place = street_min_place
+        self.shelter_pages = shelter_pages
         self.files: dict[str, str | bytes] = {}
         self.urls: dict[str, str] = {}
         self.counts: dict[str, int] = defaultdict(int)
@@ -493,6 +498,22 @@ class Builder:
 
     def shelter_url(self, r: dict) -> str:
         return self.urls[r["id"]]
+
+    def point_href(self, r: dict, street_pages: dict | None = None) -> str:
+        """Shelter page when those pages are built; otherwise the street page, or empty."""
+        if self.shelter_pages:
+            return r["url"]
+        if street_pages and r["street"]:
+            key = (r["kind"], r["street"].casefold())
+            if key in street_pages:
+                pslug = self.slugs[r["place_key"]]
+                return f"/schrony/{pslug}/{kind_prefix(r['kind'])}-{slugify(r['street'])}/"
+        return ""
+
+    def point_link(self, r: dict, street_pages: dict | None = None) -> str:
+        href = self.point_href(r, street_pages)
+        label = esc(r["addr"])
+        return f'<a href="{esc(href)}">{label}</a>' if href else label
 
     def build_urls(self) -> None:
         old = {}
@@ -538,7 +559,7 @@ class Builder:
         for r in recs:
             pts.append({
                 "lat": round(r["lat"], 5), "lon": round(r["lon"], 5),
-                "href": r["url"], "label": r["addr"], "main": r["id"] == main_id,
+                "href": self.point_href(r), "label": r["addr"], "main": r["id"] == main_id,
             })
         self.files[rel] = json.dumps(pts, ensure_ascii=False, separators=(",", ":"))
 
@@ -570,6 +591,9 @@ class Builder:
                 if r["district"]:
                     districts[r["district"]].append(r)
             place_ok = len(recs) >= self.min_place
+            streets_ok = place_ok and len(recs) >= self.street_min_place
+            if not streets_ok:
+                street_pages = {}
             if place_ok:
                 self.page_place(key, recs, street_pages, districts)
                 self.counts["place"] += 1
@@ -581,18 +605,20 @@ class Builder:
                 for group in street_pages.values():
                     self.page_street(key, group)
                     self.counts["street"] += 1
-            grid = place_grid(recs)
-            for r in recs:
-                self.page_shelter(r, place_ok, street_pages, grid)
-                self.counts["shelter"] += 1
-                if r.get("prev_url"):
-                    self.page_redirect(r["prev_url"], r["url"])
-                    self.counts["redirect"] += 1
+            if self.shelter_pages:
+                grid = place_grid(recs)
+                for r in recs:
+                    self.page_shelter(r, place_ok, street_pages, grid)
+                    self.counts["shelter"] += 1
+                    if r.get("prev_url"):
+                        self.page_redirect(r["prev_url"], r["url"])
+                        self.counts["redirect"] += 1
         self.files["schrony/urls.json"] = json.dumps(self.urls, ensure_ascii=False, indent=0, sort_keys=True) + "\n"
         self.write_sitemaps()
         self.files["schrony/manifest.json"] = json.dumps({
             "data_date": DATA_DATE, "points": len(self.rows),
             "min_place": self.min_place, "min_street": self.min_street,
+            "street_min_place": self.street_min_place, "shelter_pages": self.shelter_pages,
             "counts": dict(self.counts),
         }, ensure_ascii=False, indent=2) + "\n"
 
@@ -655,7 +681,7 @@ class Builder:
             else:
                 r = recs[0]
                 singles.append(
-                    f'<li><a href="{esc(r["url"])}">{esc(r["addr"])}</a>'
+                    f'<li>{self.point_link(r)}'
                     f" — {esc(name)}</li>"
                 )
         body = (
@@ -734,14 +760,14 @@ class Builder:
             by_letter[letter].append(r)
         for letter in sorted(by_letter):
             links = ", ".join(
-                f'<a href="{esc(r["url"])}">{esc(r["addr"])}</a>' for r in by_letter[letter]
+                self.point_link(r, street_pages) for r in by_letter[letter]
             )
             singles.append(f"<p><strong>{esc(letter)}</strong> {links}</p>")
         rows_html = []
         for r in recs:
             rows_html.append(
                 "<tr>"
-                f'<td><a href="{esc(r["url"])}">{esc(r["addr"])}</a></td>'
+                f'<td>{self.point_link(r, street_pages)}</td>'
                 f'<td>{esc(r["access"])}</td>'
                 f'<td>{esc(r["district"])}</td>'
                 "</tr>"
@@ -755,7 +781,9 @@ class Builder:
                     f'<li><a href="/schrony/{self.slugs[okey]}/">{esc(orecs[0]["place"])}</a></li>'
                 )
             else:
-                neighbors.append(f'<li><a href="{esc(orecs[0]["url"])}">{esc(orecs[0]["place"])}</a></li>')
+                href = self.point_href(orecs[0])
+                label = esc(orecs[0]["place"])
+                neighbors.append(f'<li><a href="{esc(href)}">{label}</a></li>' if href else f"<li>{label}</li>")
         self.write_points(f"schrony/{pslug}/points.json", recs)
         root = depth_root(f"/schrony/{pslug}/")
         body = (
@@ -831,7 +859,7 @@ class Builder:
         for r in drecs:
             if r["street"] and any(r in g for g in d_streets.values()):
                 continue
-            others.append(f'<li><a href="{esc(r["url"])}">{esc(r["addr"])}</a> — {esc(r["access"])}</li>')
+            others.append(f'<li>{self.point_link(r, street_pages)} — {esc(r["access"])}</li>')
         neigh = []
         districts = sorted({r["district"] for r in self.places[key] if r["district"] and r["district"] != dname})
         for name in districts:
@@ -876,6 +904,7 @@ class Builder:
     def page_street(self, key, group) -> None:
         group = sorted(group, key=lambda r: (r["number"], r["id"]))
         r0 = group[0]
+        street_pages = {(r0["kind"], r0["street"].casefold()): group}
         place = r0["place"]
         pslug = self.slugs[key]
         kind, street = r0["kind"], r0["street"]
@@ -886,7 +915,7 @@ class Builder:
         lat = sum(r["lat"] for r in group) / n
         lon = sum(r["lon"] for r in group) / n
         items = "".join(
-            f'<li><a href="{esc(r["url"])}">{esc(r["addr"])}</a> — {esc(r["access"])}</li>'
+            f'<li>{self.point_link(r, street_pages)} — {esc(r["access"])}</li>'
             for r in group
         )
         # neighbouring streets in the same place
@@ -935,7 +964,8 @@ class Builder:
                 (street, SITE + path),
             ]),
             {"@type": "ItemList", "itemListElement": [
-                {"@type": "ListItem", "position": i + 1, "url": SITE + r["url"], "name": r["addr"]}
+                {"@type": "ListItem", "position": i + 1,
+                 "url": SITE + (self.point_href(r, street_pages) or r["url"]), "name": r["addr"]}
                 for i, r in enumerate(group)
             ]},
         ]}
@@ -1118,20 +1148,22 @@ def write_tree(files: dict[str, str | bytes], dest_docs: Path) -> None:
             path.write_text(text, encoding="utf-8")
 
 
-def planned(src: str | None, min_place: int, min_street: int) -> tuple[dict, dict]:
+def planned(src: str | None, min_place: int, min_street: int,
+            street_min_place: int = 2, shelter_pages: bool = True) -> tuple[dict, dict]:
     text, _ = load_csv(src)
     rows = parse_rows(text)
     if URLS.is_file():
         prev_n = len(json.loads(URLS.read_text(encoding="utf-8")))
         if prev_n and len(rows) < MIN_SHARE * prev_n:
             raise SystemExit(f"only {len(rows)} points, last map had {prev_n}: not written")
-    b = Builder(rows, min_place, min_street)
+    b = Builder(rows, min_place, min_street, street_min_place, shelter_pages)
     b.build()
     return b.files, dict(b.counts)
 
 
-def check(src: str | None, min_place: int, min_street: int) -> list[str]:
-    files, _ = planned(src, min_place, min_street)
+def check(src: str | None, min_place: int, min_street: int,
+          street_min_place: int = 2, shelter_pages: bool = True) -> list[str]:
+    files, _ = planned(src, min_place, min_street, street_min_place, shelter_pages)
     problems = []
     for rel, text in files.items():
         path = DOCS / rel
@@ -1162,20 +1194,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--src", help="local CSV or csv.gz; default is the committed snapshot")
     ap.add_argument("--min-place", type=int, default=2)
     ap.add_argument("--min-street", type=int, default=2)
+    ap.add_argument("--street-min-place", type=int, default=2,
+                    help="write street pages only for places with at least this many shelters")
+    ap.add_argument("--shelter-pages", action=argparse.BooleanOptionalAction, default=True,
+                    help="write one page per shelter (default); --no-shelter-pages skips them")
     ap.add_argument("--download", action="store_true", help="refresh the CSV from gdziesieukryc.pl")
     a = ap.parse_args(argv)
     if a.download:
         os.environ["SCHRONY_DOWNLOAD"] = "1"
     try:
         if a.check:
-            problems = check(a.src, a.min_place, a.min_street)
+            problems = check(a.src, a.min_place, a.min_street, a.street_min_place, a.shelter_pages)
             for line in problems:
                 print(line)
             if problems:
                 return 1
             print("schrony pages are current")
             return 0
-        files, counts = planned(a.src, a.min_place, a.min_street)
+        files, counts = planned(a.src, a.min_place, a.min_street, a.street_min_place, a.shelter_pages)
         write_tree(files, DOCS)
         sys.path.insert(0, str(ROOT / "scripts"))
         import build_sitemap

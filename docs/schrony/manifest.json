@@ -3,6 +3,8 @@
   "points": 90147,
   "min_place": 2,
   "min_street": 2,
+  "street_min_place": 2,
+  "shelter_pages": true,
   "counts": {
     "hub": 1,
     "woj": 16,
