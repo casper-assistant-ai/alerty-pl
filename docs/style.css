@@ -108,7 +108,8 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px; }
 
 /* map page */
 .map-page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
-.map-page > .page-h1, .map-page > .data-asof, .map-page > .seo-copy { grid-column: 1 / -1; }
+.map-page > .page-h1, .map-page > .data-asof, .map-page > .seo-copy, .map-page > .about { grid-column: 1 / -1; }
+.map-page > :not(.map-wrap, .panel) { grid-column: 1 / -1; }
 .page-h1 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 .data-asof { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--text); }
 .data-asof time { font-variant-numeric: tabular-nums; }
@@ -442,17 +443,20 @@ footer p { margin: 0; max-width: 90ch; }
 .blog-date { color: var(--muted); }
 .blog-title { font-weight: 500; }
 .blog-desc { color: var(--text-2); font-size: .875rem; max-width: 70ch; }
-.blog-back { margin: 0 0 16px; }
-.blog-article .page-head { margin-bottom: 16px; }
-.blog-body { padding: 20px; max-width: 72ch; }
-.blog-body h2 { font-size: 1.125rem; margin: 1.25em 0 .4em; }
-.blog-body h3 { font-size: 1rem; margin: 1em 0 .35em; }
-.blog-body p, .blog-body ul, .blog-body ol, .blog-body blockquote { margin: 0 0 .85em; }
+.blog-article { width: 100%; }
+.blog-back { margin: 0 auto 16px; max-width: 72ch; }
+.blog-article .page-head { margin: 0 auto 16px; max-width: 72ch; }
+.blog-body { padding: 20px 24px; width: 100%; max-width: none; }
+.blog-body > * { max-width: 72ch; margin-left: auto; margin-right: auto; }
+.blog-body > .blog-table { max-width: min(100%, 90ch); }
+.blog-body h2 { font-size: 1.125rem; margin: 1.25em auto .4em; }
+.blog-body h3 { font-size: 1rem; margin: 1em auto .35em; }
+.blog-body p, .blog-body ul, .blog-body ol, .blog-body blockquote { margin: 0 auto .85em; }
 .blog-body ul, .blog-body ol { padding-left: 1.25em; }
 .blog-body img { max-width: 100%; height: auto; }
 .blog-body pre { overflow: auto; padding: 12px; background: var(--surface-2); border-radius: 8px; }
 .blog-body code { font-family: var(--mono); font-size: .8125rem; }
-.blog-body .blog-table { overflow-x: auto; max-width: 100%; margin: 0 0 .85em; }
+.blog-body .blog-table { overflow-x: auto; max-width: min(100%, 90ch); margin: 0 auto .85em; }
 .blog-body table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9375rem; }
 .blog-body th, .blog-body td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .blog-body th { background: var(--surface-2); font-weight: 500; }
