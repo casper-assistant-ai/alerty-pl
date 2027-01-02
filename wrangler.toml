@@ -1,0 +1,40 @@
+# Cloudflare Worker for https://alerty.klioba.com
+# Custom domain is declared here and is attached only when someone runs wrangler deploy.
+# Merging this repository does not deploy: the deploy workflow is workflow_dispatch only,
+# and it refuses to run until the owner starts the cutover.
+name = "alerty-klioba"
+main = "worker/index.js"
+compatibility_date = "2026-01-15"
+workers_dev = true
+
+[assets]
+directory = "./worker-assets"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alerty-klioba"
+# Replaced at first deploy by scripts/cf_ensure_d1.py; local wrangler uses this placeholder.
+database_id = "00000000-0000-4000-8000-000000000001"
+
+[vars]
+SITE = "https://alerty.klioba.com"
+WORKER_POLL_GOV = "0"
+EMAIL_FROM = "alerty@klioba.com"
+
+# Optional. Needs Email Sending onboarded on klioba.com. Until then the Worker
+# can send with the old Azure Communication Services secrets ACS_CONNECTION and ACS_SENDER.
+# [[send_email]]
+# name = "EMAIL"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Activated only on deploy. Do not deploy until the cutover runbook says so:
+# attaching this hostname would take traffic off GitHub Pages.
+[[routes]]
+pattern = "alerty.klioba.com"
+custom_domain = true

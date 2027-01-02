@@ -53,6 +53,18 @@ because GitHub Pages cannot negotiate `Accept: text/markdown`.
 - [Co to jest Alert RCB? Jak działa i co oznacza komunikat](https://alerty.klioba.com/blog/co-to-jest-alert-rcb.md)
 - [Jak korzystać z mapy alertów RCB](https://alerty.klioba.com/blog/jak-korzystac-z-mapy-alertow.md)
 
+## API
+
+- [OpenAPI](https://alerty.klioba.com/api/v1/openapi.json)
+- [API catalog](https://alerty.klioba.com/.well-known/api-catalog)
+- [Current alerts](https://alerty.klioba.com/api/v1/alerts)
+- [Archive](https://alerty.klioba.com/api/v1/archive)
+- [Incursions](https://alerty.klioba.com/api/v1/incursions)
+- [Shelters by city](https://alerty.klioba.com/api/v1/shelters?city=warszawa)
+- [Nearest shelters](https://alerty.klioba.com/api/v1/shelters/nearest?lat=52.23&lon=21.01)
+- [MCP server](https://alerty.klioba.com/mcp) (Streamable HTTP, read-only)
+- [MCP discovery](https://alerty.klioba.com/.well-known/mcp.json)
+
 ## Optional
 
 - [Source repository](https://github.com/casper-assistant-ai/alerty-pl)

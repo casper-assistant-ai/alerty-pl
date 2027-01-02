@@ -47,3 +47,5 @@ Punkty schronienia według miast
 - HTML: https://alerty.klioba.com/
 - llms.txt: https://alerty.klioba.com/llms.txt
 - Source data: https://alerty.klioba.com/data/meta.json
+- MCP: https://alerty.klioba.com/mcp
+- API: https://alerty.klioba.com/api/v1/openapi.json

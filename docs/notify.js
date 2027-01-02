@@ -4,6 +4,9 @@
 "use strict";
 const { API, VOIV, $, h, strip } = RCB;
 const T = (key, params) => RCB.t(key, params);
+// After cutover the Worker answers on this origin. GitHub Pages has no such route, so the
+// Azure service stays the fallback until the owner switches DNS.
+let notifyBase = API;
 
 const KEY = "alerty-prefs";
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
@@ -27,7 +30,7 @@ function say(id, text, err = false) {
 // in the background (server/app.py, email_sub).
 const POST_WAIT = 10000;
 async function post(path, data) {
-  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout(POST_WAIT) });
+  const r = await fetch(notifyBase + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout(POST_WAIT) });
   if (!r.ok) throw new Error((await r.text()) || r.status);
   return r.json();
 }
@@ -77,7 +80,16 @@ async function main() {
     // With the wait of the strip's own request (liveData() in common.js): a service that stays silent on /config
     // must not hold this page for good, its buttons bound to nothing and no word to the visitor (#271: /config was
     // still pending when the Site check ran). After the wait the catch below says the service is down.
-    cfg = await (await fetch(API + "/config", { cache: "no-store", signal: AbortSignal.timeout(2500) })).json();
+    try {
+      const wr = await fetch("/api/v1/notify/config", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+      if (wr.ok) {
+        notifyBase = "/api/v1/notify";
+        cfg = await wr.json();
+      }
+    } catch (e) { /* Pages has no Worker route */ }
+    if (!notifyBase.startsWith("/api/")) {
+      cfg = await (await fetch(API + "/config", { cache: "no-store", signal: AbortSignal.timeout(2500) })).json();
+    }
   } catch (e) {
     // The three channels look as unavailable as they are: nothing is bound to their controls, so the controls are
     // disabled too. Enabled, «Otwórz bota» did nothing at all and the e-mail form reloaded the page (#271).

@@ -43,4 +43,12 @@ export default [
     files: ["**/*.cjs"],
     languageOptions: { sourceType: "commonjs" },
   },
+  {
+    files: ["worker/**/*.js"],
+    languageOptions: {
+      sourceType: "module",
+      globals: { ...globals.worker, ...globals.serviceworker },
+    },
+    rules: { "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }] },
+  },
 ];

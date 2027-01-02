@@ -535,6 +535,18 @@ const RCB = (() => {
   // (data, meta) from the service, or null when it gave nothing within its wait: no answer, a status that is not
   // ok, or a body the page cannot show
   async function askService() {
+    // On the public host, try the Worker API first. Node tests have no location, and GitHub Pages
+    // answers 404 here, so both keep asking the Azure service and then the copy.
+    const onSite = typeof location !== "undefined" && /(^|\.)alerty\.klioba\.com$/.test(location.hostname);
+    if (onSite) {
+      try {
+        const wr = await fetch("/api/v1/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+        if (wr.ok) {
+          const j = await wr.json();
+          if (j.meta && j.meta.checked_at && Array.isArray(j.alerts)) return [j, j.meta];
+        }
+      } catch (e) { /* Pages has no Worker route */ }
+    }
     try {
       const r = await fetch(API + "/alerts", { cache: "no-store", signal: AbortSignal.timeout(2500) });
       if (r.ok) {

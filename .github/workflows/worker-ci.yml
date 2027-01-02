@@ -1,0 +1,40 @@
+name: Worker CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load D1 fixture and check HTML parity
+        run: |
+          python3 -I scripts/d1_load.py --sqlite /tmp/alerty-parity.sqlite
+          node --test tests/worker_parity.test.mjs tests/notify_worker.test.mjs tests/mcp.test.mjs
+      - name: Pack static assets under the 20 000 file limit
+        run: |
+          python3 -I scripts/pack_assets.py --dest /tmp/worker-assets
+          n=$(find /tmp/worker-assets -type f | wc -l)
+          echo "static files: $n"
+          test "$n" -lt 20000
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: MCP smoke against wrangler dev
+        run: |
+          python3 -I scripts/pack_assets.py
+          python3 -I scripts/d1_load.py --alerts-only --sqlite /tmp/alerty-mcp.sqlite --sql /tmp/alerty-mcp.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --local --file worker/schema.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --local --file /tmp/alerty-mcp.sql
+          npx --yes wrangler@4 dev --local --port 8787 --ip 127.0.0.1 >/tmp/wrangler-dev.log 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8787/mcp >/dev/null && break; sleep 1; done
+          node tests/mcp_smoke.mjs http://127.0.0.1:8787
+          kill %1 || true
