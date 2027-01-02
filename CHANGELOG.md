@@ -2,10 +2,17 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### chore
+
+- **site:** regenerate blog pages and sitemap ([bad5e2c](https://github.com/casper-assistant-ai/alerty-pl/commit/bad5e2c))
+
 ## 1.43.0 (2027-01-02)
 
 ### feat
 
+- **site:** serve shelter pages from shard files ([c3d78a6](https://github.com/casper-assistant-ai/alerty-pl/commit/c3d78a6))
 - **site:** read live alerts from the Worker API on the public host ([48424f6](https://github.com/casper-assistant-ai/alerty-pl/commit/48424f6))
 - **site:** serve alerty.klioba.com from a Cloudflare Worker ([bf1361b](https://github.com/casper-assistant-ai/alerty-pl/commit/bf1361b))
 - **site:** add shelter page scope flags ([2a38143](https://github.com/casper-assistant-ai/alerty-pl/commit/2a38143))

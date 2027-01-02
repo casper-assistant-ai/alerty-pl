@@ -15,11 +15,37 @@
  },
  "releases": [
   {
+   "version": null,
+   "date": "2027-01-02",
+   "time": "2027-01-02T19:28:14Z",
+   "sha": "bad5e2c",
+   "changes": [
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "bad5e2c",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:28:14Z"
+    }
+   ]
+  },
+  {
    "version": "1.43.0",
    "date": "2027-01-02",
    "time": "2027-01-02T20:24:40+01:00",
    "sha": "bb3583b",
    "changes": [
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "serve shelter pages from shard files",
+     "sha": "c3d78a6",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:23:12Z"
+    },
     {
      "type": "fix",
      "scope": "update",
