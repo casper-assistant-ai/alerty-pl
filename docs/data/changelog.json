@@ -17,9 +17,27 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T09:58:25Z",
-   "sha": "bbab2e5",
+   "time": "2027-01-02T10:11:54Z",
+   "sha": "dd8840b",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "parse homepage HTML without a case-sensitive script regex",
+     "sha": "dd8840b",
+     "date": "2027-01-02",
+     "time": "2027-01-02T10:11:54Z"
+    },
+    {
+     "type": "feat",
+     "scope": "site",
+     "breaking": false,
+     "text": "add AI-readiness metadata, llms.txt and homepage copy",
+     "sha": "400575c",
+     "date": "2027-01-02",
+     "time": "2027-01-02T10:09:54Z"
+    },
     {
      "type": "fix",
      "scope": "map",

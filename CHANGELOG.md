@@ -4,8 +4,13 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ## Unreleased
 
+### feat
+
+- **site:** add AI-readiness metadata, llms.txt and homepage copy ([400575c](https://github.com/casper-assistant-ai/alerty-pl/commit/400575c))
+
 ### fix
 
+- **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
 - **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
 
 ## 1.41.0 (2027-01-02)
