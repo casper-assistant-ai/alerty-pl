@@ -69,13 +69,14 @@ jobs:
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
           grep -q '48d9ebd4-865c-49b9-b534-7455856a0919' wrangler.toml
+          grep -q 'NOTIFY_ENABLED = "0"' wrangler.toml
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
           rm -f /tmp/alerty.sql /tmp/alerty.sqlite
 
   deploy:
-    needs: [gate, d1]
+    needs: [gate, d1, subscribers]
     if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -146,57 +147,39 @@ jobs:
     needs: [gate, d1]
     if: needs.gate.outputs.stage == 'preflight'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: azure/login@v2
-        with:
-          client-id: 4e6da18d-1d81-42f0-b194-f34f1e307586
-          tenant-id: 145d7a16-c3f1-4983-b9ce-18a89fb10bad
-          subscription-id: 7ed92364-894a-464d-86db-338e22631a35
-      - name: Import subscribers without logging rows
+      - name: Seed sent rows without starting the VM
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          umask 077
-          RG=casper-rg
-          VM=alerty-cao
-          SA=
-          cleanup() {
-            rm -rf /tmp/alerty-subs
-            if [ -n "${SA}" ]; then az storage account delete -g "$RG" -n "$SA" --yes -o none || true; fi
-            az vm deallocate -g "$RG" -n "$VM" -o none || true
-          }
-          trap cleanup EXIT
-          mkdir -p /tmp/alerty-subs
-          az vm start -g "$RG" -n "$VM" -o none
-          az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
-            "python3 -c 'import sqlite3; db=sqlite3.connect(\"/var/lib/alerty/alerty.db\"); print(\"subs\", db.execute(\"select count(*) from subs\").fetchone()[0])'" \
-            --query 'value[0].message' -o tsv | sed -n 's/.*subs /subs /p' | head -1
-          SA=alertysub$(openssl rand -hex 4)
-          az storage account create -g "$RG" -n "$SA" -l polandcentral --sku Standard_LRS --allow-blob-public-access false -o none
-          key=$(az storage account keys list -g "$RG" -n "$SA" --query '[0].value' -o tsv)
-          echo "::add-mask::$key"
-          az storage container create --account-name "$SA" --account-key "$key" -n subs -o none
-          end=$(date -u -d '+30 minutes' +%Y-%m-%dT%H:%MZ)
-          sas=$(az storage container generate-sas --account-name "$SA" --account-key "$key" -n subs --permissions cw --expiry "$end" --https-only -o tsv)
-          echo "::add-mask::$sas"
-          az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
-            "curl -fsS -X PUT -H 'x-ms-blob-type: BlockBlob' --data-binary @/var/lib/alerty/alerty.db 'https://${SA}.blob.core.windows.net/subs/alerty.db?${sas}' >/dev/null && echo uploaded" \
-            --query 'value[0].message' -o tsv | grep -q uploaded
-          az storage blob download --account-name "$SA" --account-key "$key" -c subs -n alerty.db -f /tmp/alerty-subs/alerty.db -o none
-          python3 -I scripts/import_subs.py --db /tmp/alerty-subs/alerty.db --sql /tmp/alerty-subs/subs.sql
-          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/subs.sql
-          n=$(python3 -c 'import sqlite3; db=sqlite3.connect("/tmp/alerty-subs/alerty.db"); print(db.execute("select count(*) from subs").fetchone()[0])')
-          python3 -I scripts/seed_sent.py --alerts docs/data/alerts.json --subscribers "$n" --sql /tmp/alerty-subs/sent.sql
-          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty-subs/sent.sql
-          shred -u /tmp/alerty-subs/sent.sql || rm -f /tmp/alerty-subs/sent.sql
-          shred -u /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql || rm -f /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql
+          # Subscribers are already in D1. alerty-cao stays deallocated.
+          cat > /tmp/seed-sent.sql <<'SQL'
+          INSERT OR IGNORE INTO sent(alert,kind,channel,address,at)
+          SELECT a.id, k.kind, s.channel, s.address, datetime('now')
+          FROM alerts a
+          CROSS JOIN subs s
+          CROSS JOIN (SELECT 'new' AS kind UNION ALL SELECT 'update' UNION ALL SELECT 'end' UNION ALL SELECT 'test') k
+          WHERE s.confirmed = 1;
+          SQL
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/seed-sent.sql
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --command "SELECT (SELECT COUNT(*) FROM alerts) AS alerts, (SELECT COUNT(*) FROM subs WHERE confirmed=1) AS subs, (SELECT COUNT(*) FROM sent) AS sent" --json > /tmp/seed-count.json
+          python3 - <<'PY'
+          import json
+          rows = json.load(open("/tmp/seed-count.json"))
+          row = rows[0]["results"][0]
+          expect = row["alerts"] * 4 * row["subs"]
+          print("seed alerts", row["alerts"], "subs", row["subs"], "sent", row["sent"], "expect", expect)
+          if row["subs"] != 4 or row["sent"] < expect:
+              raise SystemExit("sent seed is short")
+          PY
+          rm -f /tmp/seed-sent.sql /tmp/seed-count.json
 
   poller:
     needs: [gate, deploy, secrets]
@@ -258,15 +241,15 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/internal/ingest" -d '{}')
           test "$code" = 403
           python3 - <<PY
-          import json, time, urllib.request
+          import json, subprocess, time
+          from datetime import datetime
           base = "$base"
           deadline = time.time() + 90
-          checked = None
           while time.time() < deadline:
-              with urllib.request.urlopen(base + "/api/v1/meta", timeout=20) as r:
-                  checked = json.load(r).get("checked_at")
+              raw = subprocess.check_output(["curl", "-fsS", base + "/api/v1/meta"], text=True)
+              checked = json.loads(raw).get("checked_at")
               if checked:
-                  age = time.time() - __import__("datetime").datetime.fromisoformat(checked).timestamp()
+                  age = time.time() - datetime.fromisoformat(checked).timestamp()
                   print("freshness_s", int(age), "checked_at", checked)
                   if age < 60:
                       break
@@ -275,7 +258,7 @@ jobs:
               raise SystemExit("freshness stayed older than 60s")
           PY
           SITE="$base" python3 -I scripts/notify_e2e.py
-          echo "admin TEST broadcast skipped: POST /api/v1/notify/admin/test sends to every subscriber"
+          echo "preflight notify stays disabled"
 
   attach:
     needs: gate
@@ -372,3 +355,33 @@ jobs:
             | python3 -c 'import json,sys; print("freshness", json.load(sys.stdin)["result"]["structuredContent"].get("checked_at"))'
           trap - ERR
           echo "cutover checks passed"
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --command "SELECT (SELECT COUNT(*) FROM alerts) AS alerts, (SELECT COUNT(*) FROM subs WHERE confirmed=1) AS subs, (SELECT COUNT(*) FROM sent) AS sent" --json > /tmp/seed-count.json
+          python3 - <<'PY'
+          import json
+          row = json.load(open("/tmp/seed-count.json"))[0]["results"][0]
+          expect = row["alerts"] * 4 * row["subs"]
+          print("seed alerts", row["alerts"], "subs", row["subs"], "sent", row["sent"], "expect", expect)
+          if row["subs"] != 4 or row["sent"] < expect:
+              raise SystemExit("sent seed is short")
+          PY
+          sed -i 's/NOTIFY_ENABLED = "0"/NOTIFY_ENABLED = "1"/' wrangler.toml
+          npx --yes wrangler@4 deploy
+          admin=$(az keyvault secret show --vault-name alertycao-casper -n alerty-admin-token --query value -o tsv)
+          echo "::add-mask::$admin"
+          npx --yes wrangler@4 d1 execute alerty-klioba --remote --command "SELECT address FROM subs WHERE channel='email' AND confirmed=1" --json > /tmp/admin-target.json
+          email=$(python3 -c 'import json; print(json.load(open("/tmp/admin-target.json"))[0]["results"][0]["address"])')
+          echo "::add-mask::$email"
+          EMAIL="$email" curl -fsS -X POST https://alerty.klioba.com/api/v1/notify/admin/test \
+            -H "Authorization: Bearer $admin" -H 'content-type: application/json' \
+            --data "$(EMAIL="$email" python3 -c 'import json,os; print(json.dumps({"email":[os.environ["EMAIL"]]}))')" \
+            > /tmp/admin-test.json
+          python3 - <<'PY'
+          import json
+          body = json.load(open("/tmp/admin-test.json"))
+          sent = body.get("sent") or {}
+          print("admin test email", sent.get("email"), "telegram", sent.get("telegram"), "push", sent.get("push"))
+          if sent.get("email") != 1 or sent.get("telegram") or sent.get("push"):
+              raise SystemExit("admin test did not send exactly one email")
+          PY
+          rm -f /tmp/admin-target.json /tmp/admin-test.json /tmp/seed-count.json
+          echo "notify enabled after verified seed"
