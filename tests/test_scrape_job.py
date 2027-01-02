@@ -109,6 +109,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("Compare scraped data with the committed copy", hosted)
         self.assertIn("docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json", hosted)
         self.assertIn("steps.data.outputs.deploy == 'true'", hosted)
+        self.assertLess(hosted.index("id: deploy"), hosted.index("scripts/git_publish.py push"))
 
     def test_schedule_is_every_five_minutes_and_runs_do_not_overlap(self):
         self.assertIn('cron: "0,5,10,15,20,25,30,35,40,45,50,55 * * * *"', UPDATE)

@@ -10,7 +10,7 @@ Versions follow semver (https://semver.org) and live in git tags vMAJOR.MINOR.PA
 breaking -> major, feat -> minor, fix/perf/revert -> patch. Each run of the Update data
 workflow calls `release`: when main has releasable commits since the last tag, it tags HEAD.
 
-    python3 -I scripts/changelog.py release            # tag HEAD with the next version, if any
+    python3 -I scripts/changelog.py release            # tag HEAD with the next version, if any; skip if that tag exists
     python3 -I scripts/changelog.py build              # write CHANGELOG.md and docs/data/changelog.json
     python3 -I scripts/changelog.py lint A..B          # check commit subjects in a range
     python3 -I scripts/changelog.py lint --title "…"   # check one subject (a PR title)
@@ -58,6 +58,12 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
 
+def git_optional(*args):
+    """git stdout, or None when the command fails (a missing tag, for one)."""
+    r = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
 def parse(subject, body=""):
     """A commit subject -> dict(type, scope, breaking, desc), or None when it is not conventional."""
     m = CC.match(subject.strip())
@@ -81,6 +87,20 @@ def commits(rev_range=None):
             continue
         subject = LEGACY.get(sha[:7], subject)
         items.append({"sha": sha, "date": date, "subject": subject, "body": body, "cc": parse(subject, body)})
+    return items
+
+
+def history():
+    """Every commit of HEAD, oldest first, including merges: sha, date, subject, body."""
+    fmt = "%H%x1f%aI%x1f%s%x1f%b%x1e"
+    out = git("log", "--reverse", f"--format={fmt}")
+    items = []
+    for rec in out.split("\x1e"):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        sha, date, subject, body = rec.split("\x1f")
+        items.append({"sha": sha, "date": date, "subject": subject, "body": body})
     return items
 
 
@@ -126,19 +146,34 @@ def vstr(v):
 
 def releases():
     """Walk main and cut it at the version tags: [{version, date, sha, commits}], newest first.
-    Commits after the last tag form the "unreleased" entry (version None)."""
+    Commits after the last tag form the "unreleased" entry (version None). A tag on a merge
+    commit still cuts a release: GitHub's merge button writes those, and `commits()` skips them."""
     tagged = tags()
+    entries = {c["sha"]: c for c in commits()}
     out, cur = [], []
-    for c in commits():
-        cur.append(c)
+    for c in history():
+        if c["sha"] in entries:
+            cur.append(entries[c["sha"]])
         if c["sha"] in tagged:
-            out.append({"version": vstr(tagged[c["sha"]]), "date": c["date"][:10], "time": c["date"],
+            stamp = entries.get(c["sha"], c)
+            out.append({"version": vstr(tagged[c["sha"]]), "date": stamp["date"][:10], "time": stamp["date"],
                         "sha": c["sha"], "commits": cur})
             cur = []
     if cur:
-        out.append({"version": None, "date": cur[-1]["date"][:10], "time": cur[-1]["date"],
-                    "sha": cur[-1]["sha"], "commits": cur})
+        stamp = cur[-1]
+        out.append({"version": None, "date": stamp["date"][:10], "time": stamp["date"],
+                    "sha": stamp["sha"], "commits": cur})
     return list(reversed(out))
+
+
+def existing_versions():
+    """Every vMAJOR.MINOR.PATCH tag in the repo, merged into HEAD or not."""
+    found = []
+    for name in git("tag", "--list", "v*").splitlines():
+        m = TAG.match(name)
+        if m:
+            found.append(tuple(map(int, m.groups())))
+    return found
 
 
 def next_version():
@@ -149,7 +184,37 @@ def next_version():
     if not kind:
         return None
     base = tuple(map(int, last["version"].split("."))) if last else (0, 0, 0)
-    return vstr(bump(base, kind))
+    version = bump(base, kind)
+    taken = set(existing_versions())
+    while version in taken:
+        version = bump(max(taken), kind)
+    return vstr(version)
+
+
+def tag_points_at(name):
+    """The commit a local tag names, or None when the tag is absent."""
+    out = git_optional("rev-parse", "-q", "--verify", name + "^{}")
+    return out.strip() if out else None
+
+
+def release():
+    """Tag HEAD with the next version. Skip when that tag already exists."""
+    v = next_version()
+    if not v:
+        print("no releasable commits since the last tag")
+        return 0
+    name = "v" + v
+    pointed = tag_points_at(name)
+    head = git("rev-parse", "HEAD").strip()
+    if pointed:
+        if pointed == head:
+            print(name)
+        else:
+            print(f"{name} already points at {pointed[:7]}, not HEAD; skip", file=sys.stderr)
+        return 0
+    git("tag", "-a", name, "-m", "alerty-pl " + name, "HEAD")
+    print(name)
+    return 0
 
 
 def entry(c):
@@ -263,12 +328,7 @@ def main():
     elif a.cmd == "next":
         print(next_version() or "no release pending")
     elif a.cmd == "release":
-        v = next_version()
-        if not v:
-            print("no releasable commits since the last tag")
-            return 0
-        git("tag", "-a", "v" + v, "-m", "alerty-pl v" + v, "HEAD")
-        print("v" + v)
+        return release()
     elif a.cmd == "lint":
         if a.title is not None:
             return lint_subjects([a.title])

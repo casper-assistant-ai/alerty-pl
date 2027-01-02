@@ -185,38 +185,19 @@ jobs:
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "alert data changed=$changed; pages deploy=$deploy"
+      - name: Sync with origin/main before the release
+        if: steps.data.outputs.deploy == 'true'
+        run: python3 -I scripts/git_publish.py sync
       - name: Release and changelog (semver from Conventional Commits)
         if: steps.data.outputs.deploy == 'true'
         run: |
           git config user.name "alerty-pl bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tag=$(python3 -I scripts/changelog.py release | grep '^v' || true)
-          if [ -n "$tag" ]; then git push origin "$tag"; echo "released $tag"; fi
+          python3 -I scripts/changelog.py release
           python3 -I scripts/changelog.py build
-      - name: Commit data when alerts changed
-        if: steps.data.outputs.changed == 'true'
-        run: |
-          git config user.name "alerty-pl bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json docs/data/changelog.json CHANGELOG.md
-          if ! git diff --cached --quiet; then
-            git add docs/data/meta.json
-            msg=$(python3 -I -c 'import json;m=json.load(open("docs/data/meta.json"));print("chore(data):",m["active"],"active,",m["count"],"alerts")')
-            git commit -m "$msg"
-            git pull --rebase --autostash -X theirs origin main
-            git push
-          fi
       - name: Regenerate the blog, JSON-LD and the sitemap
         if: steps.data.outputs.deploy == 'true'
-        run: |
-          git config user.name "alerty-pl bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 -I scripts/build_blog.py
-          git add docs/blog docs/ld docs/sitemap.xml
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(site): regenerate blog pages and sitemap"
-            git push
-          fi
+        run: python3 -I scripts/build_blog.py
       - uses: actions/configure-pages@v5
         if: steps.data.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v4
@@ -233,6 +214,34 @@ jobs:
       - id: deploy2
         if: steps.data.outputs.deploy == 'true' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
+      - name: Commit and push data, changelog, blog and tags
+        id: persist
+        if: ${{ always() && steps.data.outputs.deploy == 'true' }}
+        continue-on-error: true
+        run: |
+          git config user.name "alerty-pl bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ steps.data.outputs.changed }}" = "true" ]; then
+            git add docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json docs/data/meta.json
+            if ! git diff --cached --quiet; then
+              msg=$(python3 -I -c 'import json;m=json.load(open("docs/data/meta.json"));print("chore(data):",m["active"],"active,",m["count"],"alerts")')
+              git commit -m "$msg"
+            fi
+          fi
+          git add docs/data/changelog.json CHANGELOG.md docs/blog docs/ld docs/sitemap.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(site): regenerate blog pages and sitemap"
+          fi
+          python3 -I scripts/git_publish.py push
+          python3 -I scripts/git_publish.py push-tags
+      - name: A failed persist does not undo a finished Pages deploy
+        if: ${{ always() && steps.persist.outcome == 'failure' && (steps.deploy.outcome == 'success' || steps.deploy2.outcome == 'success') }}
+        run: echo "::warning::the data is live; pushing the commit or the tag to main failed after retries"
+      - name: Fail when the persist failed and Pages was not deployed
+        if: ${{ always() && steps.persist.outcome == 'failure' && steps.deploy.outcome != 'success' && steps.deploy2.outcome != 'success' }}
+        run: |
+          echo "Pushing the data commit failed and Pages was not deployed."
+          exit 1
       - name: Check the live site after a push of new code
         # the rest waits for the site check's own hour, which Agent health keeps: the check takes nine minutes, and the
         # Clock starts this workflow twice an hour

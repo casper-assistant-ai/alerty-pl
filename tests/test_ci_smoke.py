@@ -146,7 +146,7 @@ class Wiring(unittest.TestCase):
         hosted = UPDATE.split("\n  update:", 1)[1]
         for needle in (
             "Release and changelog",
-            "Commit data when alerts changed",
+            "Commit and push data, changelog, blog and tags",
             "Regenerate the blog, JSON-LD and the sitemap",
             "actions/upload-pages-artifact@v4",
             "id: deploy",
