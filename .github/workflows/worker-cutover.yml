@@ -8,11 +8,6 @@ on:
       confirm:
         description: "Type cutover to run the migration"
         required: true
-  # This token cannot dispatch workflows. Merging a change to this file starts the cutover.
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/worker-cutover.yml
 
 permissions:
   contents: read
@@ -20,7 +15,7 @@ permissions:
 
 jobs:
   d1:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -50,13 +45,14 @@ jobs:
           fi
           echo "database_id=$existing" >> "$GITHUB_OUTPUT"
           echo "D1 alerty-klioba id $existing"
+          sed -i "s/database_id = \".*\"/database_id = \"$existing\"/" wrangler.toml
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
           rm -f /tmp/alerty.sql /tmp/alerty.sqlite
 
   deploy:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: d1
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -86,7 +82,7 @@ jobs:
           npx --yes wrangler@4 triggers deploy --config /tmp/wrangler.preview.toml || true
 
   secrets:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -145,7 +141,7 @@ jobs:
           echo "webhook_secret=$hook" >> "$GITHUB_OUTPUT"
 
   subscribers:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: d1
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -197,7 +193,7 @@ jobs:
           shred -u /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql || rm -f /tmp/alerty-subs/alerty.db /tmp/alerty-subs/subs.sql
 
   domain:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: [deploy, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -233,7 +229,7 @@ jobs:
           npx --yes wrangler@4 deploy
 
   poller:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: [domain, secrets]
     runs-on: [self-hosted, pl-home]
     timeout-minutes: 15
@@ -259,7 +255,7 @@ jobs:
           systemctl --user is-active alerty-poller.service
 
   verify:
-    if: github.event_name == 'push' || github.event.inputs.confirm == 'cutover'
+    if: github.event.inputs.confirm == 'cutover'
     needs: [domain, poller, subscribers, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
