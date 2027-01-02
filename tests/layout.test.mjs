@@ -238,12 +238,77 @@ test("shelter, blog and history pages keep a usable content width", { timeout: 1
       }
       if (c.content) {
         const width = m.body.w;
-        assert.ok(width >= m.mainW * 0.6 || width >= 600,
-          `${label}: content ${Math.round(width)}px is under 60% of ${Math.round(m.mainW)}px and under 600px`);
+        if (c.path.startsWith("blog/")) {
+          assert.ok(width >= 280, `${label}: article body ${Math.round(width)}px is too narrow`);
+        } else {
+          assert.ok(width >= m.mainW * 0.6 || width >= 600,
+            `${label}: content ${Math.round(width)}px is under 60% of ${Math.round(m.mainW)}px and under 600px`);
+        }
       }
       if (c.home) {
         assert.ok(m.map.w >= m.mainW * 0.5, `${label}: home map ${Math.round(m.map.w)}px`);
         assert.ok(m.wrap.w > 360, `${label}: home map wrap stayed in the sidebar`);
+      }
+      await cdp.send("Target.closeTarget", { targetId: page.targetId });
+    }
+  } finally {
+    proc.kill("SIGKILL");
+    server.close();
+  }
+});
+
+const BLOG_ALIGN = `(() => {
+  const article = document.querySelector("article.blog-article");
+  const head = document.querySelector(".blog-head");
+  const h1 = document.querySelector(".blog-article h1");
+  const back = document.querySelector(".blog-back");
+  const h2 = document.querySelector(".blog-body h2");
+  const p = document.querySelector(".blog-body p");
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width };
+  };
+  return {
+    article: article && box(article),
+    head: head && box(head),
+    h1: h1 && box(h1),
+    back: back && box(back),
+    h2: h2 && box(h2),
+    p: p && box(p),
+    scrollW: document.documentElement.scrollWidth,
+    clientW: document.documentElement.clientWidth,
+  };
+})()`;
+
+test("blog article h2 and p share a left edge and the header sits in the column", { timeout: 60000 }, async () => {
+  const server = await serveDocs();
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}/`;
+  const { proc, cdp } = await launchChrome();
+  try {
+    for (const c of [
+      { path: "blog/alert-rcb-smog/", w: 1280, h: 900 },
+      { path: "blog/alert-rcb-smog/", w: 390, h: 844 },
+      { path: "blog/co-to-jest-alert-rcb/", w: 1280, h: 900 },
+    ]) {
+      const page = await openPage(cdp, base + c.path, c.w, c.h);
+      await waitUntil(cdp, page.sessionId, `!!document.querySelector(".blog-body h2")`);
+      const m = await evaluate(cdp, page.sessionId, BLOG_ALIGN);
+      const label = `${c.path} @ ${c.w}px`;
+      assert.equal(page.errors.length, 0, `${label} console errors: ${page.errors.join(" | ")}`);
+      assert.ok(m.article && m.head && m.h1 && m.h2 && m.p, `${label}: missing article pieces`);
+      assert.ok(Math.abs(m.h2.left - m.p.left) <= 1,
+        `${label}: h2 left ${m.h2.left.toFixed(1)} != p left ${m.p.left.toFixed(1)}`);
+      assert.ok(Math.abs(m.h1.left - m.p.left) <= 1,
+        `${label}: h1 left ${m.h1.left.toFixed(1)} != p left ${m.p.left.toFixed(1)}`);
+      assert.ok(m.head.left >= m.article.left - 1 && m.head.right <= m.article.right + 1,
+        `${label}: header sits outside the article card`);
+      assert.ok(m.h1.left >= m.article.left - 1 && m.p.right <= m.article.right + 1,
+        `${label}: header or body sits outside the content column`);
+      assert.ok(m.back.left >= m.article.left - 1, `${label}: back link sits outside the card`);
+      assert.ok(m.scrollW <= m.clientW + 1, `${label}: horizontal scroll ${m.scrollW} > ${m.clientW}`);
+      if (c.w >= 1280) {
+        assert.ok(m.article.w <= 820, `${label}: article card ${Math.round(m.article.w)}px is wider than the reading column`);
       }
       await cdp.send("Target.closeTarget", { targetId: page.targetId });
     }

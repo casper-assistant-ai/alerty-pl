@@ -239,6 +239,23 @@ def rewrite_blog_posts(page: str) -> str:
     return re.sub(r'href="([^"]+)"', repl, page)
 
 
+BLOG_TIME = re.compile(
+    r'(<time class="blog-date" datetime=")(\d{4}-\d{2}-\d{2})("[^>]*>)([^<]*)(</time>)'
+)
+
+
+def localize_blog_dates(page: str, lang: str) -> str:
+    """Show the list dates in the language of the index."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_blog
+
+    def repl(m: re.Match[str]) -> str:
+        shown = html.escape(build_blog.format_date(m.group(2), lang))
+        return m.group(1) + m.group(2) + m.group(3) + shown + m.group(5)
+
+    return BLOG_TIME.sub(repl, page)
+
+
 def set_head_lang(
     page: str, lang: str, path: str, title: str, desc: str, dicts: dict[str, dict[str, str]],
 ) -> str:
@@ -312,6 +329,7 @@ def language_page(
     page = deepen_assets(page, lang, blog=rel == "blog/index.html")
     if rel == "blog/index.html":
         page = rewrite_blog_posts(page)
+        page = localize_blog_dates(page, lang)
     return page
 
 
