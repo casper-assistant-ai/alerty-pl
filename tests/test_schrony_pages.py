@@ -1,4 +1,5 @@
 """Programmatic shelter pages: parser, thin-content rules, sitemap, lazy map."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -77,6 +78,31 @@ class GeneratedPages(unittest.TestCase):
         self.assertIn("Schrony i punkty schronienia – Warszawa", city)
         self.assertIn("Schrony – Warszawa:", city)
         self.assertIn("/schrony/warszawa/dzielnica-mokotow/", city)
+
+    def test_map_pages_have_points_and_the_labels_pane(self):
+        # Place, district and street maps load points.json; a shelter page marks its own lat/lon.
+        # schrony-map.js puts the reference tiles on pane "labels", which Leaflet only has after createPane.
+        script = (DOCS / "schrony-map.js").read_text(encoding="utf-8")
+        self.assertIn('createPane("labels")', script)
+        self.assertIn('pane: "labels"', script)
+        self.assertLess(script.index('createPane("labels")'), script.index('pane: "labels"'))
+        pages = {
+            "place": DOCS / "schrony/warszawa/index.html",
+            "district": DOCS / "schrony/warszawa/dzielnica-mokotow/index.html",
+            "street": DOCS / "schrony/warszawa/ul-marszalkowska/index.html",
+        }
+        for kind, path in pages.items():
+            html = path.read_text(encoding="utf-8")
+            self.assertIn('data-points="points.json"', html, kind)
+            pts = path.with_name("points.json")
+            self.assertTrue(pts.is_file(), kind)
+            data = json.loads(pts.read_text(encoding="utf-8"))
+            self.assertGreaterEqual(len(data), 2, kind)
+            self.assertTrue(all("lat" in p and "lon" in p for p in data), kind)
+        shelter = (DOCS / "schrony/warszawa/pulawska-43-73aafb1f/index.html").read_text(encoding="utf-8")
+        self.assertIn('data-points=""', shelter)
+        self.assertRegex(shelter, r'data-lat="52\.\d+"')
+        self.assertRegex(shelter, r'data-lon="21\.\d+"')
 
     def test_single_shelter_place_has_no_place_page(self):
         # a place page exists only from 2 shelters; the hub lists voivodeships
