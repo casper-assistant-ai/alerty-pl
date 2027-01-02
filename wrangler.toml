@@ -22,6 +22,7 @@ database_id = "48d9ebd4-865c-49b9-b534-7455856a0919"
 [vars]
 SITE = "https://alerty.klioba.com"
 WORKER_POLL_GOV = "0"
+NOTIFY_ENABLED = "0"
 EMAIL_FROM = "alerty@klioba.com"
 
 # Optional. Needs Email Sending onboarded on klioba.com. Until then the Worker

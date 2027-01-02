@@ -1,0 +1,40 @@
+name: Notify stop
+
+# Emergency stop. A merge that changes .github/cutover/stop removes the Worker
+# cron and stops the pl-home poller. It does not send notifications.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/cutover/stop
+
+permissions:
+  contents: read
+
+jobs:
+  cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove Worker cron triggers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data '[]' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/alerty-klioba/schedules" \
+            | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r.get("success"); print("cron schedules", len((r.get("result") or {}).get("schedules") or []))'
+
+  poller:
+    runs-on: [self-hosted, pl-home]
+    timeout-minutes: 10
+    steps:
+      - name: Stop the poller
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          systemctl --user stop alerty-poller.service || true
+          systemctl --user disable alerty-poller.service || true
+          systemctl --user is-active alerty-poller.service || echo "poller stopped"

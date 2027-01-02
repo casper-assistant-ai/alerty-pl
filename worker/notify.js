@@ -237,8 +237,18 @@ export async function handleNotify(request, env, url) {
   if (path === "/api/v1/notify/admin/test" && request.method === "POST") {
     const tok = env.ADMIN_TOKEN || "";
     if (!tok || request.headers.get("Authorization") !== "Bearer " + tok) return json({ error: "unauthorized" }, 401);
+    const body = await readJson(request);
+    if (body.all) return json({ error: "admin test sends only to the listed admin targets" }, 400);
+    const targets = {
+      email: body.email || [],
+      telegram: body.telegram || [],
+      push: body.push || [],
+    };
+    if (![...targets.email, ...targets.telegram, ...targets.push].length) {
+      return json({ error: "admin test needs email, telegram or push targets" }, 400);
+    }
     const alert = testAlert(new Date().toISOString());
-    const n = await dispatch(env, alert, "test");
+    const n = await dispatch(env, alert, "test", targets);
     return json({ sent: n, alert: alert.id });
   }
 
@@ -258,11 +268,16 @@ async function markSent(db, alertId, kind, channel, address) {
   ).bind(alertId, kind, channel, address, new Date().toISOString()).run();
 }
 
-export async function dispatch(env, alert, kind) {
+export async function dispatch(env, alert, kind, targets = null) {
+  if (env.NOTIFY_ENABLED !== "1") return { telegram: 0, email: 0, push: 0, skipped: "notify disabled" };
   const db = env.DB;
   const n = { telegram: 0, email: 0, push: 0 };
   const { results } = await db.prepare("SELECT channel, address, data, prefs, token FROM subs WHERE confirmed=1").all();
   for (const s of results || []) {
+    if (targets) {
+      const want = new Set((targets[s.channel] || []).map(String));
+      if (!want.has(String(s.address))) continue;
+    }
     const prefs = JSON.parse(s.prefs);
     if (!matches(prefs, alert)) continue;
     if (await alreadySent(db, alert.id, kind, s.channel, s.address)) continue;
