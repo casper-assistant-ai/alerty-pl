@@ -1,0 +1,16 @@
+name: CodeQL config
+
+# Generated shelter and history pages are static HTML written by the generators.
+# The generator scripts and the page JavaScript stay in the scan.
+paths-ignore:
+  - codeql/*/test
+  - docs/schrony/**
+  - docs/historia/**
+  - docs/sitemap.xml
+  - docs/sitemap-pages.xml
+  - docs/sitemap-historia.xml
+  - docs/sitemap-schrony-hubs.xml
+  - docs/sitemap-schrony-streets.xml
+  - docs/sitemap-schrony-streets-*.xml
+  - docs/sitemap-schrony-points.xml
+  - docs/sitemap-schrony-points-*.xml
