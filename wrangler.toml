@@ -17,8 +17,7 @@ not_found_handling = "404-page"
 [[d1_databases]]
 binding = "DB"
 database_name = "alerty-klioba"
-# Replaced at first deploy by scripts/cf_ensure_d1.py; local wrangler uses this placeholder.
-database_id = "00000000-0000-4000-8000-000000000001"
+database_id = "48d9ebd4-865c-49b9-b534-7455856a0919"
 
 [vars]
 SITE = "https://alerty.klioba.com"

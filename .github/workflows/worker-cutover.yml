@@ -50,6 +50,7 @@ jobs:
           fi
           echo "database_id=$existing" >> "$GITHUB_OUTPUT"
           echo "D1 alerty-klioba id $existing"
+          sed -i "s/database_id = \".*\"/database_id = \"$existing\"/" wrangler.toml
           python3 -I scripts/d1_load.py --sqlite /tmp/alerty.sqlite --sql /tmp/alerty.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file worker/schema.sql
           npx --yes wrangler@4 d1 execute alerty-klioba --remote --file /tmp/alerty.sql
