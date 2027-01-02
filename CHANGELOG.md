@@ -2,7 +2,7 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
-## Unreleased
+## 1.43.0 (2027-01-02)
 
 ### feat
 
@@ -10,18 +10,19 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 - **site:** serve alerty.klioba.com from a Cloudflare Worker ([bf1361b](https://github.com/casper-assistant-ai/alerty-pl/commit/bf1361b))
 - **site:** add shelter page scope flags ([2a38143](https://github.com/casper-assistant-ai/alerty-pl/commit/2a38143))
 - **site:** add shelter and alert-history programmatic pages ([abca362](https://github.com/casper-assistant-ai/alerty-pl/commit/abca362))
-- **site:** add AI-readiness metadata, llms.txt and homepage copy ([400575c](https://github.com/casper-assistant-ai/alerty-pl/commit/400575c))
 
 ### fix
 
+- **update:** retry data pushes when main moved ([8cd3857](https://github.com/casper-assistant-ai/alerty-pl/commit/8cd3857))
+- **site:** seed sent alerts before deploy and keep the VM off (#1012) ([102c5ba](https://github.com/casper-assistant-ai/alerty-pl/commit/102c5ba))
+- **site:** stop backlog notifications and seed already-sent alerts (#1008) ([8285542](https://github.com/casper-assistant-ai/alerty-pl/commit/8285542))
+- **site:** drop stale-data warning, refresh every 5 minutes, rewrite footer (#988) ([7ccfbdf](https://github.com/casper-assistant-ai/alerty-pl/commit/7ccfbdf))
 - **site:** align blog articles in one readable column ([e48afae](https://github.com/casper-assistant-ai/alerty-pl/commit/e48afae))
 - **site:** keep the ESLint ignore list unchanged ([bab0ed3](https://github.com/casper-assistant-ai/alerty-pl/commit/bab0ed3))
 - **site:** restore shelter map and blog article width (#980) ([783a102](https://github.com/casper-assistant-ai/alerty-pl/commit/783a102))
 - **site:** show shelter markers on the lazy maps ([82c2f1c](https://github.com/casper-assistant-ai/alerty-pl/commit/82c2f1c))
 - **site:** correct Polish counts and generated page titles ([d5b7d4d](https://github.com/casper-assistant-ai/alerty-pl/commit/d5b7d4d))
 - **site:** load Leaflet from a fixed vendor path ([730cac3](https://github.com/casper-assistant-ai/alerty-pl/commit/730cac3))
-- **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
-- **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
 
 ### test
 
@@ -29,6 +30,13 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### ci
 
+- **site:** deploy the preflight Worker from a repository config (#1005) ([d214d13](https://github.com/casper-assistant-ai/alerty-pl/commit/d214d13))
+- **site:** start Worker preflight from a merged stage file (#1004) ([19316c2](https://github.com/casper-assistant-ai/alerty-pl/commit/19316c2))
+- **site:** point Wrangler at D1 and run cutover only on dispatch (#1001) ([b4fdea5](https://github.com/casper-assistant-ai/alerty-pl/commit/b4fdea5))
+- **site:** create the D1 database through the Cloudflare API (#998) ([cb3c045](https://github.com/casper-assistant-ai/alerty-pl/commit/cb3c045))
+- **site:** fix the cutover workflow YAML so the run can start (#997) ([2d3a259](https://github.com/casper-assistant-ai/alerty-pl/commit/2d3a259))
+- **site:** start the Worker cutover when its workflow lands on main (#994) ([8563c9a](https://github.com/casper-assistant-ai/alerty-pl/commit/8563c9a))
+- **site:** add the owner-approved Worker cutover workflow (#991) ([35ec70e](https://github.com/casper-assistant-ai/alerty-pl/commit/35ec70e))
 - **update:** scrape RCB on the pl-home runner (#984) ([5316030](https://github.com/casper-assistant-ai/alerty-pl/commit/5316030))
 - **workflows:** site-fixer: add docs/en/** and docs/uk/** to allowed-files (#976) ([c04bea9](https://github.com/casper-assistant-ai/alerty-pl/commit/c04bea9))
 - **codeql:** ignore generated shelter and history pages ([8bd2a4d](https://github.com/casper-assistant-ai/alerty-pl/commit/8bd2a4d))
@@ -37,6 +45,19 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 
 ### chore
 
+- **process:** update reliability rules and failure ledger for 2027-01-02 (#1011) ([a2a90c5](https://github.com/casper-assistant-ai/alerty-pl/commit/a2a90c5))
+- **site:** regenerate blog pages and sitemap ([b39f61f](https://github.com/casper-assistant-ai/alerty-pl/commit/b39f61f))
+- **site:** regenerate blog pages and sitemap ([cd62b7b](https://github.com/casper-assistant-ai/alerty-pl/commit/cd62b7b))
+- **site:** regenerate blog pages and sitemap ([43403c8](https://github.com/casper-assistant-ai/alerty-pl/commit/43403c8))
+- **site:** regenerate blog pages and sitemap ([e458db7](https://github.com/casper-assistant-ai/alerty-pl/commit/e458db7))
+- **process:** retro 2027-01-02, dev share 9% (#1002) ([0cf2db8](https://github.com/casper-assistant-ai/alerty-pl/commit/0cf2db8))
+- **site:** regenerate blog pages and sitemap ([b9ef370](https://github.com/casper-assistant-ai/alerty-pl/commit/b9ef370))
+- **site:** regenerate blog pages and sitemap ([c49d5c8](https://github.com/casper-assistant-ai/alerty-pl/commit/c49d5c8))
+- **site:** regenerate blog pages and sitemap ([a364e34](https://github.com/casper-assistant-ai/alerty-pl/commit/a364e34))
+- **site:** regenerate blog pages and sitemap ([f0363ae](https://github.com/casper-assistant-ai/alerty-pl/commit/f0363ae))
+- **site:** regenerate blog pages and sitemap ([b98fa89](https://github.com/casper-assistant-ai/alerty-pl/commit/b98fa89))
+- **site:** regenerate blog pages and sitemap ([5e76d41](https://github.com/casper-assistant-ai/alerty-pl/commit/5e76d41))
+- **site:** regenerate blog pages and sitemap ([ffd3a6c](https://github.com/casper-assistant-ai/alerty-pl/commit/ffd3a6c))
 - **site:** regenerate blog pages and sitemap ([f573817](https://github.com/casper-assistant-ai/alerty-pl/commit/f573817))
 - **site:** regenerate blog pages and sitemap ([88fe7b0](https://github.com/casper-assistant-ai/alerty-pl/commit/88fe7b0))
 - **site:** regenerate blog pages and sitemap ([3c51c20](https://github.com/casper-assistant-ai/alerty-pl/commit/3c51c20))
@@ -51,6 +72,22 @@ Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventi
 - **site:** regenerate blog pages and sitemap ([478b0b7](https://github.com/casper-assistant-ai/alerty-pl/commit/478b0b7))
 - **site:** regenerate blog pages and sitemap ([4e6fcfd](https://github.com/casper-assistant-ai/alerty-pl/commit/4e6fcfd))
 - **site:** retrigger checks after the security diff timeout ([20113e6](https://github.com/casper-assistant-ai/alerty-pl/commit/20113e6))
+
+## 1.42.0 (2027-01-02)
+
+### feat
+
+- **site:** add AI-readiness metadata, llms.txt and homepage copy ([400575c](https://github.com/casper-assistant-ai/alerty-pl/commit/400575c))
+
+### fix
+
+- **site:** parse homepage HTML without a case-sensitive script regex ([dd8840b](https://github.com/casper-assistant-ai/alerty-pl/commit/dd8840b))
+
+## 1.41.1 (2027-01-02)
+
+### fix
+
+- **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
 
 ## 1.41.0 (2027-01-02)
 

@@ -15,11 +15,227 @@
  },
  "releases": [
   {
-   "version": null,
+   "version": "1.43.0",
    "date": "2027-01-02",
-   "time": "2027-01-02T16:23:04Z",
-   "sha": "f573817",
+   "time": "2027-01-02T20:24:40+01:00",
+   "sha": "bb3583b",
    "changes": [
+    {
+     "type": "fix",
+     "scope": "update",
+     "breaking": false,
+     "text": "retry data pushes when main moved",
+     "sha": "8cd3857",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:17:02Z"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "update reliability rules and failure ledger for 2027-01-02 (#1011)",
+     "sha": "a2a90c5",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:55:21Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "seed sent alerts before deploy and keep the VM off (#1012)",
+     "sha": "102c5ba",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:52:49+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "b39f61f",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:51:13Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "cd62b7b",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:47:43Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "43403c8",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:44:05Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "e458db7",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:40:15Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "stop backlog notifications and seed already-sent alerts (#1008)",
+     "sha": "8285542",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:37:17+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "deploy the preflight Worker from a repository config (#1005)",
+     "sha": "d214d13",
+     "date": "2027-01-02",
+     "time": "2027-01-02T19:01:45+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "start Worker preflight from a merged stage file (#1004)",
+     "sha": "19316c2",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:43:45+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "process",
+     "breaking": false,
+     "text": "retro 2027-01-02, dev share 9% (#1002)",
+     "sha": "0cf2db8",
+     "date": "2027-01-02",
+     "time": "2027-01-02T17:40:50Z"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "point Wrangler at D1 and run cutover only on dispatch (#1001)",
+     "sha": "b4fdea5",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:32:48+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "create the D1 database through the Cloudflare API (#998)",
+     "sha": "cb3c045",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:11:48+01:00"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "fix the cutover workflow YAML so the run can start (#997)",
+     "sha": "2d3a259",
+     "date": "2027-01-02",
+     "time": "2027-01-02T18:00:46+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "b9ef370",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:57:02Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "c49d5c8",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:53:37Z"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "start the Worker cutover when its workflow lands on main (#994)",
+     "sha": "8563c9a",
+     "date": "2027-01-02",
+     "time": "2027-01-02T17:49:18+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "a364e34",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:47:36Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "f0363ae",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:44:01Z"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "b98fa89",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:40:28Z"
+    },
+    {
+     "type": "ci",
+     "scope": "site",
+     "breaking": false,
+     "text": "add the owner-approved Worker cutover workflow (#991)",
+     "sha": "35ec70e",
+     "date": "2027-01-02",
+     "time": "2027-01-02T17:35:28+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "5e76d41",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:34:13Z"
+    },
+    {
+     "type": "fix",
+     "scope": "site",
+     "breaking": false,
+     "text": "drop stale-data warning, refresh every 5 minutes, rewrite footer (#988)",
+     "sha": "7ccfbdf",
+     "date": "2027-01-02",
+     "time": "2027-01-02T17:31:19+01:00"
+    },
+    {
+     "type": "chore",
+     "scope": "site",
+     "breaking": false,
+     "text": "regenerate blog pages and sitemap",
+     "sha": "ffd3a6c",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:26:41Z"
+    },
     {
      "type": "chore",
      "scope": "site",
@@ -289,7 +505,15 @@
      "sha": "abca362",
      "date": "2027-01-02",
      "time": "2027-01-02T10:30:28Z"
-    },
+    }
+   ]
+  },
+  {
+   "version": "1.42.0",
+   "date": "2027-01-02",
+   "time": "2027-01-02T11:17:25+01:00",
+   "sha": "3d0171f",
+   "changes": [
     {
      "type": "fix",
      "scope": "site",
@@ -307,7 +531,15 @@
      "sha": "400575c",
      "date": "2027-01-02",
      "time": "2027-01-02T10:09:54Z"
-    },
+    }
+   ]
+  },
+  {
+   "version": "1.41.1",
+   "date": "2027-01-02",
+   "time": "2027-01-02T11:04:01+01:00",
+   "sha": "497422d",
+   "changes": [
     {
      "type": "fix",
      "scope": "map",
