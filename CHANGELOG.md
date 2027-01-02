@@ -2,6 +2,12 @@
 
 Built by `scripts/changelog.py` from [Conventional Commits](https://www.conventionalcommits.org) and the version tags; versions follow [semver](https://semver.org). Do not edit by hand.
 
+## Unreleased
+
+### fix
+
+- **map:** record the third Kh-101 of 20 Nov 2026 and later incursions ([bbab2e5](https://github.com/casper-assistant-ai/alerty-pl/commit/bbab2e5))
+
 ## 1.41.0 (2027-01-02)
 
 ### feat
