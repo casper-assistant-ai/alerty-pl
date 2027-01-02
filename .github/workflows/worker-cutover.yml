@@ -117,10 +117,7 @@ jobs:
           vault() {
             local want=$1
             az keyvault secret list --vault-name alertycao-casper --query "[].name" -o tsv \
-              | python3 -c 'import sys; want=sys.argv[1].lower().replace("_","-");
-names=[n.strip() for n in sys.stdin if n.strip()];
-hit=next((n for n in names if n.lower().replace("_","-")==want or n.lower().replace("_","-").endswith(want)), "");
-print(hit)' "$want"
+              | python3 -c 'import sys; want=sys.argv[1].lower().replace("_","-"); names=[n.strip() for n in sys.stdin if n.strip()]; hit=next((n for n in names if n.lower().replace("_","-")==want or n.lower().replace("_","-").endswith(want)), ""); print(hit)' "$want"
           }
           show() {
             local name
@@ -176,11 +173,7 @@ print(hit)' "$want"
           az vm start -g "$RG" -n "$VM" -o none
           # Counts only. The database is copied through a short-lived blob, never stdout.
           az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --scripts \
-            'python3 - <<"PY"
-          import sqlite3
-          db = sqlite3.connect("/var/lib/alerty/alerty.db")
-          print("subs", db.execute("select count(*) from subs").fetchone()[0])
-          PY' \
+            "python3 -c 'import sqlite3; db=sqlite3.connect(\"/var/lib/alerty/alerty.db\"); print(\"subs\", db.execute(\"select count(*) from subs\").fetchone()[0])'" \
             --query 'value[0].message' -o tsv | sed -n 's/.*subs /subs /p' | head -1
           SA=alertysub$(openssl rand -hex 4)
           az storage account create -g "$RG" -n "$SA" -l polandcentral --sku Standard_LRS --allow-blob-public-access false -o none
