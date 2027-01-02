@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -151,7 +152,8 @@ class FullTimestamp(unittest.TestCase):
         first = self.commit("a" * 40, "2026-11-21T20:00:00+01:00", "feat: the map")
         tagged = self.commit("b" * 40, "2026-11-22T23:04:12+01:00", "fix(map): label")
         with mock.patch.object(changelog, "tags", return_value={tagged["sha"]: (1, 0, 0)}), \
-                mock.patch.object(changelog, "commits", return_value=[first, tagged]):
+                mock.patch.object(changelog, "commits", return_value=[first, tagged]), \
+                mock.patch.object(changelog, "history", return_value=[first, tagged]):
             rels = changelog.releases()
         self.assertEqual(rels[0]["date"], "2026-11-22")
         self.assertEqual(rels[0]["time"], "2026-11-22T23:04:12+01:00")
@@ -159,7 +161,8 @@ class FullTimestamp(unittest.TestCase):
     def test_unreleased_entry_carries_the_last_commit_stamp(self):
         pending = self.commit("c" * 40, "2026-11-23T06:12:00+01:00", "docs: readme")
         with mock.patch.object(changelog, "tags", return_value={}), \
-                mock.patch.object(changelog, "commits", return_value=[pending]):
+                mock.patch.object(changelog, "commits", return_value=[pending]), \
+                mock.patch.object(changelog, "history", return_value=[pending]):
             rels = changelog.releases()
         self.assertIsNone(rels[0]["version"])
         self.assertEqual(rels[0]["date"], "2026-11-23")
@@ -177,8 +180,9 @@ class NextVersion(unittest.TestCase):
             rels.append({"version": last, "date": "2026-11-20", "sha": "e" * 40, "commits": []})
         return rels
 
-    def next(self, pending, last="1.2.3"):
-        with mock.patch.object(changelog, "releases", return_value=self.releases(pending, last)):
+    def next(self, pending, last="1.2.3", taken=()):
+        with mock.patch.object(changelog, "releases", return_value=self.releases(pending, last)), \
+                mock.patch.object(changelog, "existing_versions", return_value=list(taken)):
             return changelog.next_version()
 
     def test_fix_perf_and_feat(self):
@@ -197,6 +201,10 @@ class NextVersion(unittest.TestCase):
     def test_first_release(self):
         self.assertEqual(self.next([c("feat: the map")], last=None), "0.1.0")
         self.assertEqual(self.next([c("feat!: the map")], last=None), "1.0.0")
+
+    def test_an_existing_tag_name_is_not_reused(self):
+        self.assertEqual(self.next([c("feat(map): slider")], taken=[(1, 3, 0)]), "1.4.0")
+        self.assertEqual(self.next([c("fix(map): label")], taken=[(1, 2, 4), (1, 2, 5)]), "1.2.6")
 
 
 class LegacyMap(unittest.TestCase):
@@ -231,6 +239,59 @@ class LegacyMap(unittest.TestCase):
         self.assertEqual((cc["type"], cc["scope"]), ("ci", "workflow"))
         self.assertEqual(cc["desc"], "timeout-minutes 25 -> 45")
         self.assertIsNone(changelog.level(items))  # a mapped ci change asks for no release
+
+
+def git_repo(path, *args):
+    return subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True, text=True).stdout
+
+
+class MergeTagRelease(unittest.TestCase):
+    """A GitHub merge commit can carry the version tag; the next release must not reuse it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git_repo(self.root, "init", "-b", "main")
+        git_repo(self.root, "config", "user.name", "test")
+        git_repo(self.root, "config", "user.email", "test@example.com")
+        (self.root / "README").write_text("one\n", encoding="utf-8")
+        git_repo(self.root, "add", "README")
+        git_repo(self.root, "commit", "-m", "feat: the map")
+        git_repo(self.root, "checkout", "-b", "side")
+        (self.root / "README").write_text("two\n", encoding="utf-8")
+        git_repo(self.root, "commit", "-am", "feat(site): live data")
+        git_repo(self.root, "checkout", "main")
+        git_repo(self.root, "merge", "--no-ff", "side", "-m", "Merge pull request #1")
+        git_repo(self.root, "tag", "-a", "v0.1.0", "-m", "v0.1.0")
+        (self.root / "README").write_text("three\n", encoding="utf-8")
+        git_repo(self.root, "commit", "-am", "feat(site): footer")
+        self.root_patch = mock.patch.object(changelog, "ROOT", self.root)
+        self.root_patch.start()
+
+    def tearDown(self):
+        self.root_patch.stop()
+        self.tmp.cleanup()
+
+    def test_a_tag_on_a_merge_commit_is_the_last_release(self):
+        rels = changelog.releases()
+        versions = [r["version"] for r in rels]
+        self.assertIn("0.1.0", versions)
+        self.assertEqual(changelog.next_version(), "0.2.0")
+
+    def test_release_skips_a_tag_that_points_at_another_commit(self):
+        git_repo(self.root, "tag", "-a", "v0.2.0", "-m", "v0.2.0", "HEAD~1")
+        with mock.patch.object(changelog, "next_version", return_value="0.2.0"):
+            self.assertEqual(changelog.release(), 0)
+        pointed = git_repo(self.root, "rev-parse", "v0.2.0^{}").strip()
+        head = git_repo(self.root, "rev-parse", "HEAD").strip()
+        self.assertNotEqual(pointed, head)
+        self.assertEqual(changelog.next_version(), "0.3.0")
+
+    def test_release_is_quiet_when_the_tag_already_points_at_head(self):
+        self.assertEqual(changelog.release(), 0)
+        with mock.patch.object(changelog, "next_version", return_value="0.2.0"):
+            self.assertEqual(changelog.release(), 0)
+        self.assertEqual(git_repo(self.root, "describe", "--tags", "--exact-match").strip(), "v0.2.0")
 
 
 if __name__ == "__main__":
