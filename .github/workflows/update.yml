@@ -42,6 +42,10 @@ jobs:
         run: python3 -I -m unittest discover -s tests -v
       - name: Scrape RCB
         id: scrape
+        # gov.pl can be unreachable from GitHub-hosted runners; keep going so the site still
+        # publishes the saved docs/ (blog, sitemap, Pages). rcb.py writes only after a full parse,
+        # so a failed scrape leaves the committed alerts in place. The last step fails the run.
+        continue-on-error: true
         run: python3 -I scripts/rcb.py update --pages 3
       - name: Release and changelog (semver from Conventional Commits)
         run: |
@@ -93,10 +97,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site-check.yml || true
       - name: Call the parser doctor on failure
-        if: failure() && steps.scrape.outcome == 'failure'
+        if: ${{ always() && steps.scrape.outcome == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # One doctor run per day at most: skip when an open parser issue or PR exists.
           open=$(gh pr list --search 'in:title "[parser-doctor]"' --json number --jq length)
           if [ "$open" = "0" ]; then gh workflow run parser-doctor.lock.yml || true; fi
+          echo "Scrape RCB failed; the site was published from the saved data."
+          exit 1
