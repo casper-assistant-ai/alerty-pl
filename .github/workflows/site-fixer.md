@@ -53,7 +53,7 @@ safe-outputs:
     title-prefix: "[site-fixer] "
     labels: [agent, site]
     draft: false
-    allowed-files: ["docs/*.html", "docs/*.js", "docs/*.css", "scripts/**", "tests/**"]
+    allowed-files: ["docs/*.html", "docs/*.js", "docs/*.css", "docs/en/**", "docs/uk/**", "scripts/**", "tests/**"]
     protected-files: blocked
     expires: 3d
   add-comment:
