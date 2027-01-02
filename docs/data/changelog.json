@@ -17,9 +17,18 @@
   {
    "version": null,
    "date": "2027-01-02",
-   "time": "2027-01-02T14:42:28Z",
-   "sha": "c04bea9",
+   "time": "2027-01-02T16:37:21+01:00",
+   "sha": "5316030",
    "changes": [
+    {
+     "type": "ci",
+     "scope": "update",
+     "breaking": false,
+     "text": "scrape RCB on the pl-home runner (#984)",
+     "sha": "5316030",
+     "date": "2027-01-02",
+     "time": "2027-01-02T16:37:21+01:00"
+    },
     {
      "type": "ci",
      "scope": "workflows",

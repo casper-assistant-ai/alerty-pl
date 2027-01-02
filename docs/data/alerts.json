@@ -3,6 +3,162 @@
  "parser": 8,
  "alerts": [
   {
+   "title": "Alert RCB - intensywne opady śniegu (02/03.01)",
+   "date": "2027-01-02",
+   "category": "weather",
+   "updates": [
+    {
+     "time": null,
+     "message": "Pogoda: Dziś i jutro (02/03.01) prognozowane są intensywne opady śniegu. Zachowaj ostrożność na drogach i chodnikach. Śledź komunikaty pogodowe.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "podkarpackie"
+      ],
+      "powiaty": [
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/leski",
+       "podkarpackie/sanocki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie powiatu bieszczadzkiego, leskiego i sanockiego (woj. podkarpackie)."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "podkarpackie"
+    ],
+    "powiaty": [
+     "podkarpackie/bieszczadzki",
+     "podkarpackie/leski",
+     "podkarpackie/sanocki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---intensywne-opady-sniegu-020301",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---intensywne-opady-sniegu-020301",
+   "intro": "\"Pogoda: Dziś i jutro (02/03.01) prognozowane są intensywne opady śniegu. Zachowaj ostrożność na drogach i chodnikach. Śledź komunikaty pogodowe.\"",
+   "status": "active",
+   "started_at": "2027-01-02T00:00:00+01:00",
+   "last_at": "2027-01-02T00:00:00+01:00",
+   "parser": 8
+  },
+  {
+   "title": "Alert RCB - silny wiatr (01/02.01)",
+   "date": "2027-01-01",
+   "category": "weather",
+   "updates": [
+    {
+     "time": null,
+     "message": "POGODA: Dziś i jutro (01/02.01) prognozowany silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz.",
+     "ended": false,
+     "regions": {
+      "voivodeships": [
+       "dolnoslaskie",
+       "malopolskie",
+       "opolskie",
+       "podkarpackie",
+       "slaskie"
+      ],
+      "powiaty": [
+       "dolnoslaskie/jelenia-gora",
+       "dolnoslaskie/kamiennogorski",
+       "dolnoslaskie/klodzki",
+       "dolnoslaskie/lubanski",
+       "dolnoslaskie/lwowecki",
+       "dolnoslaskie/walbrzych",
+       "dolnoslaskie/walbrzyski",
+       "dolnoslaskie/zabkowicki",
+       "dolnoslaskie/zgorzelecki",
+       "malopolskie/gorlicki",
+       "malopolskie/limanowski",
+       "malopolskie/myslenicki",
+       "malopolskie/nowosadecki",
+       "malopolskie/nowotarski",
+       "malopolskie/nowy-sacz",
+       "malopolskie/oswiecimski",
+       "malopolskie/suski",
+       "malopolskie/tatrzanski",
+       "malopolskie/wadowicki",
+       "opolskie/nyski",
+       "opolskie/opolski",
+       "opolskie/prudnicki",
+       "podkarpackie/bieszczadzki",
+       "podkarpackie/jasielski",
+       "podkarpackie/krosnienski",
+       "podkarpackie/krosno",
+       "podkarpackie/leski",
+       "podkarpackie/sanocki",
+       "slaskie/bielski",
+       "slaskie/bielsko-biala",
+       "slaskie/cieszynski",
+       "slaskie/pszczynski",
+       "slaskie/zywiecki"
+      ],
+      "whole": [],
+      "gminy": []
+     },
+     "region_text": "został wysłany do odbiorców na terenie części województwa:\n- dolnośląskiego - powiaty: Jelenia Góra, kamiennogórski, karkonoski, kłodzki, lubański, lwówecki, Wałbrzych, wałbrzyski, ząbkowicki, zgorzelecki\n- opolskiego - powiaty: nyski, prudnicki\n- śląskiego - powiaty: bielski, Bielsko-Biała, cieszyński, pszczyński, żywiecki\n- małopolskiego - powiaty: gorlicki, limanowski, myślenicki, nowosądecki, nowotarski, Nowy Sącz, oświęcimski, suski, wadowicki, tatrzański\n- podkarpackiego - powiaty: bieszczadzki, jasielski, Krosno, krośnieński, leski, sanocki."
+    }
+   ],
+   "regions": {
+    "voivodeships": [
+     "dolnoslaskie",
+     "malopolskie",
+     "opolskie",
+     "podkarpackie",
+     "slaskie"
+    ],
+    "powiaty": [
+     "dolnoslaskie/jelenia-gora",
+     "dolnoslaskie/kamiennogorski",
+     "dolnoslaskie/klodzki",
+     "dolnoslaskie/lubanski",
+     "dolnoslaskie/lwowecki",
+     "dolnoslaskie/walbrzych",
+     "dolnoslaskie/walbrzyski",
+     "dolnoslaskie/zabkowicki",
+     "dolnoslaskie/zgorzelecki",
+     "malopolskie/gorlicki",
+     "malopolskie/limanowski",
+     "malopolskie/myslenicki",
+     "malopolskie/nowosadecki",
+     "malopolskie/nowotarski",
+     "malopolskie/nowy-sacz",
+     "malopolskie/oswiecimski",
+     "malopolskie/suski",
+     "malopolskie/tatrzanski",
+     "malopolskie/wadowicki",
+     "opolskie/nyski",
+     "opolskie/opolski",
+     "opolskie/prudnicki",
+     "podkarpackie/bieszczadzki",
+     "podkarpackie/jasielski",
+     "podkarpackie/krosnienski",
+     "podkarpackie/krosno",
+     "podkarpackie/leski",
+     "podkarpackie/sanocki",
+     "slaskie/bielski",
+     "slaskie/bielsko-biala",
+     "slaskie/cieszynski",
+     "slaskie/pszczynski",
+     "slaskie/zywiecki"
+    ],
+    "whole": [],
+    "gminy": []
+   },
+   "id": "alert-rcb---silny-wiatr-010201",
+   "url": "https://www.gov.pl/web/rcb/alert-rcb---silny-wiatr-010201",
+   "intro": "\"POGODA: Dziś i jutro (01/02.01) prognozowany silny wiatr. Możliwe przerwy w dostawie prądu. Zachowaj ostrożność podczas aktywności na zewnątrz.\"",
+   "status": "expired",
+   "started_at": "2027-01-01T00:00:00+01:00",
+   "last_at": "2027-01-01T00:00:00+01:00",
+   "parser": 8
+  },
+  {
    "title": "Alert RCB - ćwiczenia z wykorzystaniem syren (pow. krakowski - 30.12)",
    "date": "2026-12-30",
    "category": "drill",
