@@ -365,6 +365,9 @@ def depth_root(path: str) -> str:
 def page_shell(*, path: str, title: str, desc: str, canonical: str, body: str,
                jsonld: dict, robots: str = "index,follow") -> str:
     root = depth_root(path)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import site_footer
+    footer = site_footer.footer_html(root)
     ld = json.dumps(jsonld, ensure_ascii=False, separators=(",", ":"))
     robots_tag = f'<meta name="robots" content="{esc(robots)}">\n' if robots != "index,follow" else ""
     return f"""<!doctype html>
@@ -410,14 +413,7 @@ def page_shell(*, path: str, title: str, desc: str, canonical: str, body: str,
 <main id="main" class="seo-page" tabindex="-1">
 {body}
 </main>
-<footer>
-  <div class="in">
-    <p>Źródło: Komenda Główna Państwowej Straży Pożarnej, „Punkty schronienia w Polsce”
-    (<a href="{DATASET}">dane.gov.pl</a>), CC BY 4.0. Stan danych: {fmt_date(DATA_DATE)}.
-    Strona nieoficjalna. Mapa: <a href="{root}schrony.html">punkty schronienia</a>,
-    <a href="{root}">alerty RCB</a>.</p>
-  </div>
-</footer>
+{footer}
 <script src="{root}schrony-map.js" defer></script>
 </body>
 </html>

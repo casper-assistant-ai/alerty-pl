@@ -2,7 +2,7 @@
 
 > RCB alert map Poland: current alerts for today and any period since 2021, with weather, water and air threats.
 
-Data as of / Dane z: 2026-12-31T14:55:11+01:00
+Data as of / Dane z: 2027-01-02T16:41:02+01:00
 
 ## What this site is
 
@@ -24,7 +24,7 @@ RCB Alerts is not a service of RCB or of any public office. It does not issue it
 
 ## How often the data is updated
 
-The copy of the data on this site is refreshed on a cycle, about every 30 minutes, when gov.pl can be read. If the source is unavailable, the site still publishes the last saved copy. That is why a timestamp “RCB alert data as of” sits above the map, with the date and time of the last successful read. That time comes from the data file, not from the moment the page is opened.
+The copy of the data on this site is refreshed on a cycle, about every 5 minutes, when gov.pl can be read. If the source is unavailable, the site still publishes the last saved copy. That is why a timestamp “RCB alert data as of” sits above the map, with the date and time of the last successful read. That time comes from the data file, not from the moment the page is opened.
 
 When the timestamp is clearly old, the alerts on the map should not be treated as the current situation. Official current announcements are on gov.pl and in RCB Alert text messages. The status bar under the header repeats the same read time after the browser loads the data.
 

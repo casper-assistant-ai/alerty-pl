@@ -2,7 +2,7 @@
 
 > Aktualne alerty RCB na mapie Polski: sprawdź alert RCB dziś, zagrożenia z powietrza, pogodę i ćwiczenia. Historia alertów od 2021 roku.
 
-Data as of / Dane z: 2026-12-31T14:55:11+01:00
+Data as of / Dane z: 2027-01-02T16:41:02+01:00
 
 ## Czym jest ta strona
 
@@ -24,7 +24,7 @@ Alerty RCB nie jest serwisem RCB ani żadnego urzędu. Nie wydaje własnych ostr
 
 ## Jak często aktualizują się dane
 
-Kopia danych na tej stronie jest odświeżana cyklicznie, około co 30 minut, gdy da się odczytać gov.pl. Jeśli źródło jest niedostępne, strona nadal publikuje ostatnią zapisaną kopię. Dlatego nad mapą widać znacznik czasu „Dane alertów RCB z” z datą i godziną ostatniego udanego odczytu. Ten czas pochodzi z pliku danych, a nie z chwili otwarcia strony.
+Kopia danych na tej stronie jest odświeżana cyklicznie, około co 5 minut, gdy da się odczytać gov.pl. Jeśli źródło jest niedostępne, strona nadal publikuje ostatnią zapisaną kopię. Dlatego nad mapą widać znacznik czasu „Dane alertów RCB z” z datą i godziną ostatniego udanego odczytu. Ten czas pochodzi z pliku danych, a nie z chwili otwarcia strony.
 
 Gdy znacznik jest wyraźnie stary, alertów na mapie nie należy traktować jako stanu bieżącego. Oficjalne, aktualne komunikaty są na gov.pl oraz w SMS-ach Alert RCB. Pasek stanu pod nagłówkiem powtarza ten sam czas odczytu po wczytaniu danych w przeglądarce.
 

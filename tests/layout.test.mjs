@@ -214,6 +214,8 @@ test("shelter, blog and history pages keep a usable content width", { timeout: 1
       { path: "blog/alert-rcb-smog/", w: 1280, h: 900, content: true },
       { path: "historia/smog/", w: 1280, h: 900, content: true },
       { path: "", w: 1280, h: 900, home: true },
+      { path: "en/", w: 1280, h: 900, home: true },
+      { path: "uk/", w: 1280, h: 900, home: true },
     ];
     for (const c of cases) {
       const page = await openPage(cdp, base + c.path, c.w, c.h);
@@ -244,6 +246,40 @@ test("shelter, blog and history pages keep a usable content width", { timeout: 1
       if (c.home) {
         assert.ok(m.map.w >= m.mainW * 0.5, `${label}: home map ${Math.round(m.map.w)}px`);
         assert.ok(m.wrap.w > 360, `${label}: home map wrap stayed in the sidebar`);
+        const freshness = await evaluate(cdp, page.sessionId, `(() => {
+          const time = document.querySelector("time[data-freshness]");
+          return {
+            warning: !!document.querySelector(".data-asof-stale"),
+            staleText: /Jeśli ta data jest stara|If this time is old|Якщо ця дата давня/.test(document.body.innerText),
+            datetime: time ? time.getAttribute("datetime") : "",
+            shown: time ? time.textContent.trim() : "",
+          };
+        })()`);
+        assert.equal(freshness.warning, false, `${label}: stale-data warning is still on the page`);
+        assert.equal(freshness.staleText, false, `${label}: stale-data warning text is still visible`);
+        assert.match(freshness.datetime, /^\d{4}-\d{2}-\d{2}T/, `${label}: datetime is ${freshness.datetime}`);
+        assert.doesNotMatch(freshness.shown, /^\d{4}-\d{2}-\d{2}T/, `${label}: visible time is still ISO (${freshness.shown})`);
+        assert.match(freshness.shown, /\d{1,2} \S+ \d{4}, \d{2}:\d{2}/, `${label}: visible time is ${freshness.shown}`);
+        const footer = await evaluate(cdp, page.sessionId, `(() => {
+          const foot = document.querySelector("footer");
+          const ver = document.querySelector("footer #ver");
+          return {
+            disclaimer: !!foot?.querySelector(".foot-lead"),
+            freshness: foot?.querySelector(".foot-data")?.innerText || "",
+            credits: foot?.querySelectorAll(".foot-credits p").length || 0,
+            notify: !!foot?.querySelector('a[href*="powiadomienia.html"]'),
+            osm: !!foot?.querySelector('a[href*="openstreetmap.org/copyright"]'),
+            mono: ver ? getComputedStyle(ver).fontFamily : "",
+            oldWall: /ostatnią zapisaną kopię|last saved copy|останню збережену копію|co 30 minut|every 30 minutes/.test(foot?.innerText || ""),
+          };
+        })()`);
+        assert.equal(footer.disclaimer, true, `${label}: footer disclaimer missing`);
+        assert.match(footer.freshness, /5 minut|5 minutes|5 хвилин/, `${label}: footer freshness is ${footer.freshness}`);
+        assert.ok(footer.credits >= 6, `${label}: footer credits ${footer.credits}`);
+        assert.equal(footer.notify, true, `${label}: footer notifications link missing`);
+        assert.equal(footer.osm, true, `${label}: OSM attribution missing`);
+        assert.equal(footer.oldWall, false, `${label}: old footer wording is still present`);
+        assert.doesNotMatch(footer.mono, /mono|plex mono/i, `${label}: version still uses monospace (${footer.mono})`);
       }
       await cdp.send("Target.closeTarget", { targetId: page.targetId });
     }

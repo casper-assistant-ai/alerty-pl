@@ -1,16 +1,16 @@
 name: Update data
 
-# Every 30 minutes: read gov.pl/web/rcb/komunikaty, rebuild docs/data (archive, history, analytics), deploy the site.
-# The Clock starts it (clock.yml): GitHub drops most runs of the schedule below. The live service (server/) is off since
-# 2026-12-13, so the site is as fresh as the last run of this.
-# Since 31.12.2026 GitHub-hosted runners cannot reach www.gov.pl (Network is unreachable). The scrape runs on the
-# self-hosted runner home-grokbot-pl (labels self-hosted, pl-home) in Poland; the hosted job takes the JSON artifact,
-# commits, rebuilds the blog and deploys Pages. If that runner is offline the hosted job waits at most 12 minutes,
-# then publishes the saved docs/ as before.
+# About every 5 minutes: read gov.pl/web/rcb/komunikaty, rebuild docs/data (archive, history, analytics), deploy the site
+# when the alert files changed. GitHub's shortest cron is 5 minutes. The Clock also starts this workflow (clock.yml):
+# GitHub drops most schedule runs. The live service (server/) is off since 2026-12-13, so the site is as fresh as the
+# last successful run of this. Since 31.12.2026 GitHub-hosted runners cannot reach www.gov.pl (Network is unreachable).
+# The scrape runs on the self-hosted runner home-grokbot-pl (labels self-hosted, pl-home) in Poland; the hosted job
+# takes the JSON artifact, and when alerts.json, archive.json or unmatched.json changed it commits, rebuilds the blog
+# and deploys Pages. A push of new code still deploys. If that runner is offline the hosted job waits at most 12 minutes,
+# then publishes the saved docs/ as before. concurrency keeps one run at a time and does not cancel the one in progress.
 on:
   schedule:
-    - cron: "0,30 * * * *"
-    - cron: "5,35 * * * *"
+    - cron: "0,5,10,15,20,25,30,35,40,45,50,55 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -170,7 +170,23 @@ jobs:
           else
             echo "::warning::no fresh scrape ($kind); publishing the saved docs/data"
           fi
+      - name: Compare scraped data with the committed copy
+        id: data
+        run: |
+          changed=false
+          if ! git diff --quiet -- docs/data/alerts.json docs/data/archive.json docs/data/unmatched.json; then
+            changed=true
+          fi
+          deploy=false
+          # a push of site code still publishes; a failed scrape keeps the 12-minute fallback deploy of the saved docs
+          if [ "$changed" = true ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ steps.scrape.outputs.kind }}" != "ok" ]; then
+            deploy=true
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "alert data changed=$changed; pages deploy=$deploy"
       - name: Release and changelog (semver from Conventional Commits)
+        if: steps.data.outputs.deploy == 'true'
         run: |
           git config user.name "alerty-pl bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -178,6 +194,7 @@ jobs:
           if [ -n "$tag" ]; then git push origin "$tag"; echo "released $tag"; fi
           python3 -I scripts/changelog.py build
       - name: Commit data when alerts changed
+        if: steps.data.outputs.changed == 'true'
         run: |
           git config user.name "alerty-pl bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -190,6 +207,7 @@ jobs:
             git push
           fi
       - name: Regenerate the blog, JSON-LD and the sitemap
+        if: steps.data.outputs.deploy == 'true'
         run: |
           git config user.name "alerty-pl bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -200,17 +218,20 @@ jobs:
             git push
           fi
       - uses: actions/configure-pages@v5
+        if: steps.data.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v4
+        if: steps.data.outputs.deploy == 'true'
         with:
           path: docs
       - id: deploy
+        if: steps.data.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
         continue-on-error: true
       - name: Retry deploy (artifact listing can lag a few seconds)
-        if: steps.deploy.outcome == 'failure'
+        if: steps.data.outputs.deploy == 'true' && steps.deploy.outcome == 'failure'
         run: sleep 20
       - id: deploy2
-        if: steps.deploy.outcome == 'failure'
+        if: steps.data.outputs.deploy == 'true' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Check the live site after a push of new code
         # the rest waits for the site check's own hour, which Agent health keeps: the check takes nine minutes, and the

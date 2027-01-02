@@ -202,6 +202,17 @@ const RCB = (() => {
   let WARSAW = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
     year: "numeric", hour: "2-digit", minute: "2-digit" });
   const fmtStamp = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? "" : WARSAW.format(d); };
+  // homepage freshness: "2 stycznia 2027, 16:37" in the page language, Europe/Warsaw
+  const fmtFreshness = (iso, code = lang()) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const parts = {};
+    for (const p of new Intl.DateTimeFormat(loc(code), {
+      timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(d)) parts[p.type] = p.value;
+    return `${Number(parts.day)} ${parts.month} ${parts.year}, ${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
+  };
   // an alert without an hour on gov.pl starts at 00:00: show the day only
   const hasTime = (iso) => !/T00:00:00/.test(iso);
 
@@ -623,16 +634,13 @@ const RCB = (() => {
     });
   }
 
-  function paintFreshness(iso, stale) {
+  function paintFreshness(iso) {
     if (!iso || typeof document.querySelectorAll !== "function") return;
+    const shown = fmtFreshness(iso) || iso;
     for (const el of document.querySelectorAll("time[data-freshness]")) {
       el.setAttribute("datetime", iso);
-      el.textContent = iso;
+      el.textContent = shown;
     }
-    const note = document.querySelector(".data-asof-stale");
-    if (note) note.hidden = !stale;
-    const wrap = document.querySelector(".data-asof");
-    if (wrap) wrap.classList.toggle("stale", !!stale);
   }
 
   // the status strip under the header: the same on every page. paintStrip() shows one answer (data, meta);
@@ -656,7 +664,7 @@ const RCB = (() => {
     const stale = Date.now() - checked > 45 * 60000;
     $(".checked", el).textContent = t(stale ? "strip.stale" : meta.live ? "strip.live" : "strip.checked") + " "
       + (meta.live && !stale ? fmtTime(checked) : fmtShort(checked));
-    paintFreshness(meta.checked_at, stale);
+    paintFreshness(meta.checked_at);
     el.classList.toggle("alarm", air.length > 0);
     el.classList.toggle("stale", stale);
     const warn = t("strip.titleAir") + " — ";
@@ -904,7 +912,7 @@ const RCB = (() => {
 
   return { isISO, periodFromQuery, liveFromQuery, clampPeriod, baseFromQuery, BASES, span, overlapping, alertsOf, mapAlerts, historyPeriod, inPeriod, foldText, archiveMatches, historyLink, API, CAT, PRIORITY, VOIV, MONTHS, $, h, color, swatch, leaflet, canvasLayer, getJSON, sitePath,
     km, nearestPoints, routeTrack, routeAt, routeShifted, raidOrigin, warsawDay, analyticsPeriod, analyticsBins, hourBins, bumpOf, changeGroups,
-    fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp,
+    fmtISO, fmtDay, fmtShort, fmtTime, fmtStamp, fmtFreshness,
     hasTime, duration, regionText, names, plural, strip, live, LANGS, lang, t, tn, loc, langUrl, langTarget, applyLangRedirect, applyI18n,
     readView, viewURL, compareQuery, compareURL, compareBack, WALK_KM, shelterNavLinks, geocodeQuery, placeLabel };
 })();

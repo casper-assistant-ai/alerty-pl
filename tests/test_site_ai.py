@@ -28,6 +28,7 @@ class SiteAi(unittest.TestCase):
         self.assertIn(f"{SITE}/blog/alert-rcb-smog/", text)
         self.assertIn(f"{SITE}/index.md", text)
         self.assertIn("https://github.com/casper-assistant-ai/alerty-pl", text)
+        self.assertIn("about every 5 minutes", text)
 
     def test_markdown_copies_exist(self):
         home = (DOCS / "index.md").read_text(encoding="utf-8")
@@ -53,6 +54,40 @@ class SiteAi(unittest.TestCase):
         self.assertRegex(site["dateModified"], r"^\d{4}-\d{2}-\d{2}T")
         stamped = site_ai.stamp_html(html, stamp)
         self.assertIn(f'datetime="{stamp}"', stamped)
+        self.assertIn(site_ai.human_stamp(stamp, "pl"), stamped)
+
+    def test_human_stamp_is_warsaw_and_localized(self):
+        stamp = "2027-01-02T16:37:36+01:00"
+        self.assertEqual(site_ai.human_stamp(stamp, "pl"), "2 stycznia 2027, 16:37")
+        self.assertEqual(site_ai.human_stamp(stamp, "en"), "2 January 2027, 16:37")
+        self.assertEqual(site_ai.human_stamp(stamp, "uk"), "2 січня 2027, 16:37")
+        # 23:30 UTC in winter is 00:30 the next day in Warsaw
+        self.assertEqual(site_ai.human_stamp("2026-11-21T23:30:00Z", "pl"), "22 listopada 2026, 00:30")
+
+    def test_homepages_keep_machine_time_and_drop_the_stale_warning(self):
+        pages = {
+            "pl": DOCS / "index.html",
+            "en": DOCS / "en/index.html",
+            "uk": DOCS / "uk/index.html",
+        }
+        warnings = (
+            "data-asof-stale",
+            "map.asof.stale",
+            "Jeśli ta data jest stara",
+            "If this time is old",
+            "Якщо ця дата давня",
+        )
+        stamp = json.loads((DOCS / "data/meta.json").read_text(encoding="utf-8"))["checked_at"]
+        for lang, path in pages.items():
+            html = path.read_text(encoding="utf-8")
+            self.assertRegex(html, r'<time datetime="[^"]+" data-freshness>')
+            self.assertNotRegex(html, r'<time datetime="[^"]+" data-freshness>\d{4}-\d{2}-\d{2}T')
+            for warning in warnings:
+                self.assertNotIn(warning, html, f"{path}: {warning}")
+            shown = site_ai.human_stamp(stamp, lang)
+            stamped = site_ai.stamp_html(html, stamp, lang)
+            self.assertIn(f'datetime="{stamp}"', stamped)
+            self.assertIn(f"data-freshness>{shown}</time>", stamped)
 
 
 if __name__ == "__main__":

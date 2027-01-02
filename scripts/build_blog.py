@@ -377,13 +377,9 @@ def chrome(prefix: str, current: str, switcher: str) -> str:
 
 
 def footer(prefix: str) -> str:
-    return f"""<footer>
-  <div class="in">
-    <p><span data-i18n="foot.unofficial">Strona nieoficjalna.</span> <span data-i18n="foot.dataFrom">Dane z</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">komunikatów Rządowego Centrum Bezpieczeństwa</a><span data-i18n="foot.checked">, odświeżane około co 30 minut; gdy gov.pl jest niedostępne, strona pokazuje ostatnią zapisaną kopię. Czas odczytu jest nad mapą. Nowe alerty można też dostać jako</span> <a href="{prefix}powiadomienia.html" data-i18n="foot.notify">powiadomienia</a><span data-i18n="foot.listen">. W razie zagrożenia słuchaj komunikatów służb i stosuj się do Alertów RCB w telefonie.</span></p>
-    <p><span data-i18n="foot.builtBy">Stronę rozwijają i utrzymują agenci</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">kod i historia ich pracy</a><span data-i18n="foot.mapColon">. Mapa:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, krój: IBM Plex.</span>
-    <a class="mono" id="ver" href="{prefix}zmiany.html"></a></p>
-  </div>
-</footer>
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_footer
+    return site_footer.footer_html(prefix) + f"""
 <script src="{prefix}i18n.js" defer></script>
 <script src="{prefix}i18n-blog.js" defer></script>
 <script src="{prefix}common.js" defer></script>

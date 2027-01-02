@@ -113,8 +113,6 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px; }
 .page-h1 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 .data-asof { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--text); }
 .data-asof time { font-variant-numeric: tabular-nums; }
-.data-asof-stale { display: block; margin-top: 4px; font-weight: 500; color: var(--accent); }
-.data-asof.stale { padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--surface); }
 .seo-copy { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 24px; }
 .seo-copy h2 { margin: 16px 0 8px; font-size: 1.05rem; }
 .seo-copy h2:first-child { margin-top: 0; }
@@ -428,11 +426,17 @@ select:hover, input[type="search"]:hover { border-color: var(--text-2); }
 .changes .when { margin-left: auto; font-size: .75rem; color: var(--muted); white-space: nowrap; }
 .changes .sha { font-size: .75rem; color: var(--muted); text-decoration: none; }
 .changes .sha:hover { text-decoration: underline; }
-footer #ver { color: var(--muted); }
+footer #ver { color: var(--muted); font: inherit; }
 
-footer { color: var(--muted); font-size: .8125rem; padding: 24px; border-top: 1px solid var(--line); }
-footer .in { max-width: 1480px; margin: 0 auto; display: grid; gap: 4px; }
+footer { color: var(--muted); font-size: .8125rem; padding: 28px 24px 32px; border-top: 1px solid var(--line); }
+footer .in { max-width: 1480px; margin: 0 auto; display: grid; gap: 10px; }
 footer p { margin: 0; max-width: 90ch; }
+footer .foot-lead { color: var(--text-2); }
+footer .foot-data { color: var(--text-2); }
+footer .foot-credits { display: grid; gap: 2px; font-size: .75rem; line-height: 1.45; color: var(--muted); }
+footer .foot-credits p { max-width: none; }
+footer .foot-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+footer a { color: inherit; }
 
 /* blog (docs/blog/) */
 .blog-list { list-style: none; margin: 0; padding: 0; }
@@ -625,6 +629,7 @@ footer p { margin: 0; max-width: 90ch; }
      24 px tap target the mobile audit flags on the blog post and the 404 page (#833, all languages) */
   .blog-back a { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
   .missing-links a { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
+  footer a { display: inline-block; padding: 4px 0; min-height: 26px; line-height: 18px; }
   /* the header's source link is one line of 13 px text (20 px): up to 640 px wide it is hidden, but on a
      phone held sideways it shows and the audit listed it at 172x20 on every page (#140). It is a flex item,
      so padding and min-height apply without display, which here would undo the hiding above (same

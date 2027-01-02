@@ -509,7 +509,7 @@ test("every workflow with a schedule is watched by its own period, and the Clock
   assert.deepEqual([...table.keys()].sort(), [...scheduled, "clock.yml"].sort());
   // half-hourly, hourly and three-hourly plain workflows; daily and weekly ones wait for a late slot; agents get two hours
   assert.deepEqual(["clock.yml", "update.yml", "site-check.yml", "agent-models.yml", "toolchain.yml", "codeql.yml", "issue-worker.lock.yml", "process-doctor.lock.yml"].map((f) => table.get(f)),
-    [75, 35, 65, 185, 1920, 10560, 240, 1920]);
+    [75, 10, 65, 185, 1920, 10560, 240, 1920]);
   assert.equal(table.has("ci-doctor.lock.yml"), false);        // started by events alone
   const order = [...table.keys()].map((f) => f.endsWith(".lock.yml"));
   assert.deepEqual(order, [...order].sort());                  // a refused list of an agent's runs never keeps a plain one waiting

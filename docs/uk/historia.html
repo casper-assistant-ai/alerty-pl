@@ -96,9 +96,18 @@
 </noscript>
 <footer>
   <div class="in">
-    <p><span data-i18n="foot.unofficial">Неофіційний сайт.</span> <span data-i18n="foot.dataFrom">Дані з</span> <a href="https://www.gov.pl/web/rcb/komunikaty" data-i18n="foot.rcb">повідомлень Урядового центру безпеки (RCB)</a><span data-i18n="foot.checked">, оновлюються приблизно кожні 30 хвилин; коли gov.pl недоступний, сайт показує останню збережену копію. Час зчитування видно над мапою. Нові алерти можна також отримати як</span> <a href="powiadomienia.html" data-i18n="foot.notify">сповіщення</a><span data-i18n="foot.listen">. У разі загрози слухайте повідомлення служб і виконуйте вказівки алертів RCB у телефоні.</span></p>
-    <p><span data-i18n="foot.builtBy">Сайт розробляють і підтримують агенти</span> <a href="https://github.github.com/gh-aw/">GitHub Agentic Workflows</a>: <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeHistory">код та історія їхньої роботи</a><span data-i18n="foot.mapColon">. Мапа:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a><span data-i18n="foot.font">, шрифт: IBM Plex.</span>
-    <a class="mono" id="ver" href="zmiany.html"></a></p>
+    <p class="foot-lead" data-i18n="foot.disclaimer">Неофіційний сайт. У разі загрози слухайте повідомлення служб і виконуйте вказівки алертів RCB у телефоні.</p>
+    <p class="foot-data"><span data-i18n="foot.freshness">Дані з повідомлень RCB на gov.pl, перевіряються приблизно кожні 5 хвилин. Актуальний час даних видно над мапою.</span> <a href="powiadomienia.html" data-i18n="foot.notifyLink">Сповіщення про алерти</a></p>
+    <div class="foot-credits">
+      <p><span data-i18n="foot.creditMap">Мапа і тайли:</span> <a href="https://leafletjs.com">Leaflet</a>, Esri Light/Dark Gray Canvas, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+      <p><span data-i18n="foot.creditSat">Супутникові знімки:</span> <a href="https://livingatlas.arcgis.com/wayback/">Esri World Imagery Wayback</a> (Esri, Maxar/Vantor, Airbus, Earthstar Geographics, GUGiK), <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a>; Sentinel-2: <span data-i18n="foot.creditSentinel">змінені дані</span> <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> (ESA), <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a">Microsoft Planetary Computer</a></p>
+      <p><span data-i18n="foot.creditFires">Пожежі:</span> <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> (VIIRS 375 m)</p>
+      <p><span data-i18n="foot.creditBounds">Межі:</span> <a href="https://github.com/ppatrzyk/polska-geojson">polska-geojson</a></p>
+      <p><span data-i18n="foot.creditGeo">Геокодування:</span> <a href="https://nominatim.org">OpenStreetMap Nominatim</a></p>
+      <p><span data-i18n="foot.creditFont">Шрифт:</span> IBM Plex</p>
+      <p><span data-i18n="foot.creditShelters">Сховища:</span> <a href="https://dane.gov.pl/pl/dataset/28058,punkty-schronienia-w-polsce">KG PSP, dane.gov.pl</a>, CC BY 4.0</p>
+    </div>
+    <p class="foot-meta"><span data-i18n="foot.agents">Підтримується агентами.</span> <a href="https://github.com/casper-assistant-ai/alerty-pl" data-i18n="foot.codeChangelog">Код та історія змін</a> · <a id="ver" href="zmiany.html"></a></p>
   </div>
 </footer>
 <script src="../i18n.js" defer></script>

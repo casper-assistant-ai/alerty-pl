@@ -123,7 +123,9 @@ class SeoFiles(unittest.TestCase):
             DOCS / "blog/alert-rcb-smog/index.html",
         ]:
             html = page.read_text(encoding="utf-8")
-            self.assertNotIn("leaflet", html.lower())
+            self.assertNotIn("leaflet.js", html.lower())
+            self.assertNotIn("leaflet.css", html.lower())
+            self.assertNotIn("vendor/leaflet", html.lower())
 
     def test_jsonld_is_inline_and_valid(self):
         pages = sorted([
