@@ -9,8 +9,10 @@ DNS failure, connection refused or reset, or an HTTP 403/5xx geo block — print
 Actions warning (`::warning::`) and exits 0 so CI stays green. A real parsing failure still
 exits 1: gov.pl answered, but the page does not parse or yields zero alerts.
 
-Update data (`update.yml`) still calls `rcb.py update`. A fetch error does not skip the
-Pages deploy of the saved docs/; the run still ends failed after that deploy.
+Update data scrapes gov.pl on the self-hosted runner (`scripts/scrape_job.py`). A fetch
+error there does not skip the Pages deploy of the saved docs/; the hosted job still
+ends failed after that deploy. The parser doctor runs only when the failure is a parse
+error, not when gov.pl is unreachable.
 """
 import argparse
 import json

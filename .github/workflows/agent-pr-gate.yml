@@ -262,7 +262,7 @@ jobs:
             # local only, never pushed; it cannot conflict (merge-tree said so above)
             git merge -q --no-edit origin/main >/dev/null 2>&1 || { ok=0; echo "FAILED: merge of origin/main" | tee -a "$log"; git merge --abort 2>/dev/null; }
             { python3 -I -m unittest discover -s tests 2>&1 || { ok=0; echo "FAILED: unit tests"; }; } | tee -a "$log"
-            { python3 -I scripts/rcb.py update --pages 1 --out /tmp/gate-$n 2>&1 || { ok=0; echo "FAILED: live parse of gov.pl"; }; } | tee -a "$log"
+            { python3 -I scripts/ci_smoke.py --out /tmp/gate-$n 2>&1 || { ok=0; echo "FAILED: live parse of gov.pl"; }; } | tee -a "$log"
             for js in docs/*.js; do { node --check "$js" 2>&1 || { ok=0; echo "FAILED: node --check $js"; }; } | tee -a "$log"; done
             { npx --yes html-validate@9.7.1 --config .htmlvalidate.json docs/*.html 2>&1 || { ok=0; echo "FAILED: html-validate docs/*.html"; }; } | tee -a "$log"
             { pipx run "$RUFF" check --ignore-noqa . 2>&1 || { ok=0; echo "FAILED: ruff check --ignore-noqa ."; }; } | tee -a "$log"
